@@ -17,7 +17,7 @@ from shaft_sizing.report import fmt
 from shaft_sizing.text_report import plain
 
 from .body import outermost_radius
-from .formatting import NAMES, _size, mass_text
+from .formatting import NAMES, mass_text
 from .geometry import TOL
 from .labels import Labels, sheet, spread
 from .models import BeltInput, BeltResult, FlatResult, PulleyBody, TimingResult, VResult
@@ -189,7 +189,12 @@ def build_layout_figure(inp: BeltInput, r: BeltResult):
 
 # ------------------------------------------------------------------ kasnak kesitleri
 
-SECTION_HEIGHT, SECTION_WIDTH = 4.2, 2.0      # bir kesitin çizimde kaplayabileceği yer
+SECTION_HEIGHT, SECTION_WIDTH = 4.2, 1.7      # bir kesitin çizimde kaplayabileceği yer
+
+
+def _diameter(value: float) -> str:
+    """Girilen ya da standart çap olduğu gibi, hesaplanan üç basamakla."""
+    return f"{plain(value) if abs(value - round(value, 3)) < 1e-9 else fmt(value, 3)} mm"
 
 
 def _section_polygons(r: BeltResult, i: int) -> list[np.ndarray]:
@@ -238,27 +243,27 @@ def _draw_section(labels: Labels, r: BeltResult, i: int, center: tuple[float, fl
         labels.line([cx - half - 0.08, cx + half + 0.08], [cy + side * pitch] * 2, color=TEXT, lw=0.8, ls=PITCH_LINE, zorder=4)
     labels.line([cx - half - 0.15, cx + half + 0.15], [cy, cy], color=TEXT, lw=0.8, ls=PITCH_LINE, zorder=4)
 
-    right = [(cx + half + 0.08, cy + pitch, f"d = {_size(r.diameter[i])} mm")]
+    right = [(cx + half + 0.08, cy + pitch, f"d = {_diameter(r.diameter[i])}")]
     if not isinstance(r, FlatResult):
-        right.append((cx + body.face_width / 2 * scale - 0.02, cy + body.outer_diameter / 2 * scale, f"da = {_size(body.outer_diameter)} mm"))
+        right.append((cx + body.face_width / 2 * scale - 0.02, cy + body.outer_diameter / 2 * scale, f"da = {_diameter(body.outer_diameter)}"))
     if body.flange_diameter is not None:
-        right.append((cx + half, cy + body.flange_diameter / 2 * scale, f"de = {_size(body.flange_diameter)} mm"))
-    left = [(cx - half, cy + bore / 2 * scale, f"delik = {plain(bore)} mm")] if bore else []
+        right.append((cx + half, cy + body.flange_diameter / 2 * scale, f"de = {_diameter(body.flange_diameter)}"))
+    left = [(cx - half, cy + bore / 2 * scale, f"delik = {_diameter(bore)}")] if bore else []
     if body.web is not None:
-        left += [(cx - half, cy + body.hub_diameter / 2 * scale, f"Dh = {_size(body.hub_diameter)} mm"),
-                 (cx - half, cy + body.rim_inner / 2 * scale, f"Di = {_size(body.rim_inner)} mm")]
+        left += [(cx - half, cy + body.hub_diameter / 2 * scale, f"Dh = {_diameter(body.hub_diameter)}"),
+                 (cx - half, cy + body.rim_inner / 2 * scale, f"Di = {_diameter(body.rim_inner)}")]
     low, high = cy + 0.05, cy + SECTION_HEIGHT / 2 + 0.15
     _callouts(labels, right, cx + half, 1, low, high)
     _callouts(labels, left, cx - half, -1, low, high)
     if body.web is not None:
         y = cy - (body.hub_diameter + body.rim_inner) / 4 * scale
-        _callouts(labels, [(cx - body.web / 2 * scale, y, f"S = {plain(body.web)} mm")], cx - half, -1, cy - high, y)
+        _callouts(labels, [(cx - body.web / 2 * scale, y, f"S = {plain(body.web)} mm")], cx - half, -1, cy - high, min(y, cy - 0.2))
 
     row = cy - biggest / 2 * scale - 0.3
     for side in (-1, 1):
         labels.line([cx + side * half] * 2, [cy - biggest / 2 * scale - 0.04, row - 0.07], color=TEXT_2, lw=0.6)
     _short_dimension(labels, (cx - half, row), (cx + half, row))
-    labels.text(cx, row - 0.07, f"Bt = {plain(body.total_width)} mm", va="top")
+    labels.text(cx, row - 0.11, f"Bt = {plain(body.total_width)} mm", va="top")
 
 
 def keyway_top(body: PulleyBody) -> float:

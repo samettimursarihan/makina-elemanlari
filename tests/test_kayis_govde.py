@@ -92,8 +92,9 @@ def test_bodies(name):
         field, value = item.split()
         assert close({"z": "belts", "b": "width", "a": "center_distance"} and getattr(
             r, {"z": "belts", "b": "width", "a": "center_distance"}[field]), float(value))
-    assert f"{found.status} (gövde)" == codes[0] if r.failures else found.status == codes[0]
-    assert sorted(n.code for n in r.notices) == sorted(codes[1:]) and len(r.failures) == ("gövde" in codes[0])
+    status, _, reason = codes[0].rstrip(")").partition(" (")
+    assert found.status == status and [f.partition(":")[0] for f in r.failures] == ([reason] if reason else [])
+    assert sorted(n.code for n in r.notices) == sorted(codes[1:])
     for body, row in zip(r.bodies, rows, strict=True):
         check_body(body, row)
 
@@ -164,6 +165,7 @@ def test_program_chooses_the_first_pulley_that_fits_the_shaft():
      "gövde: büyük kasnakta delik ya da feder yuvası yüzeye ulaşıyor (s = -5 mm); deliği küçültün ya da kasnağı büyütün"),
     (changed(case("K8"), pulleys={"bore_mm": 22.5}),
      "gövde: küçük kasnakta delik ya da feder yuvası diş dibine ulaşıyor (s = -0,218 mm); deliği küçültün ya da kasnağı büyütün"),
+    (case("K12"), "kasnaklar değiyor: en dış yarıçapların (bilezikle) toplamı 49,81 mm ≥ a = 49,52 mm; eksen aralığını büyütün"),
 ])
 def test_failure_text(data, text):
     found = design(data)
@@ -178,8 +180,6 @@ NOTICES = [
      "kasnağı büyütün."),
     (case("K9"), "no_web_1", "NOT", "Küçük kasnakta 14 mm kalınlığında perde için yer yok; gövde dolu alındı."),
     (case("K9"), "no_web_2", "NOT", "Büyük kasnakta 60 mm kalınlığında perde için yer yok; gövde dolu alındı."),
-    (case("K12"), "flange_contact", "UYARI", "Kasnaklar birbirine değiyor: en dış yarıçapların (bilezikle) toplamı 49,81 mm ≥ a = "
-                                             "49,52 mm. Eksen aralığını büyütün."),
     (case("V3"), "pulley_speed", "NOT", "V = 43,25 m/s > 35 m/s: dökme demir kasnaklar için verilen sınır 35 m/s'dir, çelik kasnak "
                                         "ve iki düzlemde balans gerekir."),
 ]
@@ -212,7 +212,7 @@ def test_flange_contact_is_measured_with_the_flanges():
     for teeth in range(50, 60):
         r = design(changed(t, belt_teeth=teeth)).result
         reach = r.bodies[0].outer_diameter / 2 + 1 + r.bodies[1].outer_diameter / 2
-        touching = "flange_contact" in {n.code for n in r.notices}
+        touching = any(f.startswith("kasnaklar değiyor: ") for f in r.failures)
         assert touching == (reach >= r.center_distance)
         seen.add(touching)
     assert seen == {True, False}

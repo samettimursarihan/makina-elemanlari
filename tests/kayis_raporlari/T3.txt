@@ -122,6 +122,7 @@ Bu kütle mil tasarımında stiffness.masses_kg alanına yazılır: küçük kas
 -------------
 güç: kapasite = 10,264 < Ph = 11,25 kW → SAĞLANMIYOR
 hız: V = 4,911 ≤ Vmax = 40 m/s → uygun
+kasnakların arası: en dış yarıçapların toplamı = 97,649 < a = 187,707 mm → uygun
 
 7. Özet
 -------

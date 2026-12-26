@@ -249,10 +249,11 @@ def test_step_model(reports, tmp_path):
     assert "UYARI: Deneme uyarısı." in text and "STEP modeli" not in body(reports["K5"][1])
     # hesabın zaten verdiği uyarı ikinci kez yazılmaz
     plan = design(case("K12"))
-    contact = next(n.text for n in plan.result.notices if n.code == "flange_contact")
-    model = BeltModelResult(Path("a.step"), (1.0, 1.0), (1.0, 1.0), (contact,))
+    (known,) = [n.text for n in plan.result.notices]
+    model = BeltModelResult(Path("a.step"), (1.0, 1.0), (1.0, 1.0), (known,))
     with fitz.open(write_pdf(plan, [], tmp_path / "a.pdf", model)) as doc:
-        assert norm(body(doc)).count(norm(contact)) == 1 and "Uyarı sayısı: 2 (2 uyarı, 0 not)" in norm(doc[0].get_text())
+        assert norm(body(doc)).count(norm(known)) == 1 and "Uyarı sayısı: 1 (1 uyarı, 0 not)" in norm(doc[0].get_text())
+        assert norm(plan.result.failures[0]) in norm(body(doc))
 
 
 @pytest.mark.parametrize("name", NAMES)

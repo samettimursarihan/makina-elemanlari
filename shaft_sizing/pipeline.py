@@ -9,8 +9,6 @@ from contextlib import contextmanager
 from functools import cached_property
 from pathlib import Path
 
-import matplotlib.pyplot as plt
-
 from .cad_checks import KIND_NOTE, CadCheckResult, Notice, check_cad, collect_notices
 from .cad_model import ModelResult
 from .calculations import analyze_shaft
@@ -25,20 +23,15 @@ from .selection import SelectionResult, analyze_selection
 from .stiffness import StiffnessResult, analyze_stiffness, combine_overall, mark_not_computed
 from .stiffness_plotting import plot_deflection
 
-# pyplot tek bir genel durum kullanır; arayüzde iki oturum aynı anda çizim yapmamalı.
+# matplotlib iş parçacıklarına karşı güvenli değildir (yazı tipi önbelleği); arayüzde iki oturum aynı anda çizmemeli.
 _PLOT_LOCK = threading.Lock()
 
 
 @contextmanager
 def plotting() -> Iterator[None]:
-    """Çizimleri sıraya koyar; içinde açılan şekiller, dosya yazılamasa da kapatılır."""
+    """Çizimleri sıraya koyar."""
     with _PLOT_LOCK:
-        before = set(plt.get_fignums())
-        try:
-            yield
-        finally:
-            for number in set(plt.get_fignums()) - before:
-                plt.close(number)
+        yield
 
 
 class Analysis:

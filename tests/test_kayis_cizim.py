@@ -14,6 +14,7 @@ from belt_sizing.pipeline import FILES, create_plots
 from belt_sizing.power import flat_power
 from belt_sizing.report import design_power
 from belt_sizing.tables import PROFILES, V_BOUNDARIES, boundary_power
+from shaft_sizing.drawing import DPI
 from tests.kayis_ornekleri import BODY_CASES, CASES, EXAMPLE_NAMES, belt, case, changed, design, example
 
 FLAT = "type: flat, power_kw: 3.7, speed_rpm: 750, material: Pamuk, thickness_mm: 3, service_factor: 1"
@@ -39,6 +40,33 @@ EXTRA = {
     "elle malzeme": changed(example("duz"), friction=0.4, material={"allowable_stress_mpa": 3, "bending_modulus_mpa": 40,
                                                                     "density_kg_m3": 1100}),
     "hepsi ölçülü": changed(case("K8"), pulleys={"bore_mm": [10, 14], "web_mm": ["auto", 4], "hub_diameter_mm": ["auto", 24]}),
+    # Yazıları 100 dpi'da ölçülünce 150 dpi'daki dosyada taşan ya da binen tasarımlar
+    "kesit: geniş düz": belt(
+        "type: flat, power_kw: 43.2, speed_rpm: 3863, service_factor: 1.9, small_diameter_mm: 63, ratio: 5.9, "
+        "material: Kösele HG, thickness_mm: 6, center_distance_mm: 824, pulleys: {bore_mm: [14, 17.5], keyway: "
+        "true, web_mm: [8, 0]}"),
+    "kesit: 300 diş": belt(
+        "type: timing, power_kw: 27.1, speed_rpm: 800, service_factor: 1.9, pitch: H, teeth: [34, 300], "
+        "center_distance_mm: 2009, pulleys: {bore_mm: 14, keyway: true, web_mm: [8, 0]}"),
+    "kesit: XXH": belt(
+        "type: timing, power_kw: 36.7, speed_rpm: 307, service_factor: 1.5, pitch: XXH, teeth: [22, 26], pulleys: "
+        "{bore_mm: [38, 24], keyway: true}"),
+    "kesit: geniş V": belt(
+        "type: v, power_kw: 12.9, speed_rpm: 159, service_factor: 1.6, ratio: 2.57, profile: SPA, "
+        "small_diameter_mm: 90, center_distance_mm: 1314, pulleys: {bore_mm: [17.5, 24], keyway: [true, false]}"),
+    "kesit: dar delik": belt(
+        "type: flat, power_kw: 7.24, speed_rpm: 168, service_factor: 1.1, small_diameter_mm: 80, ratio: 1.92, "
+        "material: Kösele G, thickness_mm: 8, center_distance_mm: 485, width_mm: 16, pulleys: {bore_mm: 14, "
+        "keyway: [true, false]}"),
+    "hız: çapraz": belt(
+        "type: flat, power_kw: 1.29, speed_rpm: 1070, service_factor: 1.1, small_diameter_mm: 63, ratio: 4.68, "
+        "material: Pamuk, thickness_mm: 6, crossed: true, center_distance_mm: 692"),
+    "hız: çizgilerin arası": belt(
+        "type: flat, power_kw: 32.4, speed_rpm: 3604, service_factor: 1.5, small_diameter_mm: 250, ratio: 2.17, "
+        "material: Kösele G, thickness_mm: 8, center_distance_mm: 1149"),
+    "gerilme: σtop uzun": belt(
+        "type: flat, power_kw: 47.4, speed_rpm: 2285, service_factor: 1, small_diameter_mm: 500, ratio: 1, "
+        "material: Kauçuk-pamuk, thickness_mm: 4, pulleys: {bore_mm: [80, 24]}"),
 }
 SOLVED = [n for n in (*EXAMPLE_NAMES, *CASES, *BODY_CASES, *EXTRA) if n != "V7"]
 
@@ -65,6 +93,8 @@ def figures(name):
 
 
 def texts_of(fig):
+    """Yazılar ve yerleri, dosyaya kaydedildikleri DPI'da (yazının genişliği DPI ile tam orantılı değildir)."""
+    fig.set_dpi(DPI)
     fig.draw_without_rendering()
     texts = [*fig.texts, *(t for ax in fig.axes for t in (*ax.texts, ax.xaxis.label, ax.yaxis.label)),
              *(t for legend in fig.legends for t in legend.get_texts())]
@@ -216,10 +246,10 @@ def halves(fig):
 def test_section_texts():
     _, inp, r = solved("K7")
     small, large = halves(plotting.build_sections_figure(inp, r))
-    assert {"dolu gövde, bilezikli, feder yuvalı", "de = 75,3936 mm", "d = 72,7656 mm", "da = 71,3936 mm", "delik = 28 mm",
+    assert {"dolu gövde, bilezikli, feder yuvalı", "de = 75,394 mm", "d = 72,766 mm", "da = 71,394 mm", "delik = 28 mm",
             "Bt = 55,8 mm"} <= small and not any(w.startswith(("S =", "Dh", "Di")) for w in small)
-    assert {"perdeli gövde, feder yuvalı", "d = 145,5313 mm", "da = 144,1593 mm", "delik = 38 mm", "Dh = 76 mm",
-            "Di = 125,9593 mm", "S = 12 mm", "Bt = 57,3 mm"} <= large and not any(w.startswith("de =") for w in large)
+    assert {"perdeli gövde, feder yuvalı", "d = 145,531 mm", "da = 144,159 mm", "delik = 38 mm", "Dh = 76 mm",
+            "Di = 125,959 mm", "S = 12 mm", "Bt = 57,3 mm"} <= large and not any(w.startswith("de =") for w in large)
     _, inp, r = solved("K4")
     small, large = halves(plotting.build_sections_figure(inp, r))
     assert "delik sığmıyor" in small and not any(w.startswith("delik =") for w in small) and "delik = 32 mm" in large

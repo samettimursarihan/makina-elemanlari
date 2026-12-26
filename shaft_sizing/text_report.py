@@ -11,6 +11,11 @@ Out = Callable[[str], None]
 Section = tuple[str, Callable[[Out], None]]
 
 
+def unwritable(exc: OSError) -> str:
+    """Yazılamayan dosyanın iletisi; üç programın komut satırında aynıdır."""
+    return f"Dosya yazılamadı: {exc.filename or exc}. Dosya başka bir programda açıksa kapatın, klasörü denetleyin."
+
+
 def plain(value: float) -> str:
     """Girilen ya da tablodan gelen sayı: gereksiz sıfır ve üs yazmadan ('5000000', '0,375')."""
     text = fmt(value, 8)

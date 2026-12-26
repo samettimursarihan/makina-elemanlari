@@ -125,15 +125,10 @@ def test_grooves_and_teeth(models):
     assert kinds == {"PLANE", "CYLINDER"}               # diş yüzeyleri gerçek düzlem ve silindir
 
 
-def test_contact_is_a_warning(tmp_path):
-    plan = design(case("K12"))
-    model = create_belt_step(plan.inp, plan.result, tmp_path / "a.step")
-    assert [w.startswith("Kasnaklar birbirine değiyor") for w in model.warnings] == [True]
-
-
 @pytest.mark.parametrize("name, message", [
     ("K4", "üretilemez: gövde: küçük kasnakta delik ya da feder yuvası yiv dibine ulaşıyor (s = 0,2 mm); deliği küçültün "
-           "ya da kasnağı büyütün."), ("V7", "Seçim yapılamadığı için STEP modeli üretilemez.")])
+           "ya da kasnağı büyütün."), ("K12", "üretilemez: kasnaklar değiyor: en dış yarıçapların (bilezikle) toplamı 49,81 mm ≥ a = "
+                                       "49,52 mm; eksen aralığını büyütün."), ("V7", "Seçim yapılamadığı için STEP modeli üretilemez.")])
 def test_no_model_without_a_body(tmp_path, name, message):
     plan = design(case(name))
     assert step_problem(plan).endswith(message)

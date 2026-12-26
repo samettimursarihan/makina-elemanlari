@@ -12,7 +12,7 @@ from pathlib import Path
 from shaft_sizing.cad_model import CadError, check_model_volume, import_cadquery, write_step
 from shaft_sizing.hub_bore import keyway_size
 
-from .design import PULLEYS, body_failures
+from .design import PULLEYS, body_failures, contact_failures
 from .models import BeltDesign, BeltInput, BeltResult, Pair, PulleyBody, TimingResult
 from .profile import Line, half_section, tooth_pieces
 
@@ -25,7 +25,7 @@ class BeltModelResult:
     path: Path
     volumes: Pair                    # [mm³]
     masses: Pair                     # [kg]
-    warnings: tuple[str, ...]
+    warnings: tuple[str, ...] = ()   # mil ve dişli modelleriyle ortak alan; kasnaklarda uyarı yoktur
 
 
 # ------------------------------------------------------------------ gövde
@@ -101,7 +101,7 @@ def build_pulley(r: BeltResult, i: int):
 def _problem(inp: BeltInput, r: BeltResult | None) -> str | None:
     if r is None:
         return "Seçim yapılamadığı için STEP modeli üretilemez."
-    failures = body_failures(inp, r.bodies)
+    failures = (*contact_failures(r.bodies, r.center_distance), *body_failures(inp, r.bodies))
     return f"STEP modeli üretilemez: {'; '.join(failures)}." if failures else None
 
 
@@ -128,5 +128,4 @@ def create_belt_step(inp: BeltInput, r: BeltResult | None, path: str | Path) -> 
     except Exception as exc:         # OpenCASCADE hataları
         raise CadError(f"STEP modeli üretilemedi: CAD çekirdeği hata verdi ({type(exc).__name__}).") from exc
     masses = tuple(volume * body.density / 1e9 for volume, body in zip(volumes, r.bodies))
-    warnings = tuple(n.text for n in r.notices if n.code == "flange_contact")
-    return BeltModelResult(path, (volumes[0], volumes[1]), (masses[0], masses[1]), warnings)
+    return BeltModelResult(path, (volumes[0], volumes[1]), (masses[0], masses[1]))

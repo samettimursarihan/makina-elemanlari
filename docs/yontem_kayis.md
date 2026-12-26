@@ -372,7 +372,12 @@ deliği gövdeye sığmalıdır:
 |---|---|
 | Düz | σtop ≤ σem, V ≤ Vmax, fb ≤ fmax |
 | Dar V | gerekli z ≤ `belts` (`auto` ise `max_belts`), V ≤ 42 m/s, fb ≤ 100 1/s |
-| Dişli | P(b) ≥ Ph, V ≤ Vmax |
+| Dişli | P(b) ≥ Ph, V ≤ Vmax, en dış yarıçapların (bilezikle) toplamı < a |
+
+Dişli kayışta a_min taksimat dairelerine göredir; bilezikler bunun dışına taşar. En dış
+yarıçapların toplamı eksen aralığından küçük değilse kasnaklar yerine takılamaz: tek denemede
+sonuç YETERSİZ'dir, seçimde o deneme "kasnaklar değiyor" nedeniyle geçilir. Düz ve V kasnağında
+a_min zaten dış çaplara göredir.
 
 Dişli kayışta seçilebilmek için ayrıca `teeth: auto` iken b ≤ d1, diş sayıları verilip
 `pitch: auto` iken z1 ≥ zmin aranır. Delik verilmişse V ve dişli kayışta iki kasnakta da
@@ -405,7 +410,6 @@ Sonucu (UYGUN / YETERSİZ) değiştirmezler.
 | UYARI | `speed_table` | Bu hatve ve devir için zmin tabloda yok |
 | UYARI | `wide_belt` | Dişli kayışta b > d1 |
 | UYARI | `thin_rim_1`, `_2` | O kasnakta cidar ince: 0 < s < δ |
-| UYARI | `flange_contact` | Dişli kayışta en dış yarıçapların (bilezikle) toplamı ≥ a: kasnaklar birbirine değiyor |
 | NOT | `nonstandard_diameter` | d1 ya da d2 düz kayışın ya da V kesitinin standart çapları arasında yok |
 | NOT | `nonstandard_length` | V kayışının boyu ya da zb standart değil |
 | NOT | `nonstandard_width` | Dişli kayışın genişliği standart değil |
@@ -438,8 +442,8 @@ kasnak eksenel kesitin döndürülmesiyle, dişli kasnak gerçek doğru ve yayla
 çevresinin uzatılmasıyla yapılır; bilezikler kasnakla tek katıdır. Delik gerçek silindirdir, feder
 yuvası +y yönündedir. Bombe modele girmez. Her kasnak tek ve geçerli bir katı değilse ya da
 hacmi hesaplanandan 10⁻⁶'dan (oran) çok sapıyorsa dosya yazılmaz, hata verilir. Seçim
-yapılamadıysa ya da bir kasnağın gövdesi yetersizse model yoktur. `flange_contact` uyarısı olan
-tasarımda modeldeki kasnaklar birbirinin içine girebilir; uyarı ayrıca yazılır.
+yapılamadıysa, bir kasnağın gövdesi yetersizse ya da dişli kayışın kasnakları birbirine değiyorsa
+model yoktur; nedeni yazılır.
 
 **PDF raporu.** Girdiler, numaralı hesap bölümleri, özet, çizimler, varsayımlar ve kaynaklar.
 `--step` de verildiyse modelin hacim ve kütleleri özete eklenir. Seçim yapılamadıysa da yazılır;
@@ -462,6 +466,7 @@ yapılabiliyor ama kayış yetmiyorsa sonuç YETERSİZ'dir.
 | Gerilme, hız, eğilme frekansı, kayış sayısı ya da güç koşulu sağlanmıyor | YETERSİZ |
 | Düz kayışta ψ ≥ 1 | YETERSİZ |
 | Delik ya da feder yuvasının köşesi yiv (diş) dibine, düz kasnakta yüzeye ulaşıyor | YETERSİZ |
+| Dişli kayışta en dış yarıçapların (bilezikle) toplamı ≥ a: kasnaklar değiyor | YETERSİZ |
 | Seçimde hiçbir deneme uygun değil | YETERSİZ |
 
 ## Tablolar

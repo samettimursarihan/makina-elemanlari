@@ -6,6 +6,8 @@ import argparse
 import sys
 from pathlib import Path
 
+from shaft_sizing.text_report import unwritable
+
 from .design import design_belt
 from .input_loader import load_belt_input
 from .report import print_belt_report
@@ -28,11 +30,7 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as exc:            # InputError, DesignError ve CadError da ValueError'dur
         return _error(exc)
     except OSError as exc:
-        return _error(_unwritable(exc))
-
-
-def _unwritable(exc: OSError) -> str:
-    return f"Dosya yazılamadı: {exc.filename or exc}. Dosya başka bir programda açıksa kapatın, klasörü denetleyin."
+        return _error(unwritable(exc))
 
 
 def _error(message: object) -> int:
@@ -70,7 +68,7 @@ def _run(args: argparse.Namespace) -> int:
         except CadError as exc:          # model yoksa da istenen PDF yazılır
             failure = exc
         except OSError as exc:           # model dosyası başka bir programda açık olabilir
-            failure = _unwritable(exc)
+            failure = unwritable(exc)
         else:
             print(f"STEP modeli: {model.path.resolve()}")
             for text in model.warnings:

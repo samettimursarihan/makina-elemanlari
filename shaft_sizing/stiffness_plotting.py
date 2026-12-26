@@ -5,27 +5,24 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-import matplotlib
+import numpy as np
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-
-from .elements import angle_text  # noqa: E402
-from .models import ShaftInput, ShaftResult  # noqa: E402
-from .plotting import (  # noqa: E402
+from .elements import angle_text
+from .models import ShaftInput, ShaftResult
+from .plotting import (
     COLOR_RES,
     COLOR_Y,
     COLOR_Z,
     TEXT,
     TEXT_2,
     _style,
+    new_figure,
     position_marks,
     separate_marks,
     write_marks,
 )
-from .report import case_note, fmt  # noqa: E402
-from .stiffness import CaseBending, StiffnessResult, element_curves, evaluate, tr_int  # noqa: E402
+from .report import case_note, fmt
+from .stiffness import CaseBending, StiffnessResult, element_curves, evaluate, tr_int
 
 MM, UM = 1e3, 1e6
 FILL = "#cce3fd"
@@ -119,8 +116,8 @@ def build_deflection_figure(inp: ShaftInput, r: StiffnessResult, res: ShaftResul
     scale = exaggeration(abs(r.y_max.value), d_max)
     marks = position_marks(inp)
 
-    fig, (ax_s, ax_y, ax_t) = plt.subplots(3, 1, figsize=(10, 9.6), sharex=True, constrained_layout=True,
-                                           height_ratios=[1.25, 1, 0.8])
+    fig = new_figure(figsize=(10, 9.6), constrained_layout=True)
+    ax_s, ax_y, ax_t = fig.subplots(3, 1, sharex=True, height_ratios=[1.25, 1, 0.8])
     for ax in (ax_s, ax_y, ax_t):
         _style(ax)
         for _, xm in marks:
@@ -222,5 +219,4 @@ def plot_deflection(inp: ShaftInput, r: StiffnessResult, path: str | Path, res: 
     path.parent.mkdir(parents=True, exist_ok=True)
     fig, _ = build_deflection_figure(inp, r, res)
     fig.savefig(path, dpi=150, facecolor="white")
-    plt.close(fig)
     return path

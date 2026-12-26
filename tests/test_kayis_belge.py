@@ -104,7 +104,7 @@ def test_selection_diagrams():
 def test_every_notice_and_problem_is_described():
     source = Path(design_module.__file__).read_text(encoding="utf-8")
     codes = re.findall(r'Notice\((WARNING|NOTE), "([a-z_]+)', source)
-    assert len(codes) == 13 and len(set(codes)) == 12
+    assert len(codes) == 12 and len(set(codes)) == 11
     for kind, code in codes:
         assert [{"WARNING": "UYARI", "NOTE": "NOT"}[kind], f"`{code}`"] in [r[:2] for r in ROWS], code
     for code in design_module.PROBLEMS:

@@ -25,7 +25,7 @@ Seçim diyagramı, n1 = 1450 d/dk'daki sınır güçleri (n1 ve güç logaritmik
   XH|XXH = 5,35·(1450/100)^[lg(80/5,35)/lg(2700/100)] = 48,0288 kW
 Ph = 6,72000 kW → H bölgesi. Önce H, sonra büyükleri, sonra küçükleri büyükten küçüğe denenir.
 Her hatvede z1, tablodaki en küçük diş sayısından (zmin) başlayarak büyütülür; V > Vmax olunca hatve bırakılır.
-Aranan: P(b) ≥ Ph, V ≤ Vmax ve b ≤ d1; uygun olan ilk deneme seçilir.
+Aranan: P(b) ≥ Ph, V ≤ Vmax, b ≤ d1, kasnaklar birbirine değmiyor; uygun olan ilk deneme seçilir.
 Hatve  z1  z2  d1 [mm]  a [mm]  zb  V [m/s]  ze  b [mm]  P(b) [kW]  Durum
 H      18  36    72,77   206,3  60     5,52   7    50,8      7,260  UYGUN
 Seçilen: H, z1 = 18, z2 = 36, b = 50,8 mm. Bundan sonraki bölümler bu seçimle.
@@ -138,6 +138,7 @@ Bu kütle mil tasarımında stiffness.masses_kg alanına yazılır: küçük kas
 güç: kapasite = 7,260 ≥ Ph = 6,72 kW → uygun
 hız: V = 5,525 ≤ Vmax = 40 m/s → uygun
 seçim koşulu, genişlik: b = 50,800 ≤ d1 = 72,766 mm → uygun
+kasnakların arası: en dış yarıçapların toplamı = 109,776 < a = 206,334 mm → uygun
 
 8. Özet
 -------

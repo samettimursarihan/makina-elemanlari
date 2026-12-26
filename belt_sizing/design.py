@@ -223,6 +223,24 @@ def body_failures(inp: BeltInput, bodies: tuple[PulleyBody, PulleyBody]) -> tupl
                  for name, body in zip(PULLEYS, bodies) if body.state == RIM_FAIL)
 
 
+def pulley_reach(bodies: tuple[PulleyBody, PulleyBody]) -> float:
+    """En dış yarıçapların (bilezikle) toplamı; eksen aralığından küçük değilse kasnaklar yerine takılamaz."""
+    return sum(map(outermost_radius, bodies))
+
+
+def pulleys_touch(bodies: tuple[PulleyBody, PulleyBody], center_distance: float) -> bool:
+    return pulley_reach(bodies) >= center_distance * (1 - TOL)
+
+
+def contact_failures(bodies: tuple[PulleyBody, PulleyBody], center_distance: float) -> tuple[str, ...]:
+    """Değen kasnaklar. Yalnız dişli kayışta olabilir: ötekilerde a_min dış çaplara göredir."""
+    if not pulleys_touch(bodies, center_distance):
+        return ()
+    reach, distance = compare(pulley_reach(bodies), center_distance)
+    return (f"kasnaklar değiyor: en dış yarıçapların (bilezikle) toplamı {reach} mm ≥ a = {distance} mm; eksen aralığını "
+            "büyütün",)
+
+
 def _body_notices(inp: BeltInput, bodies: tuple[PulleyBody, PulleyBody], drive: Drive) -> Iterator[Notice]:
     for i, (name, body) in enumerate(zip(PULLEYS, bodies), start=1):
         if body.state == RIM_THIN:
@@ -233,11 +251,6 @@ def _body_notices(inp: BeltInput, bodies: tuple[PulleyBody, PulleyBody], drive: 
         if web_was_dropped(inp, body, i - 1):
             yield Notice(NOTE, f"no_web_{i}", f"{name.capitalize()}ta {plain(inp.pulleys.web[i - 1])} mm kalınlığında perde için "
                                               "yer yok; gövde dolu alındı.")
-    reach = sum(map(outermost_radius, bodies))
-    if isinstance(inp, TimingInput) and reach >= drive.center_distance * (1 - TOL):
-        shown = compare(reach, drive.center_distance)
-        yield Notice(WARNING, "flange_contact", f"Kasnaklar birbirine değiyor: en dış yarıçapların (bilezikle) toplamı {shown[0]} "
-                                                f"mm ≥ a = {shown[1]} mm. Eksen aralığını büyütün.")
     if drive.speed > CAST_IRON_SPEED * (1 + TOL):
         shown = compare(drive.speed, CAST_IRON_SPEED)
         yield Notice(NOTE, "pulley_speed", f"V = {shown[0]} m/s > {shown[1]} m/s: dökme demir kasnaklar için verilen sınır "
@@ -358,7 +371,8 @@ def evaluate_timing(inp: TimingInput, name: str, teeth: tuple[int, int]) -> Timi
         shown = compare(capacity, designed)
         low_power = f"güç: kapasite = {shown[0]} < Ph = {shown[1]} kW"
     bodies = timing_bodies(inp, name, drive.diameter, teeth, width, drive.center_distance)
-    failures = _joined(low_power, _above("hız", "V", drive.speed, pitch.max_speed, "m/s"), *body_failures(inp, bodies))
+    failures = _joined(low_power, _above("hız", "V", drive.speed, pitch.max_speed, "m/s"),
+                       *contact_failures(bodies, drive.center_distance), *body_failures(inp, bodies))
     smallest = min_teeth(name, inp.speed_rpm)
     notices = [*_general_notices(inp, drive, z2 / z1, "z2/z1"),
                *_timing_notices(inp, name, teeth, d1, width, smallest, round(drive.length / pitch.pitch)),

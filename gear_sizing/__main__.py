@@ -6,6 +6,8 @@ import argparse
 import sys
 from pathlib import Path
 
+from shaft_sizing.text_report import unwritable
+
 from .design import design_pair
 from .input_loader import load_gear_input
 from .report import print_gear_report
@@ -28,7 +30,7 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as exc:            # InputError, DesignError ve CadError da ValueError'dur
         return _error(exc)
     except OSError as exc:
-        return _error(f"Dosya yazılamadı: {exc.filename or exc}. Dosya başka bir programda açıksa kapatın, klasörü denetleyin.")
+        return _error(unwritable(exc))
 
 
 def _error(message: object) -> int:
@@ -63,11 +65,13 @@ def _run(args: argparse.Namespace) -> int:
     model = failure = None
     if args.step:
         target = out_dir / f"{stem}_disli.step"
-        target.unlink(missing_ok=True)   # eski dosya yeni sonuç sanılmasın
         try:
+            target.unlink(missing_ok=True)   # eski dosya yeni sonuç sanılmasın
             model = create_gear_step(inp, design.result, target)
         except CadError as exc:          # model yoksa da istenen PDF yazılır
             failure = exc
+        except OSError as exc:           # model dosyası başka bir programda açık olabilir
+            failure = unwritable(exc)
         else:
             print(f"STEP modeli: {model.path.resolve()}")
             for text in model.warnings:

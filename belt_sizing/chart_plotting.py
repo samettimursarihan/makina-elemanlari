@@ -5,30 +5,27 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-import matplotlib
+import numpy as np
+from matplotlib.ticker import NullLocator
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
+from shaft_sizing.drawing import BASE_LINE, EDGES, FACES, figure_title, save_figure
+from shaft_sizing.plotting import COLOR_RES, GRID, TEXT, TEXT_2, tick_text
+from shaft_sizing.report import fmt
+from shaft_sizing.text_report import plain
 
-from shaft_sizing.drawing import BASE_LINE, EDGES, FACES, figure_title, save_figure  # noqa: E402
-from shaft_sizing.plotting import COLOR_RES, GRID, TEXT, TEXT_2, tick_text  # noqa: E402
-from shaft_sizing.report import fmt  # noqa: E402
-from shaft_sizing.text_report import plain  # noqa: E402
-
-from .design import design_power  # noqa: E402
-from .labels import Labels, spread, top_labels  # noqa: E402
-from .models import BeltDesign, FlatInput, FlatResult, VInput  # noqa: E402
-from .power import flat_power  # noqa: E402
-from .profile import stress_along_belt  # noqa: E402
-from .tables import PITCHES, PROFILES, TIMING_BOUNDARIES, V_BOUNDARIES, boundary_power  # noqa: E402
+from .design import design_power
+from .labels import Labels, saved_figure, spread, top_labels
+from .models import BeltDesign, FlatInput, FlatResult, VInput
+from .power import flat_power
+from .profile import stress_along_belt
+from .tables import PITCHES, PROFILES, TIMING_BOUNDARIES, V_BOUNDARIES, boundary_power
 
 SPIN_FACE, SPIN_EDGE = "#e2e2e2", TEXT_2
 
 
 def _axes(width: float, height: float, box: tuple[float, float, float, float], xlabel: str, ylabel: str):
     """box: eksenin sol, alt, sağ ve üst boşluğu [inç]"""
-    fig = plt.figure(figsize=(width, height))
+    fig = saved_figure(width, height)
     left, bottom, right, top = box
     ax = fig.add_axes((left / width, bottom / height, 1 - (left + right) / width, 1 - (bottom + top) / height))
     ax.grid(True, color=GRID, linewidth=0.8)
@@ -51,7 +48,7 @@ def build_stress_figure(inp: FlatInput, r: FlatResult):
     """Gergin kolun başından bir tur: santrifüj, çekme ve eğilme gerilmeleri üst üste."""
     path, spin, pull, bend = stress_along_belt(inp, r)
     total = spin + pull + bend
-    fig, ax = _axes(10.5, 5.6, (0.75, 1.0, 1.55, 1.05), "Kayış boyunca yol [mm]", "Gerilme [MPa]")
+    fig, ax = _axes(10.5, 5.6, (0.75, 1.0, 1.8, 1.05), "Kayış boyunca yol [mm]", "Gerilme [MPa]")
     slack = r.sigma_tight / r.tension_ratio
     layers = ((spin, 0 * spin, SPIN_FACE, SPIN_EDGE, f"santrifüj: σs = {fmt(r.sigma_centrifugal, 3)} MPa"),
               (pull, spin, FACES[0], EDGES[0], f"çekme: gergin kolda σ1 = {fmt(r.sigma_tight, 3)} MPa, gevşek kolda σ1/m = {fmt(slack, 3)} MPa"),
@@ -109,7 +106,7 @@ def build_selection_figure(design: BeltDesign):
     for axis, limits in ((ax.xaxis, xlim), (ax.yaxis, ylim)):
         axis.set_major_formatter(tick_text)
         axis.set_ticks(_ticks(*limits))
-        axis.set_minor_locator(matplotlib.ticker.NullLocator())
+        axis.set_minor_locator(NullLocator())
     speeds = np.geomspace(*xlim, 200)
     lines = [np.array([boundary_power(points, n) for n in speeds]) for points in boundaries]
     if r is not None:
@@ -151,6 +148,20 @@ def _inside(ax, x: float, y: float, side: int) -> bool:
 
 # ------------------------------------------------------------------ güç ve hız
 
+def _point_places() -> list[tuple[float, float, str, str]]:
+    """Tasarım noktasının adı için denenen yerler, noktadan uzaklıklarıyla [inç]: önce yanında, sonra üstünde ya da altında."""
+    beside = [(side * dx, dy, ha, "center") for dx in (0.15, 0.24, 0.33) for dy in (0, 0.1, -0.1, 0.2, -0.2)
+              for side, ha in ((1, "left"), (-1, "right"))]
+    over = [(dx, side * dy, "center", va) for dy in (0.13, 0.2, 0.28) for dx in (0, 0.1, -0.1, 0.2, -0.2, 0.28, -0.28)
+            for side, va in ((1, "bottom"), (-1, "top"))]
+    return sorted(((dx, dy, ha, va) for dx, dy, ha, va in (*beside, *over) if math.hypot(dx, dy) <= NEAR),
+                  key=lambda place: math.hypot(*place[:2]))
+
+
+NEAR = 0.4                       # [inç] ad noktadan en çok bu kadar uzakta durur
+POINT_PLACES = _point_places()
+
+
 def build_speed_figure(inp: FlatInput, r: FlatResult):
     """Bu kayış ve kasnakta iletilebilen gücün hızla değişimi."""
     fig, ax = _axes(9.5, 5.4, (0.85, 0.65, 0.35, 1.05), "Kayış hızı V [m/s]", "Güç [kW]")
@@ -171,12 +182,11 @@ def build_speed_figure(inp: FlatInput, r: FlatResult):
         labels.block([value] * 2, ax.get_ylim())
     top_labels(ax, [(value, f"{name} = {fmt(value)} m/s") for name, value in limits], gap=0.19)
     ax.plot(r.speed, r.design_power, "o", ms=9, color=EDGES[1], mec="white", mew=1.5, zorder=6)
-    width, height = ax.get_xlim()[1], ax.get_ylim()[1]
-    labels.block([r.speed - 0.008 * width, r.speed + 0.008 * width], [r.design_power] * 2)
-    labels.place("tasarım", [(r.speed + side * dx * width, r.design_power + dy * height, ha, "center")
-                             for dx in (0.018, 0.04, 0.08, 0.12) for dy in (0, 0.05, -0.05, 0.1, -0.1)
-                             for side, ha in ((1, "left"), (-1, "right"))
-                             if _inside(ax, r.speed + side * dx * width, r.design_power + dy * height, side)], fontweight="bold")
+    frame = ax.get_window_extent()
+    width, height = ax.get_xlim()[1] / frame.width * fig.dpi, ax.get_ylim()[1] / frame.height * fig.dpi        # 1 inç
+    labels.block([r.speed - 0.066 * width, r.speed + 0.066 * width], [r.design_power] * 2)
+    labels.place("tasarım", [(r.speed + dx * width, r.design_power + dy * height, ha, va) for dx, dy, ha, va in POINT_PLACES],
+                 inside=True, fontweight="bold")
     if r.speed_limit <= 0:
         ax.text(0.5, 0.45, f"Bu kasnakta kayış hiçbir hızda güç iletemez:\nσem = {plain(r.sigma_allow)} MPa ≤ σe = "
                            f"{fmt(r.sigma_bend, 3)} MPa (küçük kasnakta eğilme)", transform=ax.transAxes, ha="center", va="center",

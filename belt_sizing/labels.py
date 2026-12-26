@@ -4,16 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-import matplotlib
+import numpy as np
+from matplotlib.path import Path as Curve
+from matplotlib.transforms import Bbox
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-from matplotlib.path import Path as Curve  # noqa: E402
-from matplotlib.transforms import Bbox  # noqa: E402
-
-from shaft_sizing.drawing import bare_axes  # noqa: E402
-from shaft_sizing.plotting import TEXT, TEXT_2  # noqa: E402
+from shaft_sizing.drawing import DPI, bare_axes
+from shaft_sizing.plotting import TEXT, TEXT_2, new_figure
 
 GAP = 0.03                       # [inç] yazının çevresinde boş kalan yer
 Place = tuple[float, float, str, str]        # x, y (eksenin birimiyle), yatay ve düşey hizalama
@@ -46,7 +42,7 @@ class Labels:
         self.block(*zip(start, end))
 
     def _box(self, text) -> Bbox:
-        return text.get_window_extent(self.fig.canvas.get_renderer()).padded(GAP * self.fig.dpi)
+        return text.get_window_extent().padded(GAP * self.fig.dpi)
 
     def text(self, x: float, y: float, words: str, ha: str = "center", va: str = "center", **style):
         style = {"fontsize": 9.5, "color": TEXT, "zorder": 8, **style}
@@ -58,22 +54,28 @@ class Labels:
         return (not any(box.overlaps(other) for other in self._boxes)
                 and not any(curve.intersects_bbox(box, filled=False) for curve in self._curves))
 
-    def place(self, words: str, places: Iterable[Place], **style):
-        """Yazıyı ilk boş yere koyar; hepsi doluysa sonuncuda kalır."""
+    def place(self, words: str, places: Iterable[Place], inside: bool = False, **style):
+        """Yazıyı ilk boş yere koyar; hepsi doluysa sonuncuda kalır. inside: yalnız bütünüyle eksenin içinde kalan yerlere."""
         style = {"fontsize": 9.5, "color": TEXT, "zorder": 8, **style}
-        text = self.ax.text(0, 0, words, **style)
+        text, frame = self.ax.text(0, 0, words, **style), self.ax.get_window_extent()
         for x, y, ha, va in places:
             text.set(position=(x, y), ha=ha, va=va)
             box = self._box(text)
-            if self._free(box):
+            if self._free(box) and (not inside or frame.x0 <= box.x0 and box.x1 <= frame.x1 and frame.y0 <= box.y0
+                                    and box.y1 <= frame.y1):
                 break
         self._boxes.append(box)
         return text
 
 
+def saved_figure(width: float, height: float):
+    """Kaydedileceği DPI ile kurulan şekil: yazının genişliği DPI ile tam orantılı değildir, yerler o ölçüde aranır."""
+    return new_figure(figsize=(width, height), dpi=DPI)
+
+
 def sheet(width: float, height: float):
     """Birimi inç olan boş çizim yaprağı: (şekil, Labels)."""
-    fig = plt.figure(figsize=(width, height))
+    fig = saved_figure(width, height)
     ax = fig.add_axes((0, 0, 1, 1))
     bare_axes(ax)
     ax.set_xlim(0, width)

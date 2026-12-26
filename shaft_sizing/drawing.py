@@ -4,12 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-
-from .plotting import COLOR_Y, COLOR_Z, TEXT  # noqa: E402
+from .plotting import COLOR_Y, COLOR_Z, TEXT
 
 DPI = 150
 EDGES, FACES = (COLOR_Y, COLOR_Z), ("#dce9fa", "#fde6da")        # küçük (pinyon), büyük (çark)
@@ -20,7 +15,6 @@ def save_figure(fig, path: str | Path) -> Path:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=DPI, facecolor="white")
-    plt.close(fig)
     return path
 
 

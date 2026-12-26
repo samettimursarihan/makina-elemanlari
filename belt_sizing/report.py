@@ -9,7 +9,7 @@ from shaft_sizing.report import fmt
 from shaft_sizing.text_report import JoinedLine, Out, Section, _formula, _table, plain, print_sections, significant
 
 from .body_report import body_summary, print_bodies, print_pulley_inputs, wall_checks
-from .design import compare, design_power, large_teeth, small_torque
+from .design import compare, design_power, large_teeth, pulley_reach, pulleys_touch, small_torque
 from .formatting import ASSUMED, FROM_TABLE, GIVEN, NAMES, _deg, _exact, _sig, _size
 from .geometry import TOL, belt_geometry
 from .models import (
@@ -202,8 +202,7 @@ def _wall_wanted(inp: BeltInput) -> str:
 
 
 def _print_timing_wanted(inp: TimingInput, own: str, out: Out) -> None:
-    wall = _wall_wanted(inp)
-    out(f"Aranan: P(b) ≥ Ph, V ≤ Vmax{f', {own}{wall}' if wall else f' ve {own}'}; uygun olan ilk deneme seçilir.")
+    out(f"Aranan: P(b) ≥ Ph, V ≤ Vmax, {own}, kasnaklar birbirine değmiyor{_wall_wanted(inp)}; uygun olan ilk deneme seçilir.")
 
 
 def _print_candidates(design: BeltDesign, out: Out) -> None:
@@ -572,6 +571,10 @@ def _belt_checks(inp: BeltInput, r: BeltResult) -> list[str]:
         lines.append(_check("seçim koşulu, genişlik", "b", r.width, r.diameter[0], "mm", "d1 = "))
     elif inp.pitch is None:
         lines.append(f"seçim koşulu, en az diş: z1 = {r.teeth[0]} ≥ zmin = {r.min_teeth} → uygun")
+    reach, distance = compare(pulley_reach(r.bodies), r.center_distance, 3)
+    touch = pulleys_touch(r.bodies, r.center_distance)
+    lines.append(f"kasnakların arası: en dış yarıçapların toplamı = {reach} {'≥' if touch else '<'} a = {distance} mm → "
+                 f"{'SAĞLANMIYOR' if touch else 'uygun'}")
     return lines
 
 

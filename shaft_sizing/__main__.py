@@ -15,6 +15,7 @@ from .pipeline import Analysis, check_reportlab, create_plots, write_pdf
 from .report import print_report
 from .selection_report import print_selection_report
 from .stiffness_report import print_stiffness_report
+from .text_report import unwritable
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -32,8 +33,14 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return _run(args)
     except (InputError, ValueError) as exc:
-        print(f"HATA: {exc}", file=sys.stderr)
-        return 1
+        return _error(exc)
+    except OSError as exc:
+        return _error(unwritable(exc))
+
+
+def _error(message: object) -> int:
+    print(f"HATA: {message}", file=sys.stderr)
+    return 1
 
 
 def _run(args: argparse.Namespace) -> int:
@@ -48,7 +55,7 @@ def _run(args: argparse.Namespace) -> int:
     stem, out_dir = Path(args.input).stem, Path(args.output_dir)
     a = Analysis(inp)
     print_report(inp, a.res)
-    model = None
+    model = failure = None
     if a.fres is not None:
         sres, stiff = a.sres, a.stiff       # hata varsa 2. aşama raporundan önce bildir
         print_fatigue_report(inp, a.fres, final=sres is None and stiff is None)
@@ -56,7 +63,10 @@ def _run(args: argparse.Namespace) -> int:
             print_selection_report(inp, sres, final=stiff is None)
         cad = a.cad
         if args.step:
-            model = create_step_model(inp, sres, out_dir / f"{stem}_mil.step")
+            try:
+                model = create_step_model(inp, sres, out_dir / f"{stem}_mil.step")
+            except OSError as exc:       # model dosyası başka bir programda açık olabilir; istenen PDF yine yazılır
+                failure = unwritable(exc)
         if (cad is not None and cad.fillets) or model is not None:
             print_cad_report(cad, model)
         if stiff is not None:
@@ -75,7 +85,7 @@ def _run(args: argparse.Namespace) -> int:
     if args.pdf:
         pdf = write_pdf(a, images, out_dir / f"{stem}_rapor.pdf", model)
         print(f"PDF raporu: {pdf.resolve()}")
-    return 0
+    return 0 if failure is None else _error(failure)
 
 
 def exit_process(code: int) -> None:

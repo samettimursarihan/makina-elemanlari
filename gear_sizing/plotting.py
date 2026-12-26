@@ -5,24 +5,21 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-import matplotlib
+import numpy as np
+from matplotlib.lines import Line2D
+from matplotlib.patches import Arc, Circle, Patch
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-from matplotlib.patches import Arc, Circle, Patch  # noqa: E402
+from shaft_sizing.drawing import BASE_LINE, EDGES, FACES, PITCH_LINE
+from shaft_sizing.drawing import bare_axes as _bare
+from shaft_sizing.drawing import dimension_arrow as _dimension
+from shaft_sizing.drawing import figure_title as _title
+from shaft_sizing.drawing import save_figure as _save
+from shaft_sizing.plotting import COLOR_RES, COLOR_Z, TEXT, TEXT_2, new_figure
+from shaft_sizing.report import fmt
 
-from shaft_sizing.drawing import BASE_LINE, EDGES, FACES, PITCH_LINE  # noqa: E402
-from shaft_sizing.drawing import bare_axes as _bare  # noqa: E402
-from shaft_sizing.drawing import dimension_arrow as _dimension  # noqa: E402
-from shaft_sizing.drawing import figure_title as _title  # noqa: E402
-from shaft_sizing.drawing import save_figure as _save  # noqa: E402
-from shaft_sizing.plotting import COLOR_RES, COLOR_Z, TEXT, TEXT_2  # noqa: E402
-from shaft_sizing.report import fmt  # noqa: E402
-
-from .formatting import plain  # noqa: E402
-from .models import GEAR_NAMES, GearPairInput, GearPairResult  # noqa: E402
-from .profile import (  # noqa: E402
+from .formatting import plain
+from .models import GEAR_NAMES, GearPairInput, GearPairResult
+from .profile import (
     bore_outline,
     contact_points,
     contact_rotation,
@@ -60,7 +57,7 @@ def build_pair_figure(inp: GearPairInput, r: GearPairResult):
     bottom, top = -1.2 * tallest, tallest + pad
     width = 11 - 2 * SIDE
     height = width * (top - bottom) / (right - left)
-    fig = plt.figure(figsize=(11, height + 0.65))
+    fig = new_figure(figsize=(11, height + 0.65))
     ax = fig.add_axes((SIDE / 11, 0.1 / (height + 0.65), width / 11, height / (height + 0.65)))
     _bare(ax)
     ax.set_xlim(left, right)
@@ -112,7 +109,7 @@ def build_mesh_figure(inp: GearPairInput, r: GearPairResult):
     pitch = math.pi * r.transverse_module
     half = max(1.7 * pitch, 1.15 * max(abs(points[p][1]) for p in "AE"), 1.3 * r.tooth_height)
     size, title, legend = 6.6, 0.75, 0.62
-    fig = plt.figure(figsize=(10.4, size + title + legend))
+    fig = new_figure(figsize=(10.4, size + title + legend))
     total = size + title + legend
     ax = fig.add_axes((0.15 / 10.4, legend / total, size / 10.4, size / total))
     ax.set_aspect("equal")
@@ -156,10 +153,10 @@ def build_mesh_figure(inp: GearPairInput, r: GearPairResult):
     ax.text(1.05, 0.03, f"εα = {fmt(r.eps_alpha, 3)}", transform=ax.transAxes, fontsize=10, color=TEXT, va="center", ha="left")
 
     handles = [*(Patch(facecolor=FACES[i], edgecolor=EDGES[i], label=NAMES[i]) for i in (0, 1)),
-               plt.Line2D([], [], color=TEXT_2, lw=1.0, ls=PITCH_LINE, label="yuvarlanma daireleri"),
-               plt.Line2D([], [], color=TEXT_2, lw=1.0, ls=BASE_LINE, label="temel daireler"),
-               plt.Line2D([], [], color=COLOR_RES, lw=1.2, label="kavrama doğrusu N1N2"),
-               plt.Line2D([], [], color=COLOR_RES, lw=3.6, label="kavrama bölgesi A–E")]
+               Line2D([], [], color=TEXT_2, lw=1.0, ls=PITCH_LINE, label="yuvarlanma daireleri"),
+               Line2D([], [], color=TEXT_2, lw=1.0, ls=BASE_LINE, label="temel daireler"),
+               Line2D([], [], color=COLOR_RES, lw=1.2, label="kavrama doğrusu N1N2"),
+               Line2D([], [], color=COLOR_RES, lw=3.6, label="kavrama bölgesi A–E")]
     fig.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.008, 0.012), ncols=6, frameon=False, fontsize=9,
                labelcolor=TEXT, columnspacing=1.6, handlelength=2.6)
     _title(fig, "Kavrama ayrıntısı (enine kesit)  ·  dişler yuvarlanma noktası C'de değiyor")
@@ -241,7 +238,7 @@ def build_root_figure(inp: GearPairInput, r: GearPairResult):
     width = 5.5
     height = width * (high - low) / 6.3
     total = height + 1.25
-    fig = plt.figure(figsize=(2 * width, total))
+    fig = new_figure(figsize=(2 * width, total))
     for i in (0, 1):
         ax = fig.add_axes((0.5 * i, 0.1 / total, 0.5, height / total))
         _bare(ax)

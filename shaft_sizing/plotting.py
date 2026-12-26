@@ -5,16 +5,16 @@ from __future__ import annotations
 from pathlib import Path
 
 import matplotlib
+from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.figure import Figure
+from matplotlib.transforms import ScaledTranslation
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib.transforms import ScaledTranslation  # noqa: E402
-
-from .elements import element_names  # noqa: E402
-from .models import ShaftInput, ShaftResult  # noqa: E402
+from .elements import element_names
+from .models import ShaftInput, ShaftResult
 
 MM = 1e3
-plt.rcParams["text.parse_math"] = False      # adlardaki $ işareti formül başlangıcı sayılmasın
+matplotlib.use("Agg")                               # pyplot'u kullanan başka kod da pencere açmasın
+matplotlib.rcParams["text.parse_math"] = False      # adlardaki $ işareti formül başlangıcı sayılmasın
 
 # Doğrulanmış kategorik palet (açık zemin), sabit sıra.
 COLOR_Y = "#257de0"      # düşey düzlem
@@ -24,6 +24,14 @@ COLOR_T = "#257de0"      # tork (tek seri)
 TEXT = "#191919"
 TEXT_2 = "#666666"
 GRID = "#e6e6e6"
+
+
+def new_figure(**options) -> Figure:
+    """Üç paketin bütün şekilleri buradan. pyplot'a kaydedilmez: Streamlit her sayfa çalışmasının sonunda, başka bir iş
+    parçacığı çizerken de plt.close("all") çağırır; kayıtlı şekil o anda tuvalini yitirir."""
+    fig = Figure(**options)
+    FigureCanvasAgg(fig)
+    return fig
 
 
 def tick_text(value: float, _pos=None) -> str:
@@ -101,7 +109,6 @@ def plot_diagrams(inp: ShaftInput, res: ShaftResult, path: str | Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     fig = build_diagram_figure(inp, res)
     fig.savefig(path, dpi=150, facecolor="white")
-    plt.close(fig)
     return path
 
 
@@ -111,7 +118,8 @@ def build_diagram_figure(inp: ShaftInput, res: ShaftResult):
     x = d.x * MM
 
     rows = 4 if res.has_axial else 3
-    fig, axes = plt.subplots(rows, 1, figsize=(10, 10 if rows == 3 else 12.5), sharex=True, constrained_layout=True)
+    fig = new_figure(figsize=(10, 10 if rows == 3 else 12.5), constrained_layout=True)
+    axes = fig.subplots(rows, 1, sharex=True)
     ax_v, ax_m, ax_t = axes[:3]
 
     lw = 1.8

@@ -5,17 +5,13 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-import matplotlib
+import numpy as np
+from matplotlib.patches import Circle
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-from matplotlib.patches import Circle  # noqa: E402
-
-from .elements import angle_text, axial_text, element_names  # noqa: E402
-from .models import ElementForces, ElementInput, PointForce, ShaftInput, ShaftResult  # noqa: E402
-from .plotting import COLOR_RES, COLOR_Y, COLOR_Z, GRID, TEXT, TEXT_2  # noqa: E402
-from .report import element_role, fmt, num  # noqa: E402
+from .elements import angle_text, axial_text, element_names
+from .models import ElementForces, ElementInput, PointForce, ShaftInput, ShaftResult
+from .plotting import COLOR_RES, COLOR_Y, COLOR_Z, GRID, TEXT, TEXT_2, new_figure
+from .report import element_role, fmt, num
 
 MM = 1e3
 RADIUS = 1.0                 # bütün elemanlar aynı büyüklükte çizilir
@@ -92,7 +88,8 @@ def build_force_figure(inp: ShaftInput, res: ShaftResult):
     """Her eleman için bir daire; kuvvetler tam tork içindir."""
     lines = min(len(inp.extra_loads), MAX_NOTES + 1)
     height = HEIGHT + NOTE_HEIGHT * max(lines - FREE_NOTES, 0)      # daireler küçülmesin
-    fig, axes = plt.subplots(1, 2, figsize=(11, height))
+    fig = new_figure(figsize=(11, height))
+    axes = fig.subplots(1, 2)
     fig.subplots_adjust(left=0.02, right=0.98, top=1 - 0.16 * HEIGHT / height,
                         bottom=(0.07 * HEIGHT + NOTE_HEIGHT * lines) / height, wspace=0.05)
     sizes = [max(m.tangential, m.radial, m.belt) for m in res.element_forces]
@@ -147,5 +144,4 @@ def plot_forces(inp: ShaftInput, res: ShaftResult, path: str | Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     fig = build_force_figure(inp, res)
     fig.savefig(path, dpi=150, facecolor="white")
-    plt.close(fig)
     return path

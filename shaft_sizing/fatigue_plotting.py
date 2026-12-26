@@ -4,18 +4,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import matplotlib
+import numpy as np
+from matplotlib.patches import Rectangle
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-from matplotlib.patches import Rectangle  # noqa: E402
-
-from .elements import element_names  # noqa: E402
-from .fatigue import STATUS_FAIL, FatigueResult, diameter_at, smith_limit  # noqa: E402
-from .models import ShaftInput  # noqa: E402
-from .plotting import tick_text  # noqa: E402
-from .spline import step_profiles  # noqa: E402
+from .elements import element_names
+from .fatigue import STATUS_FAIL, FatigueResult, diameter_at, smith_limit
+from .models import ShaftInput
+from .plotting import new_figure, tick_text
+from .spline import step_profiles
 
 MM = 1e3
 MPA = 1e-6
@@ -154,7 +150,6 @@ def plot_profile(inp: ShaftInput, fres: FatigueResult, path: str | Path, selecti
     path.parent.mkdir(parents=True, exist_ok=True)
     fig, _ = build_profile_figure(inp, fres, selection, overall)
     fig.savefig(path, dpi=150, facecolor="white", bbox_inches="tight", pad_inches=0.1)
-    plt.close(fig)
     return path
 
 
@@ -175,7 +170,8 @@ def build_profile_figure(inp: ShaftInput, fres: FatigueResult, selection=None, o
         largest = max([d_max] + [(e.pitch_diameter if e.kind == "gear" else e.diameter) * MM
                                  for e in inp.elements if e.kind != "coupling"])
         tall = min(max(12 * (largest + 90) / (x1 - x0 + 30), tall), 11.0)
-    fig, ax = plt.subplots(figsize=(12, tall), constrained_layout=True)
+    fig = new_figure(figsize=(12, tall), constrained_layout=True)
+    ax = fig.subplots()
     below = []              # milin altındaki etiketler
     keys = {k.spec.element_index: k for k in selection.keys} if selection is not None else {}
     pressed = {p.spec.element_index: p for p in selection.press_fits} if selection is not None else {}
@@ -290,7 +286,6 @@ def plot_smith(inp: ShaftInput, fres: FatigueResult, path: str | Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     fig, _ = build_smith_figure(inp, fres)
     fig.savefig(path, dpi=150, facecolor="white")
-    plt.close(fig)
     return path
 
 
@@ -324,8 +319,8 @@ def build_smith_figure(inp: ShaftInput, fres: FatigueResult):
         shown.append((i, sec, m, amp, m + len(same) * dodge))
     bars_draw = [(i, sec, xm, amp, m) for i, sec, m, amp, xm in shown]
 
-    fig, (ax_full, ax_zoom) = plt.subplots(1, 2, figsize=(13, 6.2), constrained_layout=True,
-                                           gridspec_kw={"width_ratios": [1, 1.15]})
+    fig = new_figure(figsize=(13, 6.2), constrained_layout=True)
+    ax_full, ax_zoom = fig.subplots(1, 2, width_ratios=[1, 1.15])
     for ax in (ax_full, ax_zoom):
         ax.fill_between(sm, lower, upper, color=BLUE_LIGHT, lw=0, zorder=1)
         ax.plot(sm, upper, color=BLUE, lw=1.8, zorder=2)
