@@ -164,7 +164,8 @@ def _parse_pulleys(belt: dict[str, Any]) -> PulleyInput:
         if thickness and not hole and diameter is None:
             raise InputError(f"Perdeli gövde ('{path}.web_mm') için göbek çapı gerekir; {owner} deliği de göbek çapı da yok. "
                              f"'{path}.bore_mm' ya da '{path}.hub_diameter_mm' girin.")
-        if diameter is not None and diameter < MIN_HUB_RATIO * hole * (1 - 1e-9):
+        # web_mm 0 yazılan kasnakta göbek yoktur; tek değerle ona da verilen çap kullanılmaz
+        if thickness != 0 and diameter is not None and diameter < MIN_HUB_RATIO * hole * (1 - 1e-9):
             raise InputError(f"Göbek çapı ('{path}.hub_diameter_mm') deliğin en az {plain(MIN_HUB_RATIO)} katı olmalı: {owner} "
                              f"deliği {plain(hole)} mm, göbek çapı en az {plain(MIN_HUB_RATIO * hole)} mm (girilen: "
                              f"{plain(diameter)}).")

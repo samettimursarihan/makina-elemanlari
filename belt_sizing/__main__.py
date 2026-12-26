@@ -28,7 +28,11 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as exc:            # InputError, DesignError ve CadError da ValueError'dur
         return _error(exc)
     except OSError as exc:
-        return _error(f"Dosya yazılamadı: {exc.filename or exc}. Dosya başka bir programda açıksa kapatın, klasörü denetleyin.")
+        return _error(_unwritable(exc))
+
+
+def _unwritable(exc: OSError) -> str:
+    return f"Dosya yazılamadı: {exc.filename or exc}. Dosya başka bir programda açıksa kapatın, klasörü denetleyin."
 
 
 def _error(message: object) -> int:
@@ -60,11 +64,13 @@ def _run(args: argparse.Namespace) -> int:
     model = failure = None
     if args.step:
         target = out_dir / f"{stem}_kasnak.step"
-        target.unlink(missing_ok=True)   # eski dosya yeni sonuç sanılmasın
         try:
+            target.unlink(missing_ok=True)   # eski dosya yeni sonuç sanılmasın
             model = create_belt_step(inp, design.result, target)
         except CadError as exc:          # model yoksa da istenen PDF yazılır
             failure = exc
+        except OSError as exc:           # model dosyası başka bir programda açık olabilir
+            failure = _unwritable(exc)
         else:
             print(f"STEP modeli: {model.path.resolve()}")
             for text in model.warnings:

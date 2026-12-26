@@ -128,6 +128,25 @@ def test_unwritable_file_is_a_turkish_error(folder, capsys):
     assert captured.err.startswith("HATA: Dosya yazılamadı: ") and "dolu" in captured.err
 
 
+@pytest.mark.parametrize("locked", ["old", "new"])
+def test_pdf_is_written_even_if_the_model_file_is_locked(folder, capsys, fake_step, monkeypatch, locked):
+    """Eski model silinemiyor ya da yenisi yazılamıyor; dosya başka bir programda açık."""
+    pytest.importorskip("reportlab")
+    def refuse(path):
+        raise PermissionError(13, "Permission denied", str(path))
+    if locked == "new":
+        monkeypatch.setattr(cad_model, "create_belt_step", lambda inp, r, path: refuse(path))
+    else:
+        unlink = Path.unlink
+        monkeypatch.setattr(Path, "unlink", lambda self, missing_ok=False: (
+            refuse(self) if self.suffix == ".step" else unlink(self, missing_ok)))
+    assert main([str(EXAMPLES / "govdeli.yaml"), "--step", "--pdf"]) == 1
+    captured = capsys.readouterr()
+    assert captured.err.startswith("HATA: Dosya yazılamadı: ") and "govdeli_kasnak.step" in captured.err
+    assert "STEP modeli: " not in captured.out and "PDF raporu: " in captured.out
+    assert names(folder / "cikti") == sorted([f"govdeli{p}" for p in V_PLOTS] + ["govdeli_rapor.pdf"])
+
+
 def test_missing_cadquery_is_told_before_the_calculation(folder, capsys, monkeypatch):
     def missing():
         raise CadError("cadquery yok")

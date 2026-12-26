@@ -284,7 +284,8 @@ def test_defaults_and_pairs():
 @pytest.mark.parametrize("pulleys", [
     {"bore_mm": 0, "hub_diameter_mm": 0.1}, {"bore_mm": 50, "keyway": True}, {"bore_mm": 12.1, "keyway": True},
     {"bore_mm": 50, "hub_diameter_mm": 80}, {"web_mm": 0}, {"web_mm": [0, 8], "hub_diameter_mm": ["auto", 60]},
-    {"web_mm": 0, "hub_diameter_mm": "auto"}, {}])
+    {"web_mm": 0, "hub_diameter_mm": "auto"}, {"bore_mm": [50, 30], "web_mm": [0, 12], "hub_diameter_mm": 60},
+    {"bore_mm": [30, 50], "web_mm": ["auto", 0], "hub_diameter_mm": 60}, {}])
 def test_range_ends_are_valid(pulleys):
     parse_belt_input(changed(example("v"), pulleys=pulleys))
 
@@ -312,6 +313,7 @@ def test_range_ends_are_valid(pulleys):
     ({"hub_diameter_mm": 79.9, "bore_mm": 50}, r"deliğin en az 1,6 katı olmalı: küçük kasnağın deliği 50 mm, göbek çapı en az 80 mm "
                                                r"\(girilen: 79,9\)"),
     ({"hub_diameter_mm": 79.9, "bore_mm": [20, 50]}, "büyük kasnağın deliği 50 mm"),
+    ({"hub_diameter_mm": 60, "bore_mm": 50, "web_mm": [0, 12]}, "büyük kasnağın deliği 50 mm"),
     ({"density_kg_m3": 0}, "Yoğunluk .* sıfırdan büyük"), ({"density_kg_m3": [7200, "çelik"]}, r"density_kg_m3\[2\]"),
     ({"bore": 20}, "bore"), ([42, 50], "pulleys"), (42, "pulleys"),
 ])

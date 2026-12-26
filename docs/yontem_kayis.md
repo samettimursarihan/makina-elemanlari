@@ -138,7 +138,8 @@ yazılamaz; eksen aralığı kayışın boyundan çıkar.
 | `density_kg_m3` | Kasnağın yoğunluğu [kg/m³] | > 0 | 7200 (kır dökme demir) |
 
 Kalınlığı yazılan perde için o kasnağın deliği ya da göbek çapı gerekir. `web_mm` iki
-kasnakta da 0 ise `hub_diameter_mm` yazılamaz.
+kasnakta da 0 ise `hub_diameter_mm` yazılamaz; yalnız birinde 0 ise o kasnakta göbek
+çapı kullanılmaz ve sınırı aranmaz.
 
 Üst düzeydeki `report: {project, author}` hesabı ve terminal raporunu etkilemez.
 
@@ -455,7 +456,7 @@ yapılabiliyor ama kayış yetmiyorsa sonuç YETERSİZ'dir.
 | Bilinmeyen malzeme, kesit, hatve, tahrik ya da iş makinesi (geçerli adlar listelenir) | Hata |
 | Mil ya da dişli tasarımı bu programla açıldı | Hata |
 | Feder yuvası istenen kasnakta delik yok ya da çapı 12 < d ≤ 50 mm dışında | Hata |
-| Göbek çapı 1,6·delikten küçük ya da perde için göbek çapı bilinmiyor | Hata |
+| Dolu yazılmamış kasnakta göbek çapı 1,6·delikten küçük ya da perde için göbek çapı bilinmiyor | Hata |
 | Tek denemede yukarıdaki beş nedenden biri | Hata |
 | Değerler hesap yapılamayacak kadar büyük ya da küçük | Hata |
 | Gerilme, hız, eğilme frekansı, kayış sayısı ya da güç koşulu sağlanmıyor | YETERSİZ |
