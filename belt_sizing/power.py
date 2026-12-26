@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from .models import Drive, Pair
+from .models import Drive, FlatInput, FlatResult, Pair
 from .tables import PITCHES, PROFILES, ratio_factor
 
 V_TENSION_BASE = 5.0                     # dar V kayışında F1/F2 = 5^(β1/180°)
@@ -27,6 +27,14 @@ def torque(power_kw: float, speed_rpm: float) -> float:
 def power_from_torque(torque_nmm: float, speed_rpm: float) -> float:
     """P [kW]"""
     return 2 * math.pi * speed_rpm * torque_nmm / 60e6
+
+
+# ------------------------------------------------------------------ düz kayış
+
+def flat_power(inp: FlatInput, r: FlatResult, speed: float) -> float:
+    """P(V) [kW]: bu kayış ve kasnakta, V hızında iletilebilen güç."""
+    free = r.sigma_allow - r.sigma_bend - inp.material.density * speed * speed / 1e6
+    return free * (r.tension_ratio - 1) / r.tension_ratio * r.width * inp.thickness * speed / 1000
 
 
 # ------------------------------------------------------------------ dar V kayışı
