@@ -14,7 +14,7 @@ from tests.kayis_ornekleri import CASES, EXAMPLE_NAMES, EXAMPLES, belt, case, ch
 from tests.test_disli_rapor import check_lines, section, titles
 
 ALL = [*EXAMPLE_NAMES, *CASES]
-UNITS = checker.UNITS | dict.fromkeys(("kW", "kg/m", "Hz", "1/s", "mm²", "adet"), 1)
+UNITS = checker.UNITS | dict.fromkeys(("kW", "kg/m", "Hz", "1/s", "mm²", "mm³", "adet"), 1)
 
 
 @pytest.fixture(autouse=True)
@@ -131,7 +131,7 @@ def test_report_arithmetic_of_random_designs():
 # ------------------------------------------------------------------ içerik
 
 def test_sections_and_last_line():
-    last = "Kuvvetler, ön gerilme ve mil hesabına girilecek değerler", "Kontroller", "Özet"
+    last = ("Kuvvetler, ön gerilme ve mil hesabına girilecek değerler", "Kasnak gövdeleri", "Kontroller", "Özet")
     for name, middle, selection in (("v", "Kayış sayısı", True), ("v_secili", "Kayış sayısı", False),
                                     ("duz", "Gerilmeler ve genişlik", False), ("disli_kayis", "Kayış genişliği", True)):
         lines = report(example(name))
@@ -199,14 +199,14 @@ def test_problems_in_the_table():
 
 
 def test_checks_and_notices():
-    lines = section(report(belt(SEVERAL["geniş düz"])), "5. Kontroller")
+    lines = section(report(belt(SEVERAL["geniş düz"])), "6. Kontroller")
     assert lines[0].startswith("gerilme: σtop = ") and lines[0].endswith("→ SAĞLANMIYOR") and " > σem = 4,5 MPa" in lines[0]
     assert lines[1] == "hız: V = 12,697 ≤ Vmax = 50 m/s → uygun"
-    assert section(report(example("v")), "6. Kontroller")[0] == "kayış sayısı: gerekli z = 4,923 ≤ zmax = 5 adet → uygun"
-    assert section(report(belt(SEVERAL["az kayış"])), "5. Kontroller")[0].endswith("> z = 2 adet → SAĞLANMIYOR")
-    weak = section(report(belt(SEVERAL["dar dişli"])), "5. Kontroller")[0]
+    assert section(report(example("v")), "7. Kontroller")[0] == "kayış sayısı: gerekli z = 4,923 ≤ zmax = 5 adet → uygun"
+    assert section(report(belt(SEVERAL["az kayış"])), "6. Kontroller")[0].endswith("> z = 2 adet → SAĞLANMIYOR")
+    weak = section(report(belt(SEVERAL["dar dişli"])), "6. Kontroller")[0]
     assert re.fullmatch(r"güç: kapasite = [\d,]+ < Ph = 6 kW → SAĞLANMIYOR", weak)
-    own = section(report(belt(SEVERAL["çapraz tork"])), "5. Kontroller")
+    own = section(report(belt(SEVERAL["çapraz tork"])), "6. Kontroller")
     assert own[1].endswith("sınır girilmedi, denetlenmez") and own[2].endswith("sınır girilmedi, denetlenmez")
     kinds = set()
     for name in ALL:
@@ -235,7 +235,8 @@ def test_tables():
     assert summary_rows(found.inp, found.result) == [
         ["Etken çap d [mm]", "112", "280"], ["Sarılma açısı β [°]", "154,65", "205,35"], ["n [d/dk]", "1450,0", "580,0"],
         ["T [N·m]", "72,44", "181,11"], ["Mil kuvveti Fr [N]", "2764,4", "2764,4"],
-        ["Mil kuvveti katsayısı k", "2,1369", "2,1369"]]
+        ["Mil kuvveti katsayısı k", "2,1369", "2,1369"], ["Dış çap da [mm]", "116", "284"],
+        ["Toplam genişlik Bt [mm]", "64", "64"], ["Kütle [kg]", "4,057", "27,10"]]
     timing = design(example("disli_kayis"))
     assert shaft_inputs(timing.inp, timing.result) == [
         ("power_kw", ("4", "4")), ("speed_rpm", ("1450", "725")), ("diameter_mm", ("72,7656", "145,5313")),
@@ -258,7 +259,7 @@ def test_assumptions():
         for part in ("Ön gerilme hesap gücüne", "gergi kasnağı yoktur", "Verim kaybı yoktur", "Küçük kasnak döndürür",
                      "Kapsam dışı: klasik V kayışı"):
             assert part in text
-        assert ("kataloğuna bakılmalıdır" in text) == name.startswith("v")
+        assert ("kataloğuna bakılmalıdır" in text) == (name in ("v", "v_secili", "govdeli"))
 
 
 # ------------------------------------------------------------------ komut satırı

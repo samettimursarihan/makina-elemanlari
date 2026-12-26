@@ -1,0 +1,158 @@
+================================================================
+KAYIŞ-KASNAK HESABI (dişli kayış)
+================================================================
+Güç P = 7,5 kW (girildi), küçük kasnağın devri n1 = 1450 d/dk (girildi)
+İşletme faktörü C = 1,5 (girildi)
+Hatve: H, p = 12,7 mm (girildi)
+Diş sayıları: z1 = 16, z2 = 32 (girildi)
+Genişlik: program seçer
+Eksen aralığı: d1 + d2 dolayında, program seçer
+Kasnaklar: deliksiz ve dolu gövdeli, yoğunluk 7200 kg/m³ (varsayılan)
+
+1. Tork ve hesap gücü
+---------------------
+T1 = 60·10⁶·P/(2π·n1)
+   = 60·10⁶·7,5/(2π·1450) = 49392,91 N·mm = 49,3929 N·m
+Ph = C·P = 1,5·7,5 = 11,2500 kW (hesap gücü; kayış ve kuvvetler bununla)
+
+2. Geometri ve hız
+------------------
+d1 = p·z1/π = 12,7·16/π = 64,6806 mm (taksimat dairesi)
+d2 = p·z2/π = 12,7·32/π = 129,3611 mm
+a_min = (d1 + d2)/2 = (64,6806 + 129,3611)/2 = 97,0209 mm
+a0 = d1 + d2 = 64,6806 + 129,3611 = 194,0417 mm
+β1(a0) = 2·acos[(d2 − d1)/(2·a0)] = 2·acos[(129,3611 − 64,6806)/(2·194,0417)] = 160,8119°
+L(a0) = 2·a0·sin(β1/2) + (d1·β1 + d2·β2)/2, β2 = 2π − β1 (toplamda β radyan)
+      = 2·194,0417·sin(160,8119°/2) + (64,6806·2,806696 + 129,3611·3,476489)/2 = 698,286 mm → en yakın standart boy zb = 54, L = p·zb = 12,7·54 = 685,8 mm
+a, L(a) = 685,8 mm denkleminin çözümüdür (sayısal): a = 187,7071 mm > a_min
+β1 = 2·acos[(d2 − d1)/(2a)] = 2·acos[(129,3611 − 64,6806)/(2·187,7071)] = 160,1579° = 2,795282 rad
+β2 = 2π − β1 = 2π − 2,795282 = 3,487903 rad = 199,8421°
+L = 2a·sin(β1/2) + (d1·β1 + d2·β2)/2 (toplamda β radyan)
+  = 2·187,7071·sin(160,1579°/2) + (64,6806·2,795282 + 129,3611·3,487903)/2 = 685,800 mm
+Lt = a·sin(β1/2) = 187,7071·sin(160,1579°/2) = 184,900 mm (serbest kol boyu)
+V = π·d1·n1/60000 = π·64,6806·1450/60000 = 4,91067 m/s
+fb = 2000·V/L = 2000·4,91067/685,800 = 14,3210 1/s (eğilme frekansı, iki kasnak)
+n1/n2 = z2/z1 = 32/16 = 2,00000
+n2 = n1/(n1/n2) = 1450/2,00000 = 725,000 d/dk
+T2 = 60·10⁶·P/(2π·n2) = 60·10⁶·7,5/(2π·725,000) = 98785,83 N·mm = 98,7858 N·m (kayıpsız)
+
+3. Kayış genişliği
+------------------
+H: p = 12,7 mm, b0 = 76,2 mm, Ta = 2100,85 N, mb = 0,448 kg/m, Vmax = 40 m/s (tablodan)
+Bu devirde en küçük diş sayısı zmin: 18 (tablodan)
+ze = z1·β1/(2π) = 16·2,795282/(2π) = 7,1181 → aşağı yuvarlanır, kavrayan diş sayısı ze = 7
+kz = 1 (ze ≥ 6)
+Standart genişlikler; P(b) ≥ Ph = 11,2500 kW olan en dar kayış aranır:
+  b [mm]      kw  P(b) [kW]
+    19,1  0,2065     2,1172
+    25,4  0,2858     2,9309
+    38,1  0,4538     4,6547
+    50,8  0,6299     6,4628
+    76,2  1,0000    10,2635  ← seçilen
+Yeten standart genişlik yok, en genişi alındı.
+b = 76,2 mm
+kw = (b/b0)^1,14 = (76,2/76,2)^1,14 = 1,000000
+P(b) = [kz·kw·Ta − (b/b0)·mb·V²]·V/1000
+     = [1·1,000000·2100,85 − (76,2/76,2)·0,448·4,91067²]·4,91067/1000 = 10,2635 kW (kapasite)
+
+4. Kuvvetler, ön gerilme ve mil hesabına girilecek değerler
+-----------------------------------------------------------
+Kuvvetler hesap gücüyle (Ph).
+Ft = 1000·Ph/V = 1000·11,2500/4,91067 = 2290,93 N (çevre kuvveti)
+F1 = Ft = 2290,93 N (gergin kol)
+F2 = 0 N (gevşek kol)
+qt = (b/b0)·mb = (76,2/76,2)·0,448 = 0,44800 kg/m (kayışın birim kütlesi)
+Fs = qt·V² = 0,44800·4,91067² = 10,8034 N (santrifüj payı; mile gelmez)
+F1 + Fs = 2290,93 + 10,8034 = 2301,73 N (gergin koldaki toplam çekme)
+F2 + Fs = 0 + 10,8034 = 10,8034 N (gevşek koldaki toplam çekme)
+F0 = (F1 + F2)/2 + Fs = (2290,93 + 0)/2 + 10,8034 = 1156,27 N (dururken bir koldaki ön gerilme)
+fkol = √(F0/qt)/(2·Lt/1000)
+     = √(1156,27/0,44800)/(2·184,900/1000) = 137,380 Hz
+  Ön gerilmeyi ayarlamak için dururken kola vurulur ve titreşim frekansı ölçülür; fkol okununca kayış doğru gerilmiştir.
+Mile gelen kuvvet:
+  Fr = √(F1² + F2² − 2·F1·F2·cos(β1))
+     = √(2290,93² + 0² − 2·2290,93·0·cos(160,1579°)) = 2290,93 N (çalışırken)
+  Fr0 = 2·F0·sin(β1/2) = 2·1156,27·sin(160,1579°/2) = 2277,96 N (dururken)
+  δ = atan[(F1 − F2)/(F1 + F2)·tan((180° − β1)/2)]
+    = atan[(2290,93 − 0)/(2290,93 + 0)·tan((180° − 160,1579°)/2)] = 9,9211°
+  Fr, küçük kasnakta merkez doğrusundan gergin kola doğru 9,92° sapar; büyük kasnakta aynı kuvvet ters yöndedir.
+Mil hesabına (shaft_sizing) kasnağı şu değerlerle girin; aynı Fr bulunur:
+  k1 = Fr·d1/(2·T1) = 2290,93·64,6806/(2·49392,91) = 1,50000
+  k2 = Fr·d2/(2·T2) = 2290,93·129,3611/(2·98785,83) = 1,50000
+  Mil tasarımındaki alan  Küçük kasnak  Büyük kasnak
+  power_kw                         7,5           7,5
+  speed_rpm                       1450           725
+  diameter_mm                  64,6806      129,3611
+  force_factor                 1,50000       1,50000
+  Çekme yönü (pull_angle_deg): kasnağın merkezinden öteki kasnağın merkezine doğru; yukarı 0°, z yönü 90°.
+  Fr bu yönden δ = 9,92° sapar; merkez doğrusu girilince kuvvetin büyüklüğü aynı kalır, yalnız yönü bu kadar farklı olur.
+
+5. Kasnak gövdeleri
+-------------------
+H diş boşluğu: 2u = 1,372 mm, bw = 4,19 mm, hg = 3,05 mm, φ = 20°, rb = 1,6 mm, rt = 1,6 mm (tablodan, ISO 5294)
+Bilezik: yükseklik K = 2 mm, kalınlık tb = 1,5 mm (tablodan)
+Küçük kasnak iki yandan bileziklidir; a ≥ 8·d1 ise büyük kasnak da:
+  8·d1 = 8·64,6806 = 517,4446 mm > a = 187,7071 mm → büyük kasnak bileziksiz
+Dişli kısmın genişliği B, b = 76,2 mm için bilezikli kasnakta 79 mm, bileziksizde 83,5 mm (tablodan)
+δ = hg + 3 = 3,05 + 3 = 6,05 mm (jantın diş dibi altındaki en küçük kalınlığı)
+Küçük kasnak:
+  da = d − 2u = 64,6806 − 1,372 = 63,3086 mm (dış çap)
+  dr = da − 2hg = 63,3086 − 2·3,05 = 57,2086 mm (diş dibi)
+  de = da + 2K = 63,3086 + 2·2 = 67,3086 mm (bileziğin dış çapı)
+  Bt = B + 2tb = 79 + 2·1,5 = 82 mm (B = 79 mm)
+  Delik yok; cidar denetlenmez
+  Gövde dolu (delik ve göbek çapı verilmediği için perde yapılmaz)
+  A_diş = 2891,70 mm² (deliksiz enine kesit; alan, 16 dişin profilinden bulunur: doğru ve yaylar)
+  V_dış = A_diş·B + 2·π/4·de²·tb = 2891,70·79 + 2·π/4·67,3086²·1,5 = 239118,90 mm³
+  V = V_dış = 239118,90 mm³
+  m = ρ·V/10⁹ = 7200·239118,90/10⁹ = 1,72166 kg
+Büyük kasnak:
+  da = d − 2u = 129,3611 − 1,372 = 127,9891 mm (dış çap)
+  dr = da − 2hg = 127,9891 − 2·3,05 = 121,8891 mm (diş dibi)
+  B = Bt = 83,5 mm (bileziksiz)
+  Delik yok; cidar denetlenmez
+  Gövde dolu (delik ve göbek çapı verilmediği için perde yapılmaz)
+  A_diş = 12351,24 mm² (deliksiz enine kesit; alan, 32 dişin profilinden bulunur: doğru ve yaylar)
+  V_dış = A_diş·B = 12351,24·83,5 = 1031328,22 mm³
+  V = V_dış = 1031328,22 mm³
+  m = ρ·V/10⁹ = 7200·1031328,22/10⁹ = 7,42556 kg
+Bu kütle mil tasarımında stiffness.masses_kg alanına yazılır: küçük kasnak 1,722 kg, büyük kasnak 7,426 kg.
+
+6. Kontroller
+-------------
+güç: kapasite = 10,264 < Ph = 11,25 kW → SAĞLANMIYOR
+hız: V = 4,911 ≤ Vmax = 40 m/s → uygun
+
+7. Özet
+-------
+H dişli kayış, zb = 54 diş, L = 685,8 mm, b = 76,2 mm; a = 187,7 mm, V = 4,91 m/s; kapasite 10,26 kW, Ph = 11,25 kW
+Büyüklük                 Küçük kasnak  Büyük kasnak
+Diş sayısı z                       16            32
+Taksimat çapı d [mm]          64,6806      129,3611
+Sarılma açısı β [°]            160,16        199,84
+n [d/dk]                       1450,0         725,0
+T [N·m]                         49,39         98,79
+Mil kuvveti Fr [N]             2290,9        2290,9
+Mil kuvveti katsayısı k        1,5000        1,5000
+Dış çap da [mm]               63,3086      127,9891
+Toplam genişlik Bt [mm]            82          83,5
+Kütle [kg]                      1,722         7,426
+
+Uyarılar (kararı değiştirmez):
+  • UYARI: z1 = 16 < zmin = 18 (H, n1 = 1450 d/dk): dişler küçük kasnakta çok bükülür, kayışın ömrü kısalır.
+  • UYARI: Kayış küçük kasnağın çapından geniş: b = 76,2 mm > d1 = 64,7 mm. Daha çok diş ya da daha büyük hatve seçin.
+
+Varsayımlar:
+  • Ön gerilme hesap gücüne (Ph) göre ayarlanır ve korunur.
+  • İki kasnak vardır, gergi kasnağı yoktur.
+  • Verim kaybı yoktur: iki kasnaktaki güç aynıdır.
+  • Küçük kasnak döndürür; kayma yalnız n2'yi düşürür.
+  • Kasnak dolu ya da tek perdelidir; göbek kasnak genişliği kadar uzundur, köşe yuvarlatmaları ve perdede delik yoktur.
+  • δ, S ve göbek çapı tasarım kurallarıdır, gerilme hesabı değildir.
+  • Dişli kayışta miller yataydır; düşey milde büyük kasnağa da bilezik gerekir.
+  • Kapsam dışı: klasik V kayışı (A, B, C…), poli-V, gergi kasnağı, çok kasnaklı düzen, kayış ömrü, kollu kasnak, konik burç.
+
+Sağlanmayan koşullar:
+  • güç: kapasite = 10,26 < Ph = 11,25 kW
+
+SONUÇ: YETERSİZ

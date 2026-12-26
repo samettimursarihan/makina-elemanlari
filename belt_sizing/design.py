@@ -10,12 +10,18 @@ from shaft_sizing.input_loader import DesignError
 from shaft_sizing.report import fmt
 from shaft_sizing.text_report import plain
 
+from .body import flat_bodies, outermost_radius, timing_bodies, v_bodies, web_was_dropped
 from .geometry import TOL, belt_geometry, center_distance, minimum_distance, nearest, round_down, round_up
 from .models import (
+    FLAT,
     NOTE,
+    RIM_FAIL,
+    RIM_THIN,
     STATUS_FAIL,
     STATUS_OK,
+    TIMING,
     WARNING,
+    V,
     BeltDesign,
     BeltInput,
     BeltResult,
@@ -25,6 +31,7 @@ from .models import (
     FlatResult,
     Notice,
     Pair,
+    PulleyBody,
     TimingInput,
     TimingResult,
     VInput,
@@ -62,6 +69,7 @@ SMALL_WRAP = 120.0                       # β1 [°]
 DISTANCE_RANGE = (0.7, 2.0)              # a/(d1 + d2)
 MAX_DISTANCE_SHIFT = 0.10
 MAX_RATIO_DEVIATION = 0.05
+CAST_IRON_SPEED = 35.0                   # [m/s] dökme demir kasnak
 
 # Hesaplanamayan denemenin nedeni, deneme tablosundaki yazılışıyla
 PROBLEMS = {
@@ -203,6 +211,39 @@ def _diameter_notice(diameters: Pair, sizes: Sequence[int], where: str) -> Itera
                                                    f"{sizes[0]}…{sizes[-1]} mm) arasında yok.")
 
 
+# ------------------------------------------------------------------ kasnak gövdeleri
+
+PULLEYS = ("küçük kasnak", "büyük kasnak")
+ROOT_NAMES = {FLAT: ("yüzey", "yüzeye"), V: ("yiv dibi", "yiv dibine"), TIMING: ("diş dibi", "diş dibine")}     # cidarın bittiği yer
+
+
+def body_failures(inp: BeltInput, bodies: tuple[PulleyBody, PulleyBody]) -> tuple[str, ...]:
+    return tuple(f"gövde: {name}ta delik ya da feder yuvası {ROOT_NAMES[inp.type][1]} ulaşıyor "
+                 f"(s = {plain(round(body.wall, 3))} mm); deliği küçültün ya da kasnağı büyütün"
+                 for name, body in zip(PULLEYS, bodies) if body.state == RIM_FAIL)
+
+
+def _body_notices(inp: BeltInput, bodies: tuple[PulleyBody, PulleyBody], drive: Drive) -> Iterator[Notice]:
+    for i, (name, body) in enumerate(zip(PULLEYS, bodies), start=1):
+        if body.state == RIM_THIN:
+            shown = compare(body.wall, body.rim)
+            yield Notice(WARNING, f"thin_rim_{i}", f"{name.capitalize()}ta cidar ince: delik (feder yuvası) ile "
+                                                   f"{ROOT_NAMES[inp.type][0]} arasında s = {shown[0]} mm < δ = {shown[1]} mm "
+                                                   "kalıyor. Deliği küçültün ya da kasnağı büyütün.")
+        if web_was_dropped(inp, body, i - 1):
+            yield Notice(NOTE, f"no_web_{i}", f"{name.capitalize()}ta {plain(inp.pulleys.web[i - 1])} mm kalınlığında perde için "
+                                              "yer yok; gövde dolu alındı.")
+    reach = sum(map(outermost_radius, bodies))
+    if isinstance(inp, TimingInput) and reach >= drive.center_distance * (1 - TOL):
+        shown = compare(reach, drive.center_distance)
+        yield Notice(WARNING, "flange_contact", f"Kasnaklar birbirine değiyor: en dış yarıçapların (bilezikle) toplamı {shown[0]} "
+                                                f"mm ≥ a = {shown[1]} mm. Eksen aralığını büyütün.")
+    if drive.speed > CAST_IRON_SPEED * (1 + TOL):
+        shown = compare(drive.speed, CAST_IRON_SPEED)
+        yield Notice(NOTE, "pulley_speed", f"V = {shown[0]} m/s > {shown[1]} m/s: dökme demir kasnaklar için verilen sınır "
+                                           f"{shown[1]} m/s'dir, çelik kasnak ve iki düzlemde balans gerekir.")
+
+
 # ------------------------------------------------------------------ düz kayış
 
 def evaluate_flat(inp: FlatInput) -> FlatResult:
@@ -233,19 +274,21 @@ def evaluate_flat(inp: FlatInput) -> FlatResult:
     limit = math.sqrt(max(0.0, m.allowable_stress - sigma_bend) * 1e6 / m.density)
     common = _common(inp, drive, d2 / d1 / (1 - (0.0 if creep is None or slips else creep)), grip, m.density * area / 1e6)
 
+    bodies = flat_bodies(inp, (d1, d2), width)
     failures = _joined(
         _above("gerilme", "σtop", total, m.allowable_stress, "MPa"),
         _above("hız", "V", v, m.max_speed, "m/s") if m.max_speed is not None else None,
         _above("eğilme frekansı", "fb", common["bend_frequency"], m.max_frequency, "1/s", 1)
         if m.max_frequency is not None else None,
-        f"elastik kayma: ψ = {fmt(creep)} ≥ 1" if slips else None)
+        f"elastik kayma: ψ = {fmt(creep)} ≥ 1" if slips else None, *body_failures(inp, bodies))
     return FlatResult(
         size=m.name, **common, width=width, required_width=required, sigma_bend=sigma_bend,
         sigma_centrifugal=sigma_centrifugal, sigma_tight=sigma_tight, sigma_total=total, sigma_allow=m.allowable_stress,
         sigma_available=available, tension_ratio=grip, friction=inp.friction, creep=creep, speed_limit=limit,
-        speed_optimum=limit / math.sqrt(3), capacity=max(0.0, available * (grip - 1) / grip * area * v / 1000),
+        speed_optimum=limit / math.sqrt(3), capacity=max(0.0, available * (grip - 1) / grip * area * v / 1000), bodies=bodies,
         failures=failures, notices=(*_general_notices(inp, drive, d2 / d1, "d2/d1"),
-                                    *_diameter_notice(drive.diameter, FLAT_DIAMETERS, "düz kayış kasnağının")),
+                                    *_diameter_notice(drive.diameter, FLAT_DIAMETERS, "düz kayış kasnağının"),
+                                    *_body_notices(inp, bodies, drive)),
         status=STATUS_FAIL if failures else STATUS_OK)
 
 
@@ -269,17 +312,20 @@ def evaluate_v(inp: VInput, name: str, d1: float) -> VResult:
     grip = V_TENSION_BASE ** (wrap / math.pi)
     common = _common(inp, drive, ratio, grip, belts * profile.mass)
 
+    bodies = v_bodies(inp, name, drive.diameter, belts)
     failures = _joined(_above("kayış sayısı", "gerekli z", required, allowed, "adet"),
                        _above("hız", "V", drive.speed, V_MAX_SPEED, "m/s"),
-                       _above("eğilme frekansı", "fb", common["bend_frequency"], V_MAX_FREQUENCY, "1/s", 1))
+                       _above("eğilme frekansı", "fb", common["bend_frequency"], V_MAX_FREQUENCY, "1/s", 1),
+                       *body_failures(inp, bodies))
     notices = [*_general_notices(inp, drive, ratio, "d2/d1"),
                *_diameter_notice(drive.diameter, profile.pulleys, f"{name} kesitinin")]
     if drive.length not in profile.lengths:
         notices.append(Notice(NOTE, "nonstandard_length", f"L = {plain(drive.length)} mm, {name} kayışının standart boyları "
                                                           "arasında yok."))
+    notices += _body_notices(inp, bodies, drive)
     return VResult(
         size=name, **common, belts=belts, belts_required=required, belt_power=one, wrap_factor=c1, length_factor=c3,
-        tension_ratio=grip, face_width=(belts - 1) * profile.spacing + 2 * profile.edge, capacity=belts * one * c1 * c3,
+        tension_ratio=grip, face_width=bodies[0].face_width, capacity=belts * one * c1 * c3, bodies=bodies,
         failures=failures, notices=tuple(notices), status=STATUS_FAIL if failures else STATUS_OK)
 
 
@@ -311,14 +357,16 @@ def evaluate_timing(inp: TimingInput, name: str, teeth: tuple[int, int]) -> Timi
     if capacity < designed * (1 - TOL):
         shown = compare(capacity, designed)
         low_power = f"güç: kapasite = {shown[0]} < Ph = {shown[1]} kW"
-    failures = _joined(low_power, _above("hız", "V", drive.speed, pitch.max_speed, "m/s"))
+    bodies = timing_bodies(inp, name, drive.diameter, teeth, width, drive.center_distance)
+    failures = _joined(low_power, _above("hız", "V", drive.speed, pitch.max_speed, "m/s"), *body_failures(inp, bodies))
     smallest = min_teeth(name, inp.speed_rpm)
     notices = [*_general_notices(inp, drive, z2 / z1, "z2/z1"),
-               *_timing_notices(inp, name, teeth, d1, width, smallest, round(drive.length / pitch.pitch))]
+               *_timing_notices(inp, name, teeth, d1, width, smallest, round(drive.length / pitch.pitch)),
+               *_body_notices(inp, bodies, drive)]
     return TimingResult(
         size=name, **common, teeth=teeth, belt_teeth=round(drive.length / pitch.pitch), teeth_in_mesh=mesh,
         mesh_factor=mesh_factor(mesh), width_factor=width_factor(name, width), width=width, min_teeth=smallest,
-        capacity=capacity, failures=failures, notices=tuple(notices), status=STATUS_FAIL if failures else STATUS_OK)
+        capacity=capacity, bodies=bodies, failures=failures, notices=tuple(notices), status=STATUS_FAIL if failures else STATUS_OK)
 
 
 def _timing_notices(inp: TimingInput, name: str, teeth: tuple[int, int], d1: float, width: float, smallest: int | None,
@@ -342,13 +390,13 @@ def _timing_notices(inp: TimingInput, name: str, teeth: tuple[int, int], d1: flo
 
 # ------------------------------------------------------------------ seçim
 
-def _checked(r: BeltResult, extra: str | None = None) -> Candidate:
-    """Hesaplanan deneme. extra: karardan ayrı aranan seçim koşulu sağlanmıyorsa nedeni."""
-    for value in _fields(r).values():
+def _checked(r: BeltResult, *extra: str) -> Candidate:
+    """Hesaplanan deneme. extra: karardan ayrı aranan, sağlanmayan seçim koşulları."""
+    for value in (*_fields(r).values(), *(value for body in r.bodies for value in _fields(body).values())):
         if any(isinstance(v, float) and not math.isfinite(v) for v in (value if isinstance(value, tuple) else (value,))):
             raise OverflowError
     small, large = r.teeth if isinstance(r, TimingResult) else r.diameter
-    reasons = [*(failure.partition(":")[0] for failure in r.failures), *([] if extra is None else [extra])]
+    reasons = dict.fromkeys((*(failure.partition(":")[0] for failure in r.failures), *extra))
     return Candidate(r.size, small, large, r, ok=not reasons, reason=", ".join(reasons))
 
 
@@ -359,7 +407,8 @@ def _attempt(size: str, small: float, evaluate: Callable[[], BeltResult],
         result = evaluate()
     except NotComputable as problem:
         return Candidate(size, small, problem.large, problem=problem.code, reason=PROBLEMS[problem.code])
-    return _checked(result, missing(result))
+    thin = "cidar ince" if any(body.state == RIM_THIN for body in result.bodies) else None
+    return _checked(result, *_joined(missing(result), thin))
 
 
 def search_order(names: Sequence[str], start: int) -> tuple[str, ...]:

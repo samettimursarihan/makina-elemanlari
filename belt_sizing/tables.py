@@ -138,6 +138,70 @@ def min_teeth(pitch: str, speed_rpm: float) -> int | None:
     return PITCHES[pitch].min_teeth[column] if column < len(SPEED_LIMITS) else None
 
 
+# ------------------------------------------------------------------ kasnaklar
+
+@dataclass(frozen=True)
+class Groove:
+    """Dar V kayışı kasnağının yivi (DIN 2211); e, f ve c VProfile'dadır."""
+    width: float                             # bd, etken genişlik
+    depth: float                             # t, dış çaptan
+    small_angle_limit: float                 # yiv açısı bu etken çapa kadar 34°, üstünde 38°
+    rim: float                               # δ, jantın yiv altındaki en küçük kalınlığı
+    belt_height: float                       # kayış kesitinin yüksekliği, yalnız çizimde
+
+
+GROOVES = {"SPZ": Groove(8.5, 11, 80, 5.5, 8), "SPA": Groove(11, 13.8, 118, 6, 10), "SPB": Groove(14, 17.5, 190, 7.5, 13),
+           "SPC": Groove(19, 23.8, 315, 10, 18)}
+
+
+@dataclass(frozen=True)
+class ToothSpace:
+    """Dişli kayış kasnağının düz yanaklı diş boşluğu (ISO 5294), bileziği ve genişlikleri."""
+    pitch_line: float                        # 2u: taksimat çapı − dış çap
+    bottom_width: float                      # bw
+    depth: float                             # hg
+    flank_degrees: float                     # φ [°], yanağın eksene göre eğimi
+    root_radius: float                       # rb
+    tip_radius: float                        # rt
+    flange_height: float                     # K
+    flange_width: float                      # tb
+    faces: dict[float, tuple[float, float]]  # kayış genişliği → (iki yanı bilezikli, bileziksiz) kasnağın dişli kısmı
+
+    @property
+    def flank_angle(self) -> float:
+        return math.radians(self.flank_degrees)
+
+
+TOOTH_SPACES = {
+    "XL": ToothSpace(0.508, 1.32, 1.65, 25, 0.41, 0.64, 1, 1, {6.4: (7.1, 8.9), 7.9: (8.6, 10.4), 9.5: (10.4, 12.2)}),
+    "L": ToothSpace(0.762, 3.05, 2.67, 20, 1.19, 1.17, 1.5, 1, {12.7: (14, 17), 19.1: (20.3, 23.3), 25.4: (26.7, 29.7)}),
+    "H": ToothSpace(1.372, 4.19, 3.05, 20, 1.6, 1.6, 2, 1.5, {19.1: (20.3, 24.8), 25.4: (26.7, 31.2), 38.1: (39.4, 43.9),
+                                                             50.8: (52.8, 57.3), 76.2: (79, 83.5)}),
+    "XH": ToothSpace(2.794, 7.9, 7.14, 20, 1.98, 2.39, 4.8, 4, {50.8: (56.6, 62.6), 76.2: (83.8, 89.8),
+                                                                101.6: (110.7, 116.7)}),
+    "XXH": ToothSpace(3.048, 12.17, 10.31, 20, 3.96, 3.18, 6.1, 5, {50.8: (56.6, 64.1), 76.2: (83.8, 91.3),
+                                                                    101.6: (110.7, 118.2), 127: (137.7, 145.2)}),
+}
+
+
+def face_widths(pitch: str, width: float) -> tuple[float, float]:
+    """(bilezikli, bileziksiz) kasnağın genişliği; standart olmayan kayışta bir sonraki standart genişliğinki."""
+    return next(faces for belt, faces in TOOTH_SPACES[pitch].faces.items() if belt >= width * (1 - 1e-9))
+
+
+FLAT_FACES = (*FLAT_WIDTHS, 560, 630)    # düz kayış kasnağı (ISO 22)
+WIDE_PULLEY = 250                        # [mm] bundan geniş kasnakta bombe daha yüksek olabilir
+# Düz kayış kasnağının en küçük bombesi h (ISO 100): (en büyük çap, h, geniş kasnakta h)
+CROWNS = ((112, 0.3, 0.3), (140, 0.4, 0.4), (180, 0.5, 0.5), (224, 0.6, 0.6), (355, 0.8, 0.8), (500, 1, 1), (710, 1.2, 1.2),
+          (1000, 1.2, 1.5), (1400, 1.5, 2), (2000, 1.8, 2.5))
+
+
+def crown_height(diameter: float, width: float) -> float | None:
+    """h [mm]; tablonun sonundan büyük kasnakta None."""
+    row = next((row for row in CROWNS if diameter <= row[0] * (1 + 1e-9)), None)
+    return None if row is None else float(row[2 if width > WIDE_PULLEY * (1 + 1e-9) else 1])
+
+
 # ------------------------------------------------------------------ seçim diyagramları
 
 # Komşu kesitler (hatveler) arasındaki sınır, (n1 [d/dk], Ph [kW]) noktaları; lg n1 – lg Ph düzleminde aralar doğru

@@ -1,0 +1,62 @@
+================================================================
+KAYIŞ-KASNAK HESABI (dar V kayışı)
+================================================================
+Güç P = 200 kW (girildi), küçük kasnağın devri n1 = 300 d/dk (girildi)
+İşletme faktörü C = 1,8 (tablodan: ağır kalkış, çok ağır iş makinesi, günde 24 saat)
+Kesit: program seçer
+Kasnak çapları: d1'i program seçer; istenen oran d2/d1 = 4 (girildi), d2 standart çaplardan
+Kayış sayısı: program seçer, en çok 5 (varsayılan)
+Eksen aralığı: d1 + d2 dolayında, program seçer
+Kasnaklar: deliksiz ve dolu gövdeli, yoğunluk 7200 kg/m³ (varsayılan)
+
+1. Tork ve hesap gücü
+---------------------
+T1 = 60·10⁶·P/(2π·n1)
+   = 60·10⁶·200/(2π·300) = 6366197,72 N·mm = 6366,20 N·m
+Ph = C·P = 1,8·200 = 360,000 kW (hesap gücü; kayış ve kuvvetler bununla)
+
+2. Seçim
+--------
+Seçim diyagramı, n1 = 300 d/dk'daki sınır güçleri (n1 ve güç logaritmik, noktaların arası doğru):
+  sınır = Pa·(n1/na)^[lg(Pb/Pa)/lg(nb/na)], (na, Pa) ve (nb, Pb) sınırın iki noktası
+  SPZ|SPA = 4·(300/200)^[lg(25/4)/lg(2000/200)] = 5,52341 kW
+  SPA|SPB = 11,3·(300/200)^[lg(69/11,3)/lg(2000/200)] = 15,5398 kW
+  SPB|SPC = 44,6·(300/200)^[lg(258/44,6)/lg(1700/200)] = 62,1957 kW
+Ph = 360,000 kW → SPC bölgesi. Önce SPC, sonra büyükleri, sonra küçükleri büyükten küçüğe denenir.
+Her kesitte standart çaplar küçükten büyüğe denenir. İstenen orandaki d2 kesitin en büyük çapını aşınca ya da V > 42 m/s olunca o kesit bırakılır.
+Aranan: gerekli z ≤ 5, V ≤ 42 m/s, fb ≤ 100 1/s; uygun olan ilk deneme seçilir.
+Kesit  d1 [mm]  d2 [mm]  a [mm]  L [mm]  V [m/s]  P1 [kW]  gerekli z     z                      Durum
+SPC        224      900  1063,0    4000     3,52    5,837     72,768    73  uygun değil: kayış sayısı
+SPC        250     1000  1209,6    4500     3,93    7,072     58,615    59  uygun değil: kayış sayısı
+SPC        280     1120  1333,7    5000     4,40    8,484     47,956    48  uygun değil: kayış sayısı
+SPC        315     1250  1497,3    5600     4,95   10,116     39,371    40  uygun değil: kayış sayısı
+SPC        355     1400  1690,2    6300     5,58   11,963     32,600    33  uygun değil: kayış sayısı
+SPC        400     1600  1882,8    7100     6,28   14,017     27,396    28  uygun değil: kayış sayısı
+SPC        450     1800  2124,7    8000     7,07   16,272     23,144    24  uygun değil: kayış sayısı
+SPC        500     2000  2419,3    9000     7,85   18,500     19,916    20  uygun değil: kayış sayısı
+SPB        140      560   666,9    2500     2,20    1,953    217,247   218  uygun değil: kayış sayısı
+SPB        160      630   742,0    2800     2,51    2,487    167,137   168  uygun değil: kayış sayısı
+SPB        180      710   833,5    3150     2,83    3,016    135,051   136  uygun değil: kayış sayısı
+SPB        200      800   941,4    3550     3,14    3,542    112,758   113  uygun değil: kayış sayısı
+SPB        224      900  1063,0    4000     3,52    4,167     93,936    94  uygun değil: kayış sayısı
+SPB        250     1000  1209,6    4500     3,93    4,838     79,086    80  uygun değil: kayış sayısı
+SPB        280     1120  1333,7    5000     4,40    5,605     67,105    68  uygun değil: kayış sayısı
+SPA         90      355   429,9    1600     1,41    0,704    607,201   608  uygun değil: kayış sayısı
+SPA        100      400   483,9    1800     1,57    0,874    479,031   480  uygun değil: kayış sayısı
+SPA        112      450   531,5    2000     1,76    1,077    386,078   387  uygun değil: kayış sayısı
+SPA        125      500   599,6    2240     1,96    1,295    313,869   314  uygun değil: kayış sayısı
+SPA        140      560   666,9    2500     2,20    1,545    258,141   259  uygun değil: kayış sayısı
+SPA        160      630   742,0    2800     2,51    1,874    208,720   209  uygun değil: kayış sayısı
+SPA        180      710   833,5    3150     2,83    2,201    174,416   175  uygun değil: kayış sayısı
+SPA        200      800   941,4    3550     3,14    2,525    149,219   150  uygun değil: kayış sayısı
+SPZ         63      250   299,5    1120     0,99    0,299   1430,590  1431  uygun değil: kayış sayısı
+SPZ         71      280   332,8    1250     1,12    0,383   1108,122  1109  uygun değil: kayış sayısı
+SPZ         80      315   371,0    1400     1,26    0,476    873,982   874  uygun değil: kayış sayısı
+SPZ         90      355   429,9    1600     1,41    0,578    687,932   688  uygun değil: kayış sayısı
+SPZ        100      400   483,9    1800     1,57    0,680    579,704   580  uygun değil: kayış sayısı
+SPZ        112      450   531,5    2000     1,76    0,801    488,875   489  uygun değil: kayış sayısı
+SPZ        125      500   599,6    2240     1,96    0,931    407,660   408  uygun değil: kayış sayısı
+SPZ        140      560   666,9    2500     2,20    1,080    345,197   346  uygun değil: kayış sayısı
+Denenen kesit ve çapların hiçbiri uygun değil.
+
+SONUÇ: YETERSİZ

@@ -55,8 +55,8 @@ def test_every_input_field_is_described():
 
 
 def test_examples():
-    assert re.findall(r"examples/kayis/(\w+)\.yaml", DOC) == ["v", "v_secili", "duz", "disli_kayis"]
-    assert set(EXAMPLE_NAMES) == {"v", "v_secili", "duz", "disli_kayis"}
+    assert re.findall(r"examples/kayis/(\w+)\.yaml", DOC) == ["v", "v_secili", "duz", "disli_kayis", "govdeli"]
+    assert set(EXAMPLE_NAMES) == {"v", "v_secili", "duz", "disli_kayis", "govdeli"}
 
 
 def test_service_and_flat_belts():
@@ -104,7 +104,7 @@ def test_selection_diagrams():
 def test_every_notice_and_problem_is_described():
     source = Path(design_module.__file__).read_text(encoding="utf-8")
     codes = re.findall(r'Notice\((WARNING|NOTE), "([a-z_]+)', source)
-    assert len(codes) == 11 and len(set(codes)) == 10
+    assert len(codes) == 13 and len(set(codes)) == 12
     for kind, code in codes:
         assert [{"WARNING": "UYARI", "NOTE": "NOT"}[kind], f"`{code}`"] in [r[:2] for r in ROWS], code
     for code in design_module.PROBLEMS:

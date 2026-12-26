@@ -1,0 +1,13 @@
+# v.yaml'daki tahrik, kasnakların delikleri ve feder yuvalarıyla; büyük kasnağı program perdeli yapar
+belt_drive:
+  type: v
+  power_kw: 11
+  speed_rpm: 1450
+  ratio: 2.5
+  service: {driver: normal kalkış, machine: ağır, hours_per_day: 12}
+  pulleys:
+    bore_mm: [42, 50]              # göbek deliği [küçük, büyük]
+    keyway: true                   # iki delikte de feder yuvası (DIN 6885)
+report:
+  project: Kompresör tahriki
+  author: Samet Timur Sarıhan

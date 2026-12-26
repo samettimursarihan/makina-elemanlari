@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from decimal import Decimal
 
 from shaft_sizing.report import fmt
 from shaft_sizing.text_report import JoinedLine, Out, Section, _formula, _table, plain, print_sections, significant
 
+from .body_report import body_summary, print_bodies, print_pulley_inputs, wall_checks
 from .design import compare, design_power, large_teeth, small_torque
+from .formatting import ASSUMED, FROM_TABLE, GIVEN, NAMES, _deg, _exact, _sig, _size
 from .geometry import TOL, belt_geometry
 from .models import (
     STATUS_OK,
@@ -44,8 +45,6 @@ from .tables import (
     start_index,
 )
 
-NAMES = ("Küçük kasnak", "Büyük kasnak")
-GIVEN, FROM_TABLE, ASSUMED = "girildi", "tablodan", "varsayılan"
 MOUNTING, TENSIONING = 0.015, 0.03       # V kayışında ayar payı, L'nin katı
 
 NO_SELECTION = {VInput: "Denenen kesit ve çapların hiçbiri uygun değil.",
@@ -57,27 +56,13 @@ ASSUMPTIONS = (
     "Küçük kasnak döndürür; kayma yalnız n2'yi düşürür.",
 )
 CATALOGUE = "Güç değerleri üreticiye göre değişir; sipariş öncesi kayışın kataloğuna bakılmalıdır."
-OUT_OF_SCOPE = "Kapsam dışı: klasik V kayışı (A, B, C…), poli-V, gergi kasnağı, çok kasnaklı düzen, kayış ömrü."
-
-
-# ------------------------------------------------------------------ yazım yardımcıları
-
-def _sig(value: float) -> str:
-    return significant(value, 6)
-
-
-def _size(value: float) -> str:
-    """Girilen ya da standart ölçü olduğu gibi, hesaplanan dört basamakla."""
-    return plain(value) if abs(value - round(value, 3)) < 1e-9 else fmt(value, 4)
-
-
-def _exact(value: float) -> str:
-    """Tablodaki sabit, bütün basamaklarıyla: '0,000068435'."""
-    return format(Decimal(repr(value)), "f").replace(".", ",")
-
-
-def _deg(angle: float) -> str:
-    return f"{fmt(math.degrees(angle), 4)}°"
+BODY_ASSUMPTIONS = (
+    "Kasnak dolu ya da tek perdelidir; göbek kasnak genişliği kadar uzundur, köşe yuvarlatmaları ve perdede delik yoktur.",
+    "δ, S ve göbek çapı tasarım kurallarıdır, gerilme hesabı değildir.",
+)
+HORIZONTAL = "Dişli kayışta miller yataydır; düşey milde büyük kasnağa da bilezik gerekir."
+OUT_OF_SCOPE = ("Kapsam dışı: klasik V kayışı (A, B, C…), poli-V, gergi kasnağı, çok kasnaklı düzen, kayış ömrü, kollu kasnak, "
+                "konik burç.")
 
 
 def _source(inp: BeltInput, name: str) -> str:
@@ -152,6 +137,7 @@ def _print_inputs(inp: BeltInput, out: Out) -> None:
             f"Diş sayıları: z1 = {inp.teeth[0]}, z2 = {inp.teeth[1]} ({GIVEN})")
         out("Genişlik: program seçer" if inp.width is None else f"Genişlik b = {plain(inp.width)} mm ({GIVEN})")
     out(_length_text(inp))
+    print_pulley_inputs(inp, out)
 
 
 # ------------------------------------------------------------------ 1. tork ve hesap gücü
@@ -210,6 +196,16 @@ def _print_region(inp: BeltInput, designed: float, out: Out) -> None:
     out(f"Ph = {_sig(designed)} kW → {region} bölgesi. Önce {region}, sonra büyükleri, sonra küçükleri büyükten küçüğe denenir.")
 
 
+def _wall_wanted(inp: BeltInput) -> str:
+    """Seçim koşullarına cidarın eklenmesi."""
+    return ", iki kasnakta s ≥ δ (cidar)" if any(inp.pulleys.bore) else ""
+
+
+def _print_timing_wanted(inp: TimingInput, own: str, out: Out) -> None:
+    wall = _wall_wanted(inp)
+    out(f"Aranan: P(b) ≥ Ph, V ≤ Vmax{f', {own}{wall}' if wall else f' ve {own}'}; uygun olan ilk deneme seçilir.")
+
+
 def _print_selection(design: BeltDesign, designed: float, out: Out) -> None:
     inp = design.inp
     if isinstance(inp, VInput):
@@ -219,7 +215,7 @@ def _print_selection(design: BeltDesign, designed: float, out: Out) -> None:
             out(f"Her kesitte standart çaplar küçükten büyüğe denenir. İstenen orandaki d2 kesitin en büyük "
                 f"çapını aşınca ya da V > {plain(V_MAX_SPEED)} m/s olunca o kesit bırakılır.")
         allowed = f"{inp.max_belts}" if inp.belts is None else f"{inp.belts}"
-        out(f"Aranan: gerekli z ≤ {allowed}, V ≤ {plain(V_MAX_SPEED)} m/s, fb ≤ {plain(V_MAX_FREQUENCY)} 1/s; uygun olan ilk "
+        out(f"Aranan: gerekli z ≤ {allowed}, V ≤ {plain(V_MAX_SPEED)} m/s, fb ≤ {plain(V_MAX_FREQUENCY)} 1/s{_wall_wanted(inp)}; uygun olan ilk "
             "deneme seçilir.")
     else:
         if inp.pitch is None:
@@ -228,9 +224,9 @@ def _print_selection(design: BeltDesign, designed: float, out: Out) -> None:
             out("Her hatvede z1, tablodaki en küçük diş sayısından (zmin) başlayarak büyütülür; V > Vmax olunca hatve bırakılır.")
             if skipped := [name for name in PITCHES if inp.pitch in (None, name) and min_teeth(name, inp.speed_rpm) is None]:
                 out(f"Bu devir için zmin'i olmayan hatve atlanır: {', '.join(skipped)}.")
-            out("Aranan: P(b) ≥ Ph, V ≤ Vmax ve b ≤ d1; uygun olan ilk deneme seçilir.")
+            _print_timing_wanted(inp, "b ≤ d1", out)
         else:
-            out("Aranan: P(b) ≥ Ph, V ≤ Vmax ve z1 ≥ zmin; uygun olan ilk deneme seçilir.")
+            _print_timing_wanted(inp, "z1 ≥ zmin", out)
     if design.candidates:
         _table(out, [candidate_columns(inp), *candidate_rows(design)], left=1)
     if design.result is None:
@@ -543,6 +539,10 @@ def _check(name: str, symbol: str, value: float, limit: float | None, unit: str,
 
 def check_lines(inp: BeltInput, r: BeltResult) -> list[str]:
     """Kararın koşulları, sınırlarıyla."""
+    return [*_belt_checks(inp, r), *wall_checks(inp, r)]
+
+
+def _belt_checks(inp: BeltInput, r: BeltResult) -> list[str]:
     if isinstance(r, FlatResult):
         m = inp.material
         lines = [_check("gerilme", "σtop", r.sigma_total, r.sigma_allow, "MPa", "σem = "),
@@ -583,7 +583,7 @@ def summary_rows(inp: BeltInput, r: BeltResult) -> list[list[str]]:
             ["Sarılma açısı β [°]", *(fmt(math.degrees(b)) for b in r.wrap)],
             ["n [d/dk]", *(fmt(n, 1) for n in r.rpm)], ["T [N·m]", *(fmt(t / 1e3) for t in r.torque)],
             ["Mil kuvveti Fr [N]", *([fmt(r.shaft_force, 1)] * 2)],
-            ["Mil kuvveti katsayısı k", *(fmt(k, 4) for k in r.force_factor)]]
+            ["Mil kuvveti katsayısı k", *(fmt(k, 4) for k in r.force_factor)], *body_summary(r)]
 
 
 def summary_text(inp: BeltInput, r: BeltResult) -> str:
@@ -614,7 +614,8 @@ def _print_summary(inp: BeltInput, r: BeltResult, out: Out) -> None:
 
 
 def assumption_lines(inp: BeltInput) -> list[str]:
-    return [*ASSUMPTIONS, *([CATALOGUE] if isinstance(inp, VInput) else []), OUT_OF_SCOPE]
+    return [*ASSUMPTIONS, *BODY_ASSUMPTIONS, *([HORIZONTAL] if isinstance(inp, TimingInput) else []),
+            *([CATALOGUE] if isinstance(inp, VInput) else []), OUT_OF_SCOPE]
 
 
 # ------------------------------------------------------------------ rapor
@@ -643,6 +644,7 @@ def calculation_sections(design: BeltDesign) -> list[Section]:
         title, body = BELT_SECTIONS[type(r)]
         sections += [("Geometri ve hız", lambda out: _print_geometry(inp, r, out)), (title, lambda out: body(inp, r, out)),
                      ("Kuvvetler, ön gerilme ve mil hesabına girilecek değerler", lambda out: _print_forces(inp, r, out)),
+                     ("Kasnak gövdeleri", lambda out: print_bodies(inp, r, out)),
                      ("Kontroller", lambda out: _print_checks(inp, r, out))]
     return sections
 

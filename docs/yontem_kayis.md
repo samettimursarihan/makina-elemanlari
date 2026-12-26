@@ -13,6 +13,7 @@ hesabınınki [yontem_disli.md](yontem_disli.md) dosyasıdır.
 - [Dişli kayış](#dişli-kayış)
 - [Kuvvetler ve ön gerilme](#kuvvetler-ve-ön-gerilme)
 - [Mil hesabına girilecek değerler](#mil-hesabına-girilecek-değerler)
+- [Kasnak gövdesi](#kasnak-gövdesi)
 - [Seçim ve karar](#seçim-ve-karar)
 - [Uyarılar ve notlar](#uyarılar-ve-notlar)
 - [Hata mı, YETERSİZ mi?](#hata-mı-yetersiz-mi)
@@ -34,6 +35,7 @@ python -m belt_sizing examples/kayis/v.yaml            # dar V kayışı: kesiti
 python -m belt_sizing examples/kayis/v_secili.yaml     # kesiti, çapları ve eksen aralığı verilmiş dar V kayışı
 python -m belt_sizing examples/kayis/duz.yaml          # düz kayış: genişliği program seçer
 python -m belt_sizing examples/kayis/disli_kayis.yaml  # dişli kayış: hatveyi, diş sayılarını ve genişliği program seçer
+python -m belt_sizing examples/kayis/govdeli.yaml      # v.yaml'daki tahrik, kasnakları delikli ve feder yuvalı
 ```
 
 Program raporu terminale yazar, dosya üretmez. Çıkış kodu, sonuç YETERSİZ olsa da
@@ -58,6 +60,7 @@ alanlardan ne eksik ne fazla, yalnız biri yazılır.
 | `speed_rpm` | Küçük kasnağın devri [d/dk] | > 0 | zorunlu |
 | `service_factor` ya da `service` | İşletme faktörü C ya da `{driver, machine, hours_per_day}`; tam biri | 1…3; saat 0 < h ≤ 24 | zorunlu |
 | `center_distance_mm` | Eksen aralığı a [mm] ya da `auto` | > 0 | `auto` |
+| `pulleys` | Kasnakların gövdesi (aşağıda) | | deliksiz, dolu gövde |
 
 C'nin varsayılanı yoktur; iki biçimden biri yazılmazsa hata verilir.
 
@@ -109,6 +112,19 @@ olmalıdır.
 
 `belt_length_mm` ve `belt_teeth`, sayı olarak verilen `center_distance_mm` ile birlikte
 yazılamaz; eksen aralığı kayışın boyundan çıkar.
+
+`pulleys` bloğundaki alanlar tek değer (iki kasnakta da) ya da `[küçük, büyük]` yazılır:
+
+| Alan | Açıklama | Aralık | Varsayılan |
+|---|---|---|---|
+| `bore_mm` | Göbek deliği [mm]; 0 deliksiz | ≥ 0 | 0 |
+| `keyway` | Delikte DIN 6885 feder yuvası; `true` / `false` | delik 12 < d ≤ 50 mm | `false` |
+| `web_mm` | Perdenin kalınlığı S; 0 dolu gövde, `auto` yer varsa perdeli | ≥ 0 | `auto` |
+| `hub_diameter_mm` | Göbeğin çapı Dh ya da `auto` (2·delik) | ≥ 1,6·delik | `auto` |
+| `density_kg_m3` | Kasnağın yoğunluğu [kg/m³] | > 0 | 7200 (kır dökme demir) |
+
+Kalınlığı yazılan perde için o kasnağın deliği ya da göbek çapı gerekir. `web_mm` iki
+kasnakta da 0 ise `hub_diameter_mm` yazılamaz.
 
 Üst düzeydeki `report: {project, author}` hesabı ve terminal raporunu etkilemez.
 
@@ -245,6 +261,80 @@ Mil programı k'yi en az 1 kabul eder. C = 1 iken, büyük sarılma açısı ve 
 kayma k2'yi 1'in biraz altına indirebilir. O zaman 1 yazılır; kuvvet biraz büyük, güvenli
 yanda kalır.
 
+## Kasnak gövdesi
+
+Kasnakların ölçüleri, delik ile yiv (diş) dibi arasında kalan cidar, perde, hacim ve kütle
+hesaplanır. `pulleys` yazılmazsa kasnaklar deliksiz ve dolu gövdelidir; kayışın hesabı ve
+seçimi bundan etkilenmez.
+
+| Ölçü | Dar V | Düz | Dişli |
+|---|---|---|---|
+| Dış çap da | d + 2c | d | d − 2u |
+| Dip çapı dr | da − 2t | d | da − 2hg |
+| Kayışın oturduğu genişlik B | (z − 1)·e + 2f | tablodan | tablodan |
+| Toplam genişlik Bt | B | B | bilezikli B + 2tb, bileziksiz B |
+| Jantın en küçük kalınlığı δ | tablodan | 0,005·d + 3 | hg + 3 |
+
+- **Dar V.** Yiv açısı α küçük çaplarda 34°, büyüklerde 38°'dir: kayış küçük kasnakta
+  büküldükçe yanakları dikleşir. Yivin dış çaptaki genişliği b1 = bd + 2c·tan(α/2), dipteki
+  genişliği b3 = bd − 2(t − c)·tan(α/2)'dir.
+- **Düz.** B, standart genişliklerde b'ye yeten ilk değerin bir sonrasıdır; b > 560 mm ise
+  1,1·b, 10 mm'nin katına yukarı yuvarlanır. Bombe h yalnız yazılır, kütleye ve modele girmez;
+  genellikle büyük kasnağa verilir.
+- **Dişli.** Diş boşluğu düz yanaklıdır; dibi rb, başı rt ile yuvarlatılır, ikisi de teğettir.
+  Küçük kasnak iki yandan bileziklidir, a ≥ 8·d1 ise büyük kasnak da. Bileziğin dış çapı
+  de = da + 2K, kalınlığı tb'dir ve kasnakla tek parçadır. Standart olmayan b'de bir sonraki
+  standart genişliğin B'si alınır.
+
+**Cidar.** Feder yuvası yoksa t2 = 0'dır:
+
+```
+s = dr/2 − delik/2 − t2          köşe = √[(delik/2 + t2)² + (b_y/2)²]
+s ≥ δ                            uygun
+0 < s < δ                        ince: uyarı
+s ≤ 0 ya da köşe ≥ dr/2          YETERSİZ; hacim ve kütle hesaplanmaz
+```
+
+b_y ve t2 yuvanın DIN 6885'teki genişliği ve göbekteki derinliğidir. s yuvanın ortasında
+ölçülür, köşesi yiv dibine daha yakındır.
+
+**Perde.** `web_mm: auto` iken delikli kasnak, yer varsa ortasından tek perdeli olur:
+
+```
+S = Bt/5, tam mm'ye yukarı yuvarlanır, en az 6 mm
+Dh = 2·delik          Di = dr − 2δ
+(Di − Dh)/2 ≥ 10 mm ve (Bt − S)/2 ≥ 3 mm değilse gövde doludur
+```
+
+Kalınlığı elle yazılan perdeye de aynı yer koşulu uygulanır; sığmazsa gövde dolu alınır ve
+not yazılır. Göbek ve jant Bt boyunca uzanır.
+
+**Hacim ve kütle.**
+
+```
+dar V:   V_dış = π/4·da²·B − z·2π·r̄·A        A = (b1 + b3)/2·t
+                                             r̄ = da/2 − t/3·(b1 + 2·b3)/(b1 + b3)
+düz:     V_dış = π/4·d²·B
+dişli:   V_dış = A_diş·B + 2·π/4·de²·tb      (bileziksizde ikinci terim yok)
+
+V = V_dış − π/4·delik²·Bt − A_yuva·Bt − π/4·(Di² − Dh²)·(Bt − S)
+m = ρ·V/10⁹
+A_yuva = b_y·(R + t2) − [½·b_y·√(R² − b_y²/4) + R²·asin(b_y/(2R))]        R = delik/2
+```
+
+r̄, bir yiv kesitinin ağırlık merkezinin yarıçapıdır (raporda rA). A_diş, dişli kasnağın
+deliksiz enine kesit alanıdır; profilin doğru ve yaylarından kapalı formülle bulunur. Kütle, mil
+tasarımının `stiffness.masses_kg` alanına yazılabilir.
+
+Bu değerlerin bir bölümü standarttandır, bir bölümü tasarım kuralıdır:
+
+| Kaynak | Değerler |
+|---|---|
+| Standart | V yivi (DIN 2211), diş boşluğu (ISO 5294), düz kasnağın genişlikleri (ISO 22) ve bombesi (ISO 100), feder yuvası (DIN 6885) |
+| Tasarım kuralı | δ, S, Dh, perdenin yer koşulları, bir büyük genişliğin seçilmesi ve 1,1·b, a ≥ 8·d1 ise ikinci bilezik, 35 m/s sınırı |
+
+Tasarım kuralları yaygın kullanılan ölçülerdir, gerilme hesabı değildir.
+
 ## Seçim ve karar
 
 Kesit (hatve) ve küçük kasnak verilmişse tek deneme yapılır; sonuç, yetersiz de olsa
@@ -260,7 +350,8 @@ ilk deneme seçilir:
 3. Dişli kayışta `teeth: auto` ise listedeki z1 ≥ zmin değerleri küçükten büyüğe denenir.
    Bu devir için zmin'i olmayan hatve atlanır; V > Vmax olunca hatve bırakılır.
 
-UYGUN koşulları (karşılaştırmalarda bağıl 10⁻⁹ pay vardır):
+UYGUN koşulları (karşılaştırmalarda bağıl 10⁻⁹ pay vardır); hepsinde ayrıca iki kasnağın
+deliği gövdeye sığmalıdır:
 
 | Tür | Koşullar |
 |---|---|
@@ -269,7 +360,9 @@ UYGUN koşulları (karşılaştırmalarda bağıl 10⁻⁹ pay vardır):
 | Dişli | P(b) ≥ Ph, V ≤ Vmax |
 
 Dişli kayışta seçilebilmek için ayrıca `teeth: auto` iken b ≤ d1, diş sayıları verilip
-`pitch: auto` iken z1 ≥ zmin aranır. Hiçbir deneme uygun değilse seçim yapılmaz, sonuç
+`pitch: auto` iken z1 ≥ zmin aranır. Delik verilmişse V ve dişli kayışta iki kasnakta da
+s ≥ δ aranır: cidarı ince kalan deneme seçilmez, sıradakine geçilir. Delik böylece daha büyük
+bir kasnağın seçilmesine yol açabilir. Tek denemede ince cidar yalnız uyarıdır. Hiçbir deneme uygun değilse seçim yapılmaz, sonuç
 YETERSİZ'dir.
 
 Hesaplanamayan deneme, tabloda nedeniyle görünür ve sıradakine geçilir. Tek denemede aynı
@@ -296,9 +389,13 @@ Sonucu (UYGUN / YETERSİZ) değiştirmezler.
 | UYARI | `few_teeth` | z1 < zmin |
 | UYARI | `speed_table` | Bu hatve ve devir için zmin tabloda yok |
 | UYARI | `wide_belt` | Dişli kayışta b > d1 |
+| UYARI | `thin_rim_1`, `_2` | O kasnakta cidar ince: 0 < s < δ |
+| UYARI | `flange_contact` | Dişli kayışta en dış yarıçapların (bilezikle) toplamı ≥ a: kasnaklar birbirine değiyor |
 | NOT | `nonstandard_diameter` | d1 ya da d2 düz kayışın ya da V kesitinin standart çapları arasında yok |
 | NOT | `nonstandard_length` | V kayışının boyu ya da zb standart değil |
 | NOT | `nonstandard_width` | Dişli kayışın genişliği standart değil |
+| NOT | `no_web_1`, `_2` | O kasnakta kalınlığı yazılan perdeye yer yok, gövde dolu alındı |
+| NOT | `pulley_speed` | V > 35 m/s: dökme demir kasnak için verilen sınır aşılıyor, çelik kasnak ve balans gerekir |
 
 ## Hata mı, YETERSİZ mi?
 
@@ -310,10 +407,13 @@ yapılabiliyor ama kayış yetmiyorsa sonuç YETERSİZ'dir.
 | Aralık dışı değer; bilinmeyen, başka türe ait, eksik ya da birlikte verilemeyen alan | Hata |
 | Bilinmeyen malzeme, kesit, hatve, tahrik ya da iş makinesi (geçerli adlar listelenir) | Hata |
 | Mil ya da dişli tasarımı bu programla açıldı | Hata |
+| Feder yuvası istenen kasnakta delik yok ya da çapı 12 < d ≤ 50 mm dışında | Hata |
+| Göbek çapı 1,6·delikten küçük ya da perde için göbek çapı bilinmiyor | Hata |
 | Tek denemede yukarıdaki beş nedenden biri | Hata |
 | Değerler hesap yapılamayacak kadar büyük ya da küçük | Hata |
 | Gerilme, hız, eğilme frekansı, kayış sayısı ya da güç koşulu sağlanmıyor | YETERSİZ |
 | Düz kayışta ψ ≥ 1 | YETERSİZ |
+| Delik ya da feder yuvasının köşesi yiv (diş) dibine, düz kasnakta yüzeye ulaşıyor | YETERSİZ |
 | Seçimde hiçbir deneme uygun değil | YETERSİZ |
 
 ## Tablolar
@@ -448,6 +548,55 @@ En küçük diş sayısı zmin, küçük kasnağın devrine göre (–: bu devir
 
 Denenen z1: 10; 11; 12; 13; 14; 15; 16; 18; 20; 22; 25; 28; 32; 36; 40; 48; 60
 
+### Kasnaklar
+
+V yivi (DIN 2211); e, f ve c yukarıdaki tablodadır. t dış çaptan ölçülür. hk, çizimdeki kayış
+kesitinin yüksekliğidir:
+
+| Kesit | bd [mm] | c [mm] | t [mm] | α = 34°, d ≤ [mm] | δ [mm] | hk [mm] |
+|---|---|---|---|---|---|---|
+| SPZ | 8,5 | 2 | 11 | 80 | 5,5 | 8 |
+| SPA | 11 | 2,8 | 13,8 | 118 | 6 | 10 |
+| SPB | 14 | 3,5 | 17,5 | 190 | 7,5 | 13 |
+| SPC | 19 | 4,8 | 23,8 | 315 | 10 | 18 |
+
+Dişli kasnağın diş boşluğu (ISO 5294) ve bileziği:
+
+| Hatve | 2u [mm] | bw [mm] | hg [mm] | φ [°] | rb [mm] | rt [mm] | K [mm] | tb [mm] |
+|---|---|---|---|---|---|---|---|---|
+| XL | 0,508 | 1,32 | 1,65 | 25 | 0,41 | 0,64 | 1 | 1 |
+| L | 0,762 | 3,05 | 2,67 | 20 | 1,19 | 1,17 | 1,5 | 1 |
+| H | 1,372 | 4,19 | 3,05 | 20 | 1,6 | 1,6 | 2 | 1,5 |
+| XH | 2,794 | 7,9 | 7,14 | 20 | 1,98 | 2,39 | 4,8 | 4 |
+| XXH | 3,048 | 12,17 | 10,31 | 20 | 3,96 | 3,18 | 6,1 | 5 |
+
+Dişli kasnağın genişliği B, kayış genişliğine göre [mm]:
+
+| Hatve | b: bilezikli B / bileziksiz B |
+|---|---|
+| XL | 6,4: 7,1 / 8,9; 7,9: 8,6 / 10,4; 9,5: 10,4 / 12,2 |
+| L | 12,7: 14 / 17; 19,1: 20,3 / 23,3; 25,4: 26,7 / 29,7 |
+| H | 19,1: 20,3 / 24,8; 25,4: 26,7 / 31,2; 38,1: 39,4 / 43,9; 50,8: 52,8 / 57,3; 76,2: 79 / 83,5 |
+| XH | 50,8: 56,6 / 62,6; 76,2: 83,8 / 89,8; 101,6: 110,7 / 116,7 |
+| XXH | 50,8: 56,6 / 64,1; 76,2: 83,8 / 91,3; 101,6: 110,7 / 118,2; 127: 137,7 / 145,2 |
+
+Düz kasnağın genişlikleri (ISO 22) [mm]: düz kayışınkiler; 560; 630
+
+Düz kasnağın en küçük bombesi h (ISO 100):
+
+| d [mm] | h [mm], B ≤ 250 mm | h [mm], B > 250 mm |
+|---|---|---|
+| ≤ 112 | 0,3 | 0,3 |
+| ≤ 140 | 0,4 | 0,4 |
+| ≤ 180 | 0,5 | 0,5 |
+| ≤ 224 | 0,6 | 0,6 |
+| ≤ 355 | 0,8 | 0,8 |
+| ≤ 500 | 1 | 1 |
+| ≤ 710 | 1,2 | 1,2 |
+| ≤ 1000 | 1,2 | 1,5 |
+| ≤ 1400 | 1,5 | 2 |
+| ≤ 2000 | 1,8 | 2,5 |
+
 ### Seçim diyagramları
 
 Komşu iki bölgenin sınırı, (n1, Ph) noktaları lg-lg düzlemde doğruyla birleştirilerek
@@ -481,12 +630,17 @@ kesitin (hatvenin) bölgesidir.
 - İki kasnak vardır, gergi kasnağı yoktur.
 - Verim kaybı yoktur: iki kasnaktaki güç aynıdır.
 - Küçük kasnak döndürür; kayma yalnız n2'yi düşürür.
+- Kasnak dolu ya da tek perdelidir; göbek kasnak genişliği kadar uzundur, köşe yuvarlatmaları
+  ve perdede delik yoktur.
+- δ, S ve göbek çapı tasarım kurallarıdır, gerilme hesabı değildir.
+- Dişli kayışta miller yataydır; düşey milde büyük kasnağa da bilezik gerekir.
 - V kayışında güç değerleri üreticiye göre değişir; sipariş öncesi kayışın kataloğuna
   bakılmalıdır.
 
 ## Kapsam dışı
 
-Klasik V kayışı (A, B, C…), poli-V, gergi kasnağı, çok kasnaklı düzen ve kayış ömrü.
+Klasik V kayışı (A, B, C…), poli-V, gergi kasnağı, çok kasnaklı düzen, kayış ömrü, kollu kasnak
+ve konik burç.
 
 ## Doğrulama
 
@@ -502,6 +656,11 @@ Testlerdeki beklenen değerler programdan bağımsız hesaplanmıştır. Bunlara
 - **Mil programı:** iki kasnak da mil programının kuvvet hesabına verilir; aynı Fr bulunur.
 - **Seçim:** rastgele tasarımlarda programın seçtiği ölçüler elle yazılınca aynı sonuç
   çıkar.
+- **Kasnağın biçimi:** V ve düz kasnağın eksenel kesiti döndürülünce (Pappus) aynı hacim, dişli
+  kasnağın çevresi ince çokgene çevrilince aynı alan bulunur; diş boşluğunun yaylarının
+  teğetliği 10…60 ve 300 dişte denetlenir.
+- **Kayışın yolu:** çizilen çizginin uzunluğu L'dir (10⁻⁶), kollar kasnaklara teğettir; düz
+  kayışta kayış boyunca en büyük gerilme σtop'tur.
 - **Rapor satırları:** rapordaki sayısal satırlar, yazılan sayılardan yeniden hesaplanır;
   240 rastgele tasarım da denenir.
 
@@ -510,4 +669,7 @@ Testlerdeki beklenen değerler programdan bağımsız hesaplanmıştır. Bunlara
 - ISO 5292: V kayışında güç bağıntısı ve C1
 - ISO 5295 ve ISO 5296: dişli kayışlar
 - DIN 7753-1 ve DIN 2211: dar V kayışı ve kasnak yivi
+- ISO 5294: dişli kayış kasnağı
+- ISO 22 ve ISO 100: düz kayış kasnağının genişliği ve bombesi
+- DIN 6885: feder yuvası
 - Optibelt, V kayışı teknik el kitabı: güç değerleri

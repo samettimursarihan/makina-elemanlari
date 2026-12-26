@@ -11,7 +11,7 @@ from belt_sizing.design import design_belt
 from belt_sizing.input_loader import parse_belt_input
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples" / "kayis"
-EXAMPLE_NAMES = ("v", "v_secili", "duz", "disli_kayis")
+EXAMPLE_NAMES = ("v", "v_secili", "duz", "disli_kayis", "govdeli")
 
 
 def example(name):
@@ -74,7 +74,8 @@ CASES = {
     "F3": ("type: flat, power_kw: 25, speed_rpm: 2900, small_diameter_mm: 250, ratio: 1.6, material: Balata-kordon, "
            "thickness_mm: 4, service_factor: 1.2",
            "d2 400, L 2329.68, a 650, β1 166.748, V 37.9609, σe 0.48, σs 1.80129, gerekli b 96.0744, b 100, σtop 5.37365, "
-           "kapasite 31.2258, F1 1236.94, F0 1562.32, Fr 1674.84, δ 3.12102, k 2.54314, fb 32.5889, YETERSİZ (frekans)"),
+           "kapasite 31.2258, F1 1236.94, F0 1562.32, Fr 1674.84, δ 3.12102, k 2.54314, fb 32.5889, YETERSİZ (frekans), "
+           "pulley_speed"),
     "F4": ("type: flat, power_kw: 5.5, speed_rpm: 1450, small_diameter_mm: 80, ratio: 2, material: Kösele S, "
            "thickness_mm: 5, service_factor: 1.1",
            "d2 160, L 863.673, a 240, β1 160.812, V 6.07375, σe 5.625, σs 0.0368904, gerekli b yok, b 500, σtop 6.36194, "
@@ -102,7 +103,7 @@ CASES = {
     "V3": ("type: v, power_kw: 22, speed_rpm: 2950, profile: SPB, small_diameter_mm: 280, ratio: 1.5, service_factor: 1.2",
            "kesit SPB, d 280/400, L 2500, a 713.405, β1 170.351, V 43.2493, C1 0.977474, C3 0.94, P1 28.1151, "
            "gerekli z 1.02196, z 2, kapasite 51.6656, F1 780.603, F0 1204.89, Fr 948.812, δ 3.10167, k 1.86525, fb 34.5994, "
-           "YETERSİZ (hız)"),
+           "YETERSİZ (hız), pulley_speed"),
     "V4": ("type: v, power_kw: 4, speed_rpm: 2850, profile: SPZ, small_diameter_mm: 90, ratio: 1, service_factor: 1",
            "kesit SPZ, d 90/90, L 630, a 173.628, β1 180, V 13.4303, C1 1, C3 0.82, P1 3.51723, gerekli z 1.3869, z 2, "
            "kapasite 5.76826, F1 372.292, F0 250.071, Fr 446.751, δ 0, k 1.5, fb 42.6359, UYGUN"),
@@ -125,7 +126,8 @@ CASES = {
     "V9": ("type: v, power_kw: 3, speed_rpm: 8000, profile: SPZ, small_diameter_mm: 90, ratio: 1, center_distance_mm: 175, "
            "service_factor: 1",
            "kesit SPZ, d 90/90, L 630, a 173.628, β1 180, V 37.6991, C1 1, C3 0.82, P1 4.93429, gerekli z 0.741452, z 1, "
-           "kapasite 4.04611, F1 99.4718, F0 164.854, Fr 119.366, δ 0, k 1.5, fb 119.68, YETERSİZ (frekans)"),
+           "kapasite 4.04611, F1 99.4718, F0 164.854, Fr 119.366, δ 0, k 1.5, fb 119.68, YETERSİZ (frekans), "
+           "pulley_speed"),
     "V10": ("type: v, torque_nm: 30, speed_rpm: 2000, profile: SPZ, ratio: 1.57, service_factor: 1.3",
             "3 deneme, kesit SPZ, d 80/125, L 710, a 192.678, β1 166.588, V 8.37758, C1 0.968148, C3 0.84, P1 2.36165, "
             "gerekli z 4.25291, z 5, kapasite 9.60299, F1 1258.85, F0 797.315, Fr 1536.36, δ 4.24993, k 2.04848, fb 23.5988, "
@@ -173,6 +175,8 @@ CASES = {
     "T12": ("type: timing, power_kw: 22, speed_rpm: 2400, pitch: H, teeth: [20, 30], service_factor: 1.4",
             "hatve H, z 20/30, zb 54, a 183.033, β1 167.32, V 10.16, ze 9, kz 1, b 76.2, kapasite 20.8748, F1 3031.5, "
             "F0 1561.99, Fr 3031.5, δ 6.34022, k 1.4, fb 29.6296, YETERSİZ (güç)"),
+    "V12": ("type: v, power_kw: 0.4, speed_rpm: 700, profile: SPZ, small_diameter_mm: 63, ratio: 1, service_factor: 1",
+            "P1 0.497526, gerekli z 0.980461, z 1, kapasite 0.407971, UYGUN"),
 }
 
 # Hesaplanamayan tasarımlar: (kod, alanlar, iletide geçmesi gereken sınır)
@@ -191,5 +195,70 @@ ERRORS = [
 ]
 
 
+K2 = belt("type: v, power_kw: 1.5, speed_rpm: 1450, ratio: 2, service_factor: 1.1, "
+          "pulleys: {bore_mm: [28, 32], keyway: true}")
+K3 = changed(K2, profile="SPZ", small_diameter_mm=63)
+K8 = belt("type: timing, power_kw: 0.05, speed_rpm: 1450, pitch: XL, teeth: [16, 40], center_distance_mm: 230, "
+          "service_factor: 1.4, pulleys: {bore_mm: [10, 14], keyway: [false, true]}")
+K13 = belt("type: timing, power_kw: 0.25, speed_rpm: 1450, pitch: L, ratio: 2, service_factor: 1.4, "
+           "pulleys: {bore_mm: [28, 30], keyway: true}")
+
+# Kasnak gövdeleri: ad → (tasarım, deneme sayısı ve seçilen, karar ve kodlar, küçük kasnak, büyük kasnak).
+# Kasnak satırı: da | dr | Bt | s | S / Dh | V mm³ | m kg | varsa ötekiler (B, de, h). "–" yok demektir.
+BODY_CASES = {
+    "K1": (example("govdeli"), "6: SPZ 112 / 280, z 5", "UYGUN",
+           "116 | 94 | 64 | 22.7 | – | 472064 | 3.39886", "284 | 262 | 64 | 102.2 | 13 / 100 | 1512220 | 10.888"),
+    "K2": (K2, "2: SPZ 71 / 140, z 2", "UYGUN",
+           "75 | 53 | 28 | 9.2 | – | 76692.4 | 0.552185", "144 | 122 | 28 | 41.7 | 6 / 64 | 233435 | 1.68074"),
+    "K3": (K3, "1: SPZ 63 / 125, z 2", "UYGUN, thin_rim_1",
+           "67 | 45 | 28 | 5.2 | – | 55227 | 0.397634", "129 | 107 | 28 | 34.2 | 6 / 64 | 203346 | 1.46409"),
+    "K4": (changed(K3, pulleys={"bore_mm": [38, 32], "keyway": True}), "1: SPZ 63 / 125, z 2", "YETERSİZ (gövde)",
+           "67 | 45 | 28 | 0.2 | – | – | –", "129 | 107 | 28 | 34.2 | 6 / 64 | 203346 | 1.46409"),
+    "K5": (changed(example("duz"), pulleys={"bore_mm": [50, 60]}), "1: Kösele HG 250 / 710", "UYGUN",
+           "250 | 250 | 200 | 100 | 40 / 100 | 3352420 | 24.1375 | h 0.8",
+           "710 | 710 | 200 | 325 | 40 / 120 | 19396900 | 139.657 | h 1.2"),
+    "K6": (belt("type: flat, power_kw: 15, speed_rpm: 600, small_diameter_mm: 400, ratio: 2, material: Kauçuk-pamuk, "
+                "thickness_mm: 6, width_mm: 600, service_factor: 1.2, "
+                "pulleys: {bore_mm: [60, 80], web_mm: [40, 0], density_kg_m3: [7850, 2700]}"),
+           "1: Kauçuk-pamuk 400 / 800", "UYGUN", "400 | 400 | 660 | 170 | 40 / 120 | 14019400 | 110.052 | h 1",
+           "800 | 800 | 660 | 360 | – | 328435000 | 886.774 | h 1.5"),
+    "K7": (changed(example("disli_kayis"), pulleys={"bore_mm": [28, 38], "keyway": True}), "1: H 18 / 36, b 50.8", "UYGUN",
+           "71.3936 | 65.2936 | 55.8 | 15.3468 | – | 173616 | 1.25003 | de 75.3936 | B 52.8",
+           "144.159 | 138.059 | 57.3 | 46.7296 | 12 / 76 | 476087 | 3.42782 | de –"),
+    "K8": (K8, "1: XL 16 / 40, a 232.871", "UYGUN, center_distance",
+           "25.3642 | 22.0642 | 10.6 | 6.03211 | – | 4216.68 | 0.0303601 | de 27.3642",
+           "64.1726 | 60.8726 | 10.6 | 21.1363 | – | 31741.6 | 0.228539 | de 66.1726"),
+    "K8b": (changed(K8, center_distance_mm=200), "1: XL 16 / 40, a 194.612", "UYGUN, center_distance",
+            "25.3642 | 22.0642 | 10.6 | 6.03211 | – | 4216.68 | 0.0303601 | de 27.3642",
+            "64.1726 | 60.8726 | 10.4 | 21.1363 | – | 30469.3 | 0.219379 | de –"),
+    "K9": (changed(example("govdeli"), pulleys={"bore_mm": [42, 50], "keyway": True, "web_mm": [14, 60]}),
+           "6: SPZ 112 / 280, z 5", "UYGUN, no_web_1, no_web_2", "116 | 94 | 64 | 22.7 | – | 472064 | 3.39886",
+           "284 | 262 | 64 | 102.2 | – | 3635190 | 26.1734"),
+    "K10": (changed(example("v_secili"), pulleys={"bore_mm": [0, 50], "keyway": [False, True], "web_mm": ["auto", 20],
+                                                  "hub_diameter_mm": [90, 110], "density_kg_m3": 7850}),
+            "1: SPB 200 / 500, z 4", "UYGUN", "207 | 172 | 82 | – | 17 / 90 | 1474260 | 11.5729",
+            "507 | 472 | 82 | 207.2 | 20 / 110 | 5682660 | 44.6089"),
+    "K11": (belt("type: v, power_kw: 160, speed_rpm: 600, profile: SPC, small_diameter_mm: 315, ratio: 3, belts: 12, "
+                 "service_factor: 1.2, pulleys: {bore_mm: [110, 140]}"), "1: SPC 315 / 900, z 12", "UYGUN",
+            "324.6 | 277 | 314.5 | 83.5 | 63 / 220 | 15543000 | 111.91",
+            "909.6 | 862 | 314.5 | 361 | 63 / 280 | 63699100 | 458.634"),
+    "K12": (belt("type: timing, power_kw: 0.02, speed_rpm: 700, pitch: XL, teeth: [30, 31], center_distance_mm: 50.1, "
+                 "service_factor: 1"), "1: XL 30 / 31, a 49.5234", "UYGUN, center_distance, flange_contact",
+            "48.0024 | 44.7024 | 9.1 | – | – | 16040.8 | 0.115494", "49.6194 | 46.3194 | 8.9 | – | – | 16256.8 | 0.117049"),
+    "K13": (K13, "4: L 18 / 36", "UYGUN", "53.8122 | 48.4722 | 16 | 6.93611 | – | 23933 | 0.172318",
+            "108.386 | 103.046 | 17 | 33.2232 | 6 / 60 | 96272.3 | 0.693161"),
+    "K14": (belt("type: timing, power_kw: 1.1, speed_rpm: 950, pitch: H, teeth: [20, 30], width_mm: 30, service_factor: 1.4, "
+                 "pulleys: {bore_mm: [24, 30], web_mm: 0}"), "1: H 20 / 30, b 30", "UYGUN, nonstandard_width",
+            "79.4787 | 73.3787 | 42.4 | 24.6894 | – | 180076 | 1.29655 | B 39.4",
+            "119.904 | 113.804 | 43.9 | 41.902 | – | 443503 | 3.19322 | B 43.9"),
+}
+
+# pulleys bloğu olmadan (V mm³, m kg), küçük ve büyük kasnak
+SOLID_BODIES = {"v": ((563489, 4.05712), (3764560, 27.1048)), "v_secili": ((2319100, 16.6975), (15429000, 111.089)),
+                "duz": ((9817480, 70.6858), (79183800, 570.124)), "disli_kayis": ((209534, 1.50864), (902067, 6.49489))}
+
+
 def case(name):
+    if name in BODY_CASES:
+        return BODY_CASES[name][0]
     return example(name) if name in EXAMPLE_NAMES else belt(CASES[name][0])

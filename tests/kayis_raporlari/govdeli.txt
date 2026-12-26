@@ -1,0 +1,200 @@
+================================================================
+KAYIŞ-KASNAK HESABI (dar V kayışı)
+================================================================
+Güç P = 11 kW (girildi), küçük kasnağın devri n1 = 1450 d/dk (girildi)
+İşletme faktörü C = 1,3 (tablodan: normal kalkış, ağır iş makinesi, günde 12 saat)
+Kesit: program seçer
+Kasnak çapları: d1'i program seçer; istenen oran d2/d1 = 2,5 (girildi), d2 standart çaplardan
+Kayış sayısı: program seçer, en çok 5 (varsayılan)
+Eksen aralığı: d1 + d2 dolayında, program seçer
+Kasnaklar:
+  Göbek deliği: küçük kasnakta 42 mm, büyük kasnakta 50 mm (girildi)
+  Feder yuvası: küçük kasnakta b = 12 mm, t2 = 3,3 mm (DIN 6885), büyük kasnakta b = 14 mm, t2 = 3,8 mm (DIN 6885) (girildi)
+  Gövde: iki kasnakta da yer varsa perdeli (varsayılan)
+  Göbek çapı (perdeli gövdede): iki kasnakta da 2·delik (varsayılan)
+  Yoğunluk: iki kasnakta da 7200 kg/m³ (varsayılan)
+
+1. Tork ve hesap gücü
+---------------------
+T1 = 60·10⁶·P/(2π·n1)
+   = 60·10⁶·11/(2π·1450) = 72442,94 N·mm = 72,4429 N·m
+Ph = C·P = 1,3·11 = 14,3000 kW (hesap gücü; kayış ve kuvvetler bununla)
+
+2. Seçim
+--------
+Seçim diyagramı, n1 = 1450 d/dk'daki sınır güçleri (n1 ve güç logaritmik, noktaların arası doğru):
+  sınır = Pa·(n1/na)^[lg(Pb/Pa)/lg(nb/na)], (na, Pa) ve (nb, Pb) sınırın iki noktası
+  SPZ|SPA = 4·(1450/200)^[lg(25/4)/lg(2000/200)] = 19,3547 kW
+  SPA|SPB = 11,3·(1450/200)^[lg(69/11,3)/lg(2000/200)] = 53,5928 kW
+  SPB|SPC = 44,6·(1450/200)^[lg(258/44,6)/lg(1700/200)] = 226,444 kW
+Ph = 14,3000 kW → SPZ bölgesi. Önce SPZ, sonra büyükleri, sonra küçükleri büyükten küçüğe denenir.
+Her kesitte standart çaplar küçükten büyüğe denenir. İstenen orandaki d2 kesitin en büyük çapını aşınca ya da V > 42 m/s olunca o kesit bırakılır.
+Aranan: gerekli z ≤ 5, V ≤ 42 m/s, fb ≤ 100 1/s, iki kasnakta s ≥ δ (cidar); uygun olan ilk deneme seçilir.
+Kesit  d1 [mm]  d2 [mm]  a [mm]  L [mm]  V [m/s]  P1 [kW]  gerekli z   z                                  Durum
+SPZ         63      160   219,5     800     4,78    1,103     16,104  17       uygun değil: kayış sayısı, gövde
+SPZ         71      180   246,8     900     5,39    1,460     11,892  12  uygun değil: kayış sayısı, cidar ince
+SPZ         80      200   273,5    1000     6,07    1,857      9,139  10              uygun değil: kayış sayısı
+SPZ         90      224   306,0    1120     6,83    2,292      7,163   8              uygun değil: kayış sayısı
+SPZ        100      250   341,8    1250     7,59    2,722      5,968   6              uygun değil: kayış sayısı
+SPZ        112      280   382,9    1400     8,50    3,231      4,923   5                                  UYGUN
+Seçilen: SPZ, d1 = 112 mm, d2 = 280 mm, 5 kayış. Bundan sonraki bölümler bu seçimle.
+
+3. Geometri ve hız
+------------------
+d2 = 2,5·d1 = 2,5·112 = 280,0000 mm → en yakın standart çap 280 mm
+a_min = (d1 + d2)/2 + 2c = (112 + 280)/2 + 2·2 = 200,0000 mm (c: etken çaptan dış çapa)
+a0 = d1 + d2 = 112 + 280 = 392 mm
+β1(a0) = 2·acos[(d2 − d1)/(2·a0)] = 2·acos[(280 − 112)/(2·392)] = 155,2527°
+L(a0) = 2·a0·sin(β1/2) + (d1·β1 + d2·β2)/2, β2 = 2π − β1 (toplamda β radyan)
+      = 2·392·sin(155,2527°/2) + (112·2,709672 + 280·3,573514)/2 = 1417,822 mm → en yakın standart boy L = 1400 mm
+a, L(a) = 1400 mm denkleminin çözümüdür (sayısal): a = 382,8718 mm > a_min
+β1 = 2·acos[(d2 − d1)/(2a)] = 2·acos[(280 − 112)/(2·382,8718)] = 154,6530° = 2,699205 rad
+β2 = 2π − β1 = 2π − 2,699205 = 3,583980 rad = 205,3470°
+L = 2a·sin(β1/2) + (d1·β1 + d2·β2)/2 (toplamda β radyan)
+  = 2·382,8718·sin(154,6530°/2) + (112·2,699205 + 280·3,583980)/2 = 1400,000 mm
+Lt = a·sin(β1/2) = 382,8718·sin(154,6530°/2) = 373,544 mm (serbest kol boyu)
+Ayar payı: kayışı takmak için a − 0,015·L, germek için a + 0,03·L'ye kadar ayar gerekir
+  a − 0,015·L = 382,8718 − 0,015·1400 = 361,87 mm
+  a + 0,03·L = 382,8718 + 0,03·1400 = 424,87 mm
+V = π·d1·n1/60000 = π·112·1450/60000 = 8,50324 m/s
+fb = 2000·V/L = 2000·8,50324/1400,000 = 12,1475 1/s (eğilme frekansı, iki kasnak)
+n1/n2 = d2/d1 = 280/112 = 2,50000
+n2 = n1/(n1/n2) = 1450/2,50000 = 580,000 d/dk
+T2 = 60·10⁶·P/(2π·n2) = 60·10⁶·11/(2π·580,000) = 181107,35 N·mm = 181,107 N·m (kayıpsız)
+
+4. Kayış sayısı
+---------------
+SPZ: k1 = 0,70991, k2 = 28,773, k3 = 0,000068435, k4 = 0,10281 (tablodan); φ = 0,1071 (d2/d1 = 2,5000 için)
+P1 = V·[k1 − k2·(1 − φ)/d1 − k3·V² − k4·lg(V)] (bir kayışın gücü, β1 = 180° ve C3 = 1 iken)
+   = 8,50324·[0,70991 − 28,773·(1 − 0,1071)/112 − 0,000068435·8,50324² − 0,10281·lg(8,50324)] = 3,23126 kW
+C1 = 1,25·(1 − 5^(−β1/180°)) = 1,25·(1 − 5^(−154,6530°/180°)) = 0,936407 (sarılma açısı faktörü)
+C3 = 0,96 (tablodan: SPZ, L = 1400 mm; boy faktörü)
+gerekli z = Ph/(P1·C1·C3) = 14,3000/(3,23126·0,936407·0,96) = 4,92298
+z = 5 (yukarı yuvarlandı)
+kapasite = z·P1·C1·C3 = 5·3,23126·0,936407·0,96 = 14,5237 kW
+B = (z − 1)·e + 2f = (5 − 1)·12 + 2·8 = 64 mm (kasnağın genişliği)
+
+5. Kuvvetler, ön gerilme ve mil hesabına girilecek değerler
+-----------------------------------------------------------
+Kuvvetler hesap gücüyle (Ph), 5 kayışın toplamı.
+Ft = 1000·Ph/V = 1000·14,3000/8,50324 = 1681,71 N (çevre kuvveti)
+m = 5^(β1/180°) = 5^(154,6530°/180°) = 3,98606
+F1 = Ft·m/(m − 1) = 1681,71·3,98606/(3,98606 − 1) = 2244,90 N (gergin kol)
+F2 = F1 − Ft = 2244,90 − 1681,71 = 563,188 N (gevşek kol)
+qt = z·q = 5·0,074 = 0,37000 kg/m (kayışların birim kütlesi)
+Fs = qt·V² = 0,37000·8,50324² = 26,7529 N (santrifüj payı; mile gelmez)
+F1 + Fs = 2244,90 + 26,7529 = 2271,65 N (gergin koldaki toplam çekme)
+F2 + Fs = 563,188 + 26,7529 = 589,941 N (gevşek koldaki toplam çekme)
+F0 = (F1 + F2)/2 + Fs = (2244,90 + 563,188)/2 + 26,7529 = 1430,80 N (dururken bir koldaki ön gerilme)
+fkol = √(F0/qt)/(2·Lt/1000)
+     = √(1430,80/0,37000)/(2·373,544/1000) = 83,2371 Hz
+  Ön gerilmeyi ayarlamak için dururken kola vurulur ve titreşim frekansı ölçülür; fkol okununca kayış doğru gerilmiştir.
+Mile gelen kuvvet:
+  Fr = √(F1² + F2² − 2·F1·F2·cos(β1))
+     = √(2244,90² + 563,188² − 2·2244,90·563,188·cos(154,6530°)) = 2764,40 N (çalışırken)
+  Fr0 = 2·F0·sin(β1/2) = 2·1430,80·sin(154,6530°/2) = 2791,87 N (dururken)
+  δ = atan[(F1 − F2)/(F1 + F2)·tan((180° − β1)/2)]
+    = atan[(2244,90 − 563,188)/(2244,90 + 563,188)·tan((180° − 154,6530°)/2)] = 7,6700°
+  Fr, küçük kasnakta merkez doğrusundan gergin kola doğru 7,67° sapar; büyük kasnakta aynı kuvvet ters yöndedir.
+Mil hesabına (shaft_sizing) kasnağı şu değerlerle girin; aynı Fr bulunur:
+  k1 = Fr·d1/(2·T1) = 2764,40·112/(2·72442,94) = 2,13695
+  k2 = Fr·d2/(2·T2) = 2764,40·280/(2·181107,35) = 2,13695
+  Mil tasarımındaki alan  Küçük kasnak  Büyük kasnak
+  power_kw                          11            11
+  speed_rpm                       1450           580
+  diameter_mm                      112           280
+  force_factor                 2,13695       2,13695
+  Çekme yönü (pull_angle_deg): kasnağın merkezinden öteki kasnağın merkezine doğru; yukarı 0°, z yönü 90°.
+  Fr bu yönden δ = 7,67° sapar; merkez doğrusu girilince kuvvetin büyüklüğü aynı kalır, yalnız yönü bu kadar farklı olur.
+
+6. Kasnak gövdeleri
+-------------------
+SPZ yivi: bd = 8,5 mm, t = 11 mm, e = 12 mm, f = 8 mm, c = 2 mm, yiv açısı α = 34° (d ≤ 80 mm) ya da 38° (tablodan, DIN 2211)
+δ = 5,5 mm (jantın yiv altındaki en küçük kalınlığı, yaygın tasarım tablosu)
+B = Bt = (z − 1)·e + 2f = (5 − 1)·12 + 2·8 = 64 mm (iki kasnakta da)
+Küçük kasnak:
+  da = d + 2c = 112 + 2·2 = 116 mm (dış çap)
+  dr = da − 2t = 116 − 2·11 = 94 mm (yiv dibi)
+  α = 38° (d > 80 mm)
+  b1 = bd + 2c·tan(α/2) = 8,5 + 2·2·tan(38°/2) = 9,87731 mm (yivin dış çaptaki genişliği)
+  b3 = bd − 2(t − c)·tan(α/2) = 8,5 − 2·(11 − 2)·tan(38°/2) = 2,30210 mm (dipteki genişliği)
+  s = dr/2 − delik/2 − t2 = 94/2 − 42/2 − 3,3 = 22,7 mm (delik ile yiv dibi arasındaki cidar; delik 42 mm, feder yuvası b_y = 12 mm, t2 = 3,3 mm, DIN 6885)
+  yuvanın köşesi = √[(delik/2 + t2)² + (b_y/2)²]
+                 = √[(42/2 + 3,3)² + (12/2)²] = 25,0298 mm < dr/2 = 47,0000 mm
+  S: Bt/5 = 64/5 = 12,8 mm → tam mm'ye yukarı yuvarlanır, en az 6 mm: S = 13 mm (perdenin kalınlığı)
+  Dh = 2·delik = 2·42 = 84 mm (göbek çapı)
+  Di = dr − 2δ = 94 − 2·5,5 = 83 mm (jantın iç çapı)
+  (Di − Dh)/2 = (83 − 84)/2 = -0,5 mm < 10 mm
+  (Bt − S)/2 = (64 − 13)/2 = 25,5 mm ≥ 3 mm → perdeye yer yok, gövde dolu
+  A = (b1 + b3)/2·t = (9,87731 + 2,30210)/2·11 = 66,9868 mm² (bir yivin kesiti)
+  rA = da/2 − t/3·(b1 + 2·b3)/(b1 + b3) (kesitin ağırlık merkezinin yarıçapı)
+     = 116/2 − 11/3·(9,87731 + 2·2,30210)/(9,87731 + 2,30210) = 53,6403 mm
+  V_dış = π/4·da²·B − z·2π·rA·A
+        = π/4·116²·64 − 5·2π·53,6403·66,9868 = 563488,97 mm³
+  V_delik = π/4·delik²·Bt = π/4·42²·64 = 88668,31 mm³
+  A_yuva = b_y·(R + t2) − [b_y/2·√(R² − b_y²/4) + R²·asin(b_y/(2R))], R = delik/2 (delik dışında kalan)
+         = 12·(21 + 3,3) − [12/2·√(21² − 12²/4) + 21²·asin(12/(2·21))] = 43,0718 mm²
+  V_yuva = A_yuva·Bt = 43,0718·64 = 2756,60 mm³
+  V = V_dış − V_delik − V_yuva = 563488,97 − 88668,31 − 2756,60 = 472064,06 mm³
+  m = ρ·V/10⁹ = 7200·472064,06/10⁹ = 3,39886 kg
+Büyük kasnak:
+  da = d + 2c = 280 + 2·2 = 284 mm (dış çap)
+  dr = da − 2t = 284 − 2·11 = 262 mm (yiv dibi)
+  α = 38° (d > 80 mm)
+  b1 = bd + 2c·tan(α/2) = 8,5 + 2·2·tan(38°/2) = 9,87731 mm (yivin dış çaptaki genişliği)
+  b3 = bd − 2(t − c)·tan(α/2) = 8,5 − 2·(11 − 2)·tan(38°/2) = 2,30210 mm (dipteki genişliği)
+  s = dr/2 − delik/2 − t2 = 262/2 − 50/2 − 3,8 = 102,2 mm (delik ile yiv dibi arasındaki cidar; delik 50 mm, feder yuvası b_y = 14 mm, t2 = 3,8 mm, DIN 6885)
+  yuvanın köşesi = √[(delik/2 + t2)² + (b_y/2)²]
+                 = √[(50/2 + 3,8)² + (14/2)²] = 29,6385 mm < dr/2 = 131,0000 mm
+  S: Bt/5 = 64/5 = 12,8 mm → tam mm'ye yukarı yuvarlanır, en az 6 mm: S = 13 mm (perdenin kalınlığı)
+  Dh = 2·delik = 2·50 = 100 mm (göbek çapı)
+  Di = dr − 2δ = 262 − 2·5,5 = 251 mm (jantın iç çapı)
+  (Di − Dh)/2 = (251 − 100)/2 = 75,5 mm ≥ 10 mm
+  (Bt − S)/2 = (64 − 13)/2 = 25,5 mm ≥ 3 mm → perdeli gövde
+  A = (b1 + b3)/2·t = (9,87731 + 2,30210)/2·11 = 66,9868 mm² (bir yivin kesiti)
+  rA = da/2 − t/3·(b1 + 2·b3)/(b1 + b3) (kesitin ağırlık merkezinin yarıçapı)
+     = 284/2 − 11/3·(9,87731 + 2·2,30210)/(9,87731 + 2,30210) = 137,640 mm
+  V_dış = π/4·da²·B − z·2π·rA·A
+        = π/4·284²·64 − 5·2π·137,640·66,9868 = 3764555,46 mm³
+  V_delik = π/4·delik²·Bt = π/4·50²·64 = 125663,71 mm³
+  A_yuva = b_y·(R + t2) − [b_y/2·√(R² − b_y²/4) + R²·asin(b_y/(2R))], R = delik/2 (delik dışında kalan)
+         = 14·(25 + 3,8) − [14/2·√(25² − 14²/4) + 25²·asin(14/(2·25))] = 57,8287 mm²
+  V_yuva = A_yuva·Bt = 57,8287·64 = 3701,04 mm³
+  V_boşluk = π/4·(Di² − Dh²)·(Bt − S) = π/4·(251² − 100²)·(64 − 13) = 2122971,29 mm³ (perdenin iki yanı)
+  V = V_dış − V_delik − V_yuva − V_boşluk = 3764555,46 − 125663,71 − 3701,04 − 2122971,29 = 1512219,43 mm³
+  m = ρ·V/10⁹ = 7200·1512219,43/10⁹ = 10,8880 kg
+Bu kütle mil tasarımında stiffness.masses_kg alanına yazılır: küçük kasnak 3,399 kg, büyük kasnak 10,89 kg.
+
+7. Kontroller
+-------------
+kayış sayısı: gerekli z = 4,923 ≤ zmax = 5 adet → uygun
+hız: V = 8,503 ≤ Vmax = 42 m/s → uygun
+eğilme frekansı: fb = 12,147 ≤ fmax = 100 1/s → uygun
+cidar, küçük kasnak: s = 22,700 ≥ δ = 5,5 mm → uygun
+cidar, büyük kasnak: s = 102,200 ≥ δ = 5,5 mm → uygun
+
+8. Özet
+-------
+SPZ dar V kayışı, L = 1400 mm, z = 5 adet, kasnak genişliği B = 64 mm; a = 382,9 mm, V = 8,50 m/s; kapasite 14,52 kW, Ph = 14,30 kW
+Büyüklük                 Küçük kasnak  Büyük kasnak
+Etken çap d [mm]                  112           280
+Sarılma açısı β [°]            154,65        205,35
+n [d/dk]                       1450,0         580,0
+T [N·m]                         72,44        181,11
+Mil kuvveti Fr [N]             2764,4        2764,4
+Mil kuvveti katsayısı k        2,1369        2,1369
+Dış çap da [mm]                   116           284
+Toplam genişlik Bt [mm]            64            64
+Kütle [kg]                      3,399         10,89
+
+Varsayımlar:
+  • Ön gerilme hesap gücüne (Ph) göre ayarlanır ve korunur.
+  • İki kasnak vardır, gergi kasnağı yoktur.
+  • Verim kaybı yoktur: iki kasnaktaki güç aynıdır.
+  • Küçük kasnak döndürür; kayma yalnız n2'yi düşürür.
+  • Kasnak dolu ya da tek perdelidir; göbek kasnak genişliği kadar uzundur, köşe yuvarlatmaları ve perdede delik yoktur.
+  • δ, S ve göbek çapı tasarım kurallarıdır, gerilme hesabı değildir.
+  • Güç değerleri üreticiye göre değişir; sipariş öncesi kayışın kataloğuna bakılmalıdır.
+  • Kapsam dışı: klasik V kayışı (A, B, C…), poli-V, gergi kasnağı, çok kasnaklı düzen, kayış ömrü, kollu kasnak, konik burç.
+
+SONUÇ: UYGUN

@@ -1,0 +1,139 @@
+================================================================
+KAYIŞ-KASNAK HESABI (düz kayış)
+================================================================
+Güç P = 15 kW (girildi), küçük kasnağın devri n1 = 1450 d/dk (girildi)
+İşletme faktörü C = 1,2 (girildi)
+Malzeme: Kösele G: σem = 4,5 MPa, Eb = 80 MPa, E = 350 MPa, ρ = 950 kg/m³, Vmax = 40 m/s, fmax = 10 1/s (tablodan)
+Sürtünme katsayısı μ = 0,3 (tablodan); kalınlık s = 5 mm (girildi); genişlik b = 140 mm (girildi)
+Sarılış: düz (varsayılan)
+Kasnak çapları: d1 = 160 mm (girildi); istenen oran d2/d1 = 2 (girildi), d2 standart çaplardan
+Eksen aralığı a = 350 mm (girildi)
+Kasnaklar: deliksiz ve dolu gövdeli, yoğunluk 7200 kg/m³ (varsayılan)
+
+1. Tork ve hesap gücü
+---------------------
+T1 = 60·10⁶·P/(2π·n1)
+   = 60·10⁶·15/(2π·1450) = 98785,83 N·mm = 98,7858 N·m
+Ph = C·P = 1,2·15 = 18,0000 kW (hesap gücü; kayış ve kuvvetler bununla)
+
+2. Geometri ve hız
+------------------
+d2 = 2·d1 = 2·160 = 320,0000 mm → en yakın standart çap 315 mm
+a_min = (d1 + d2)/2 = (160 + 315)/2 = 237,5000 mm
+a = 350 mm > a_min (girildi)
+β1 = 2·acos[(d2 − d1)/(2a)] = 2·acos[(315 − 160)/(2·350)] = 154,4141° = 2,695034 rad
+β2 = 2π − β1 = 2π − 2,695034 = 3,588151 rad = 205,5859°
+L = 2a·sin(β1/2) + (d1·β1 + d2·β2)/2 (toplamda β radyan)
+  = 2·350·sin(154,4141°/2) + (160·2,695034 + 315·3,588151)/2 = 1463,360 mm
+Lt = a·sin(β1/2) = 350·sin(154,4141°/2) = 341,312 mm (serbest kol boyu)
+V = π·d1·n1/60000 = π·160·1450/60000 = 12,1475 m/s
+fb = 2000·V/L = 2000·12,1475/1463,360 = 16,6022 1/s (eğilme frekansı, iki kasnak)
+
+3. Gerilmeler ve genişlik
+-------------------------
+Ft = 1000·Ph/V = 1000·18,0000/12,1475 = 1481,79 N
+σe = Eb·s/d1 = 80·5/160 = 2,50000 MPa (küçük kasnakta eğilme)
+σs = ρ·V²/10⁶ = 950·12,1475²/10⁶ = 0,14018 MPa (santrifüj)
+m = e^(μ·β1) = e^(0,3·2,695034) = 2,24456
+σ_pay = σem − σe − σs = 4,5 − 2,50000 − 0,14018 = 1,85982 MPa (güç iletmeye kalan)
+gerekli b = Ft·m/[(m − 1)·s·σ_pay]
+          = 1481,79·2,24456/[(2,24456 − 1)·5·1,85982] = 287,383 mm
+b = 140 mm (girildi)
+A = b·s = 140·5 = 700 mm²
+σ1 = Ft·m/[(m − 1)·A] = 1481,79·2,24456/[(2,24456 − 1)·700] = 3,81771 MPa (gergin kol)
+σtop = σ1 + σs + σe = 3,81771 + 0,14018 + 2,50000 = 6,45789 MPa (küçük kasnağa sarılmanın başladığı yerde)
+kapasite = σ_pay·(m − 1)/m·A·V/1000
+         = 1,85982·(2,24456 − 1)/2,24456·700·12,1475/1000 = 8,76879 kW
+Vlim = √[(σem − σe)·10⁶/ρ] = √[(4,5 − 2,50000)·10⁶/950] = 45,8831 m/s (santrifüj yüzünden güç iletilemeyen hız)
+Vopt = Vlim/√3 = 45,8831/√3 = 26,4906 m/s (iletilen gücün en büyük olduğu hız)
+ψ = Ft/(A·E) = 1481,79/(700·350) = 0,00604811 (elastik kayma)
+n1/n2 = (d2/d1)/(1 − ψ) = (315/160)/(1 − 0,00604811) = 1,98073
+n2 = n1/(n1/n2) = 1450/1,98073 = 732,053 d/dk
+T2 = 60·10⁶·P/(2π·n2) = 60·10⁶·15/(2π·732,053) = 195668,02 N·mm = 195,668 N·m (kayıpsız)
+
+4. Kuvvetler, ön gerilme ve mil hesabına girilecek değerler
+-----------------------------------------------------------
+Kuvvetler hesap gücüyle (Ph).
+F1 = Ft·m/(m − 1) = 1481,79·2,24456/(2,24456 − 1) = 2672,40 N (gergin kol)
+F2 = F1 − Ft = 2672,40 − 1481,79 = 1190,61 N (gevşek kol)
+qt = ρ·A/10⁶ = 950·700/10⁶ = 0,66500 kg/m (kayışın birim kütlesi)
+Fs = qt·V² = 0,66500·12,1475² = 98,1284 N (santrifüj payı; mile gelmez)
+F1 + Fs = 2672,40 + 98,1284 = 2770,53 N (gergin koldaki toplam çekme)
+F2 + Fs = 1190,61 + 98,1284 = 1288,74 N (gevşek koldaki toplam çekme)
+F0 = (F1 + F2)/2 + Fs = (2672,40 + 1190,61)/2 + 98,1284 = 2029,63 N (dururken bir koldaki ön gerilme)
+fkol = √(F0/qt)/(2·Lt/1000)
+     = √(2029,63/0,66500)/(2·341,312/1000) = 80,9313 Hz
+  Ön gerilmeyi ayarlamak için dururken kola vurulur ve titreşim frekansı ölçülür; fkol okununca kayış doğru gerilmiştir.
+Mile gelen kuvvet:
+  Fr = √(F1² + F2² − 2·F1·F2·cos(β1))
+     = √(2672,40² + 1190,61² − 2·2672,40·1190,61·cos(154,4141°)) = 3781,38 N (çalışırken)
+  Fr0 = 2·F0·sin(β1/2) = 2·2029,63·sin(154,4141°/2) = 3958,50 N (dururken)
+  δ = atan[(F1 − F2)/(F1 + F2)·tan((180° − β1)/2)]
+    = atan[(2672,40 − 1190,61)/(2672,40 + 1190,61)·tan((180° − 154,4141°)/2)] = 4,9778°
+  Fr, küçük kasnakta merkez doğrusundan gergin kola doğru 4,98° sapar; büyük kasnakta aynı kuvvet ters yöndedir.
+Mil hesabına (shaft_sizing) kasnağı şu değerlerle girin; aynı Fr bulunur:
+  k1 = Fr·d1/(2·T1) = 3781,38·160/(2·98785,83) = 3,06228
+  k2 = Fr·d2/(2·T2) = 3781,38·315/(2·195668,02) = 3,04376
+  Mil tasarımındaki alan  Küçük kasnak  Büyük kasnak
+  power_kw                          15            15
+  speed_rpm                       1450      732,0535
+  diameter_mm                      160           315
+  force_factor                 3,06228       3,04376
+  Çekme yönü (pull_angle_deg): kasnağın merkezinden öteki kasnağın merkezine doğru; yukarı 0°, z yönü 90°.
+  Fr bu yönden δ = 4,98° sapar; merkez doğrusu girilince kuvvetin büyüklüğü aynı kalır, yalnız yönü bu kadar farklı olur.
+
+5. Kasnak gövdeleri
+-------------------
+B = Bt = 160 mm (iki kasnakta da; ISO 22 dizisinde b = 140 mm'ye yeten ilk genişliğin bir sonrası)
+Bombe (ISO 100, en az): küçük kasnakta h = 0,5 mm, büyük kasnakta h = 0,8 mm; genellikle büyük kasnağa verilir; kütleye ve modele girmez
+Küçük kasnak:
+  da = dr = d = 160 mm
+  δ = 0,005·d + 3 = 0,005·160 + 3 = 3,8 mm (jantın en küçük kalınlığı)
+  Delik yok; cidar denetlenmez
+  Gövde dolu (delik ve göbek çapı verilmediği için perde yapılmaz)
+  V_dış = π/4·d²·B = π/4·160²·160 = 3216990,88 mm³
+  V = V_dış = 3216990,88 mm³
+  m = ρ·V/10⁹ = 7200·3216990,88/10⁹ = 23,1623 kg
+Büyük kasnak:
+  da = dr = d = 315 mm
+  δ = 0,005·d + 3 = 0,005·315 + 3 = 4,575 mm (jantın en küçük kalınlığı)
+  Delik yok; cidar denetlenmez
+  Gövde dolu (delik ve göbek çapı verilmediği için perde yapılmaz)
+  V_dış = π/4·d²·B = π/4·315²·160 = 12468981,24 mm³
+  V = V_dış = 12468981,24 mm³
+  m = ρ·V/10⁹ = 7200·12468981,24/10⁹ = 89,7767 kg
+Bu kütle mil tasarımında stiffness.masses_kg alanına yazılır: küçük kasnak 23,16 kg, büyük kasnak 89,78 kg.
+
+6. Kontroller
+-------------
+gerilme: σtop = 6,458 > σem = 4,5 MPa → SAĞLANMIYOR
+hız: V = 12,147 ≤ Vmax = 40 m/s → uygun
+eğilme frekansı: fb = 16,602 > fmax = 10 1/s → SAĞLANMIYOR
+
+7. Özet
+-------
+Kösele G düz kayış, b = 140 mm, L = 1463,4 mm; a = 350,0 mm, V = 12,15 m/s; kapasite 8,77 kW, Ph = 18,00 kW
+Büyüklük                 Küçük kasnak  Büyük kasnak
+Çap d [mm]                        160           315
+Sarılma açısı β [°]            154,41        205,59
+n [d/dk]                       1450,0         732,1
+T [N·m]                         98,79        195,67
+Mil kuvveti Fr [N]             3781,4        3781,4
+Mil kuvveti katsayısı k        3,0623        3,0438
+Toplam genişlik Bt [mm]           160           160
+Kütle [kg]                      23,16         89,78
+
+Varsayımlar:
+  • Ön gerilme hesap gücüne (Ph) göre ayarlanır ve korunur.
+  • İki kasnak vardır, gergi kasnağı yoktur.
+  • Verim kaybı yoktur: iki kasnaktaki güç aynıdır.
+  • Küçük kasnak döndürür; kayma yalnız n2'yi düşürür.
+  • Kasnak dolu ya da tek perdelidir; göbek kasnak genişliği kadar uzundur, köşe yuvarlatmaları ve perdede delik yoktur.
+  • δ, S ve göbek çapı tasarım kurallarıdır, gerilme hesabı değildir.
+  • Kapsam dışı: klasik V kayışı (A, B, C…), poli-V, gergi kasnağı, çok kasnaklı düzen, kayış ömrü, kollu kasnak, konik burç.
+
+Sağlanmayan koşullar:
+  • gerilme: σtop = 6,46 > 4,5 MPa
+  • eğilme frekansı: fb = 16,6 > 10 1/s
+
+SONUÇ: YETERSİZ

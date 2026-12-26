@@ -9,10 +9,14 @@ from typing import Any
 from shaft_sizing.input_checks import (
     _above_zero,
     _at_least,
+    PairWords,
+    _block,
     _boolean,
+    _both,
     _exactly_one,
     _in_range,
     _integer,
+    _parse_bores,
     _parse_report,
     find_name,
     read_design,
@@ -20,11 +24,14 @@ from shaft_sizing.input_checks import (
 from shaft_sizing.input_loader import AUTO, InputError, _check_keys, _positive, is_auto, refuse_other_design
 from shaft_sizing.text_report import plain
 
-from .models import FLAT, TIMING, TYPE_NAMES, V, BeltInput, FlatInput, FlatMaterial, TimingInput, VInput
+from .body import MIN_HUB_RATIO
+from .models import FLAT, TIMING, TYPE_NAMES, V, BeltInput, FlatInput, FlatMaterial, PulleyInput, TimingInput, VInput
 from .tables import DRIVERS, MACHINES, PITCHES, PROFILES, TIMING_SERVICE, flat_materials, service_factor
 
 ROOT = "belt_drive"
-COMMON = ("type", "power_kw", "torque_nm", "speed_rpm", "service_factor", "service", "center_distance_mm")
+COMMON = ("type", "power_kw", "torque_nm", "speed_rpm", "service_factor", "service", "center_distance_mm",
+          "pulleys")
+PULLEY_FIELDS = ("bore_mm", "keyway", "web_mm", "hub_diameter_mm", "density_kg_m3")
 FIELDS = {                                   # kayış türü → yalnız onda yazılabilen alanlar da dahil
     FLAT: ("small_diameter_mm", "large_diameter_mm", "ratio", "material", "thickness_mm", "width_mm", "crossed", "friction"),
     V: ("profile", "small_diameter_mm", "large_diameter_mm", "ratio", "belts", "max_belts", "belt_length_mm"),
@@ -37,6 +44,7 @@ MATERIAL_REQUIRED = {"allowable_stress_mpa": "Emniyetli gerilme σem", "bending_
 MATERIAL_OPTIONAL = {"modulus_mpa": "Çekmedeki elastiklik modülü E", "max_speed_ms": "En büyük hız",
                      "max_bend_frequency_hz": "En büyük eğilme frekansı"}
 MAX_BELTS = 20
+PULLEYS = PairWords("[küçük, büyük]", ("küçük kasnağın", "büyük kasnağın"), "kasnak", "kasnağa", "büyük kasnakta")
 Check = Callable[[Any, str], Any]
 
 
@@ -124,7 +132,43 @@ def _parse_common(data: dict[str, Any], kind: str) -> dict[str, Any]:
     factor, service = _parse_service(belt, kind)
     distance = _or_auto(belt, "center_distance_mm", "sıfırdan büyük bir sayı", lambda v, p: _above_zero(v, p, "Eksen aralığı"))
     return dict(speed_rpm=speed, power_kw=power, torque=torque, service_factor=factor, service=service,
-                center_distance=distance, given=frozenset(belt), **_parse_report(data))
+                center_distance=distance, pulleys=_parse_pulleys(belt), given=frozenset(belt), **_parse_report(data))
+
+
+def _number_or_auto(limits: str, check: Check) -> Check:
+    """auto'yu None yapan denetleyici; limits: iletideki geçerli aralık."""
+    def checked(value: Any, path: str) -> Any:
+        if is_auto(value):
+            return None
+        if isinstance(value, str) or value is None:
+            raise InputError(f"'{path}' {limits} ya da {AUTO} olmalı (girilen: {value!r}).")
+        return check(value, path)
+    return checked
+
+
+def _parse_pulleys(belt: dict[str, Any]) -> PulleyInput:
+    given, path = _block(belt, "pulleys", (), PULLEY_FIELDS, ROOT), _path("pulleys")
+    if not given:
+        return PulleyInput()
+    bore, keyway = _parse_bores(given, path, PULLEYS)
+    web = _both(given.get("web_mm", AUTO), f"{path}.web_mm", _number_or_auto(
+        "0 ya da daha büyük bir sayı", lambda v, p: _at_least(v, p, "Perde kalınlığı", 0)), PULLEYS)
+    hub = _both(given.get("hub_diameter_mm", AUTO), f"{path}.hub_diameter_mm", _number_or_auto(
+        "sıfırdan büyük bir sayı", lambda v, p: _above_zero(v, p, "Göbek çapı")), PULLEYS)
+    density = _both(given.get("density_kg_m3", PulleyInput().density[0]), f"{path}.density_kg_m3",
+                    lambda v, p: _above_zero(v, p, "Yoğunluk"), PULLEYS)
+    if web == (0, 0) and hub != (None, None):
+        raise InputError(f"'{path}.hub_diameter_mm' yalnız perdeli gövdede yazılabilir; '{path}.web_mm' iki kasnakta da 0 "
+                         "(dolu gövde). Göbek çapını silin ya da web_mm'ye perde kalınlığını ya da auto yazın.")
+    for owner, hole, thickness, diameter in zip(PULLEYS.owners, bore, web, hub):
+        if thickness and not hole and diameter is None:
+            raise InputError(f"Perdeli gövde ('{path}.web_mm') için göbek çapı gerekir; {owner} deliği de göbek çapı da yok. "
+                             f"'{path}.bore_mm' ya da '{path}.hub_diameter_mm' girin.")
+        if diameter is not None and diameter < MIN_HUB_RATIO * hole * (1 - 1e-9):
+            raise InputError(f"Göbek çapı ('{path}.hub_diameter_mm') deliğin en az {plain(MIN_HUB_RATIO)} katı olmalı: {owner} "
+                             f"deliği {plain(hole)} mm, göbek çapı en az {plain(MIN_HUB_RATIO * hole)} mm (girilen: "
+                             f"{plain(diameter)}).")
+    return PulleyInput(bore, keyway, web, hub, density, frozenset(given))
 
 
 # ------------------------------------------------------------------ düz kayış

@@ -15,9 +15,21 @@ STATUS_OK = "UYGUN"
 STATUS_FAIL = "YETERSİZ"
 WARNING = "UYARI"
 NOTE = "NOT"
+RIM_OK, RIM_THIN, RIM_FAIL = "uygun", "ince", "yetersiz"        # delik ile yiv (diş) dibi arasındaki cidar
 
 
 # ------------------------------------------------------------------ girdiler
+
+@dataclass(frozen=True)
+class PulleyInput:
+    """Kasnakların gövdesi, (küçük, büyük) sırasıyla."""
+    bore: Pair = (0.0, 0.0)              # göbek deliği; 0 deliksiz
+    keyway: tuple[bool, bool] = (False, False)
+    web: tuple[float | None, float | None] = (None, None)            # perde; None: program karar verir, 0: dolu gövde
+    hub_diameter: tuple[float | None, float | None] = (None, None)   # None: 2·delik
+    density: Pair = (7200.0, 7200.0)     # [kg/m³], kır dökme demir
+    given: frozenset[str] = frozenset()  # tasarım dosyasında yazılı alanlar
+
 
 @dataclass(frozen=True)
 class FlatMaterial:
@@ -43,6 +55,7 @@ class BeltInput:
     center_distance: float | None = None     # None: program seçer
     ratio: float | None = None           # istenen büyük / küçük oranı; büyük çap ya da diş sayıları verildiyse None
     given: frozenset[str] = frozenset()  # tasarım dosyasında yazılı alanlar; ötekiler varsayılan
+    pulleys: PulleyInput = PulleyInput()
     project: str = ""                    # yalnız PDF raporunda
     author: str = ""
 
@@ -88,6 +101,29 @@ class Notice:
     text: str
 
 
+@dataclass(frozen=True, kw_only=True)
+class PulleyBody:
+    """Bir kasnağın gövdesi [mm]; göbek ve jant Bt boyunca uzanır, perde ortadadır."""
+    outer_diameter: float                # da
+    root_diameter: float                 # dr: yiv ya da diş dibi; düz kasnakta d
+    face_width: float                    # B, kayışın oturduğu kısım
+    total_width: float                   # Bt, bileziklerle
+    flange_diameter: float | None = None     # de; bileziksizse None
+    groove_angle: float | None = None    # α [rad]; yalnız V
+    rim: float                           # δ, jantın en küçük kalınlığı
+    bore: float
+    keyway: bool
+    wall: float | None                   # s: delik (yuvanın tabanı) ile yiv dibi arası; deliksizde None
+    state: str                           # RIM_OK | RIM_THIN | RIM_FAIL
+    web: float | None                    # S; dolu gövdede bu üçü None
+    hub_diameter: float | None           # Dh
+    rim_inner: float | None              # Di
+    crown: float | None = None           # h, bombe; yalnız düz kayışta
+    density: float                       # [kg/m³]
+    volume: float | None                 # [mm³]; gövde yetersizse bu ikisi None
+    mass: float | None                   # [kg]
+
+
 @dataclass(frozen=True)
 class Drive:
     """Kuvvetlerden önce bilinenler: geometri ve hız."""
@@ -124,6 +160,7 @@ class BeltResult(Drive):
     span_frequency: float                # fkol [Hz]
     bend_frequency: float                # fb [1/s]
     capacity: float                      # [kW]
+    bodies: tuple[PulleyBody, PulleyBody]
     failures: tuple[str, ...]            # sağlanmayan koşullar, sayılarıyla
     notices: tuple[Notice, ...]
     status: str
