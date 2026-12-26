@@ -166,23 +166,38 @@ def change_kinds(old: dict[str, Any], form: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _place(form: dict[str, Any], slot: int, kind: str, fields: tuple[str, ...], values: dict[str, Any],
+           drives: bool) -> dict[str, Any]:
+    """Elemanın (0 ya da 1) türü, values'taki alanları (fields) ve varsa kütlesi, milin gücü ve devri, güç girişi yazılmış
+    yeni form; verilen form değişmez."""
+    result = copy.deepcopy(form)
+    result[f"element{slot + 1}"] = KIND_NAMES[kind]
+    result = change_kinds(form, result)
+    result |= {name: values[name] for name in ("power_kw", "speed_rpm")}
+    result |= {element_field(slot, name): values[name] for name in fields}
+    if values["mass_kg"] is not None:
+        result[MASS_SLOTS[slot]] = values["mass_kg"]
+    result["power_input"] = tuple(POWER_CHOICES)[slot if drives else 1 - slot]
+    return result
+
+
 def place_gear(form: dict[str, Any], slot: int, values: dict[str, Any], drives: bool) -> dict[str, Any]:
     """Dişli hesabının sonucu mil formunun bir elemanına (0 ya da 1) yazılmış yeni form; verilen form değişmez.
 
     values: gear_sizing.transfer.shaft_values. drives: dişli bu mili döndürüyor (çark); değilse gücü öteki eleman verir.
     Elemanın yeri, kavrama yeri, bağlantısı, milin dönüş yönü ve öteki eleman olduğu gibi kalır."""
-    result = copy.deepcopy(form)
-    result[f"element{slot + 1}"] = KIND_NAMES["gear"]
-    result = change_kinds(form, result)
-    result |= {name: values[name] for name in ("power_kw", "speed_rpm")}
-    result |= {element_field(slot, name): values[name] for name in ("pitch_diameter_mm", "pressure_angle_deg",
-                                                                    "helix_angle_deg")}
+    result = _place(form, slot, "gear", ("pitch_diameter_mm", "pressure_angle_deg", "helix_angle_deg"), values, drives)
     if values["hand"] is not None:
         result[element_field(slot, "hand")] = _chosen(values["hand"], HAND_CHOICES)
-    if values["mass_kg"] is not None:
-        result[MASS_SLOTS[slot]] = values["mass_kg"]
-    result["power_input"] = tuple(POWER_CHOICES)[slot if drives else 1 - slot]
     return result
+
+
+def place_pulley(form: dict[str, Any], slot: int, values: dict[str, Any], drives: bool) -> dict[str, Any]:
+    """Kayış hesabının sonucu mil formunun bir elemanına (0 ya da 1) yazılmış yeni form; verilen form değişmez.
+
+    values: belt_sizing.transfer.shaft_values. drives: kasnak bu mili döndürüyor (büyük kasnak); değilse gücü öteki eleman
+    verir. Elemanın yeri, kayışın çekme yönü, bağlantısı, milin dönüş yönü ve öteki eleman olduğu gibi kalır."""
+    return _place(form, slot, "pulley", ("diameter_mm", "force_factor"), values, drives)
 
 
 def is_positive(value: Any) -> bool:
@@ -265,6 +280,23 @@ def strip_catalog(data: Any) -> tuple[Any, bool]:
         return data, False
     data = copy.deepcopy(data)
     return data, data["bearings_design"].pop("catalog") is not None
+
+
+SHAFT_DESIGN = "Bu bir mil tasarımı; Mil sayfasında açın."
+# Dosyanın kök anahtarı → başka sayfada açılınca verilen ileti
+OTHER_DESIGNS = {"gear_pair": "Bu bir dişli tasarımı; Dişli çifti sayfasında açın.",
+                 "belt_drive": "Bu bir kayış-kasnak tasarımı; Kayış-kasnak sayfasında açın."}
+
+
+def refuse_other_page(data: Any, own: str | None = None) -> None:
+    """Başka sayfanın tasarım dosyasında o sayfayı söyleyen InputError. own: bu sayfanın kök anahtarı; mil sayfasında yok."""
+    if not isinstance(data, dict) or (own is not None and own in data):
+        return
+    for root, message in OTHER_DESIGNS.items():
+        if root in data:
+            raise InputError(message)
+    if own is not None and ("bearings" in data or "elements" in data):
+        raise InputError(SHAFT_DESIGN)
 
 
 # --------------------------------------------------------------------------- YAML → form
@@ -481,8 +513,7 @@ def form_from_data(data: Any) -> dict[str, Any]:
     Sayı olarak okunabilen ama hesaba uygun olmayan değerler (ör. güç 0) ve eksik alanlar forma
     aktarılır; kullanıcı formda düzeltir. Forma sığmayan girdide doğrulama hatası yükseltilir.
     """
-    if isinstance(data, dict) and "gear_pair" in data:
-        raise InputError("Bu bir dişli tasarımı; Dişli çifti sayfasında açın.")
+    refuse_other_page(data)
     data, _ = strip_catalog(data)
     problem = InputError("Tasarım dosyasının yapısı mil girdisine uymuyor.")
     try:

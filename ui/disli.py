@@ -25,21 +25,24 @@ from gear_sizing.report import (
     summary_rows,
 )
 from gear_sizing.tables import DRIVERS, MACHINES, materials
-from gear_sizing.transfer import ASSUMPTION, DRIVES, SLOTS, preview_text, shaft_values, transfer_text
+from gear_sizing.transfer import ASSUMPTION, preview_text, shaft_values, transfer_text
 from shaft_sizing import form_data as fd
 from shaft_sizing.report import fmt
 from ui.ortak import (
     GEAR,
-    SHAFT,
-    SHAFT_PAGE,
-    STATE,
     Form,
+    Transfer,
+    count_cell,
     load_error_shown,
     overall_box,
     plain,
+    render_choice,
     render_files,
     render_inputs,
-    report_text,
+    render_notices,
+    render_numbers,
+    render_sections,
+    render_transfer,
     save_button,
     show_failure,
     show_images,
@@ -51,16 +54,6 @@ KEYWAY = "Feder yuvası (DIN 6885)"
 
 
 # --------------------------------------------------------------------------- form
-
-def render_choice(f: Form, box, choice: str, label: str, options: dict[str, tuple[str, str]]) -> None:
-    """Seçim ve yalnız seçilenin alanı. options: seçim → (form alanı, alanın başlığı)."""
-    chosen = f.select(box, choice, label, list(options))
-    for option, (field, title) in options.items():
-        if option == chosen:
-            f.number(box, field, title)
-        else:
-            f.keep_last(field)
-
 
 def render_load(f: Form) -> None:
     a, b = st.columns(2)
@@ -213,21 +206,13 @@ def lowest(values: tuple[float, float], limit: float) -> tuple[str, str]:
 def render_header(design: GearDesign, model) -> None:
     overall_box(design.status)
     inp, r = design.inp, design.result
-    boxes = st.columns([1, 1.25, 1.02, 1.02, .9])          # başlıklar 1366 px genişlikte de sığar
-    titles = ("Modül mn [mm]", "Eksen aralığı a [mm]", "En düşük SF", "En düşük SH", "Uyarı sayısı")
     if r is None:
         st.markdown(f"**{NO_MODULE}**")
-        for box, title in zip(boxes, titles):
-            box.metric(title, "–")
-        return
-    notices = notices_of(design, model)
-    warnings = sum(kind == WARNING for kind, _ in notices)
-    cells = ((number(r.module), ""), (fmt(r.center_distance, 3), ""), lowest(r.s_f, inp.root_safety),
-             lowest(r.s_h, inp.flank_safety), (str(warnings), f"ayrıca {len(notices) - warnings} not"))
-    for box, title, (value, caption) in zip(boxes, titles, cells):
-        box.metric(title, value)
-        if caption:
-            box.caption(caption)
+    render_numbers([1, 1.25, 1.02, 1.02, .9],              # başlıklar 1366 px genişlikte de sığar
+                   ("Modül mn [mm]", "Eksen aralığı a [mm]", "En düşük SF", "En düşük SH", "Uyarı sayısı"),
+                   None if r is None else ((number(r.module), ""), (fmt(r.center_distance, 3), ""),
+                                           lowest(r.s_f, inp.root_safety), lowest(r.s_h, inp.flank_safety),
+                                           count_cell(notices_of(design, model))))
 
 
 def render_downloads(result: dict[str, Any]) -> None:
@@ -241,34 +226,9 @@ def render_downloads(result: dict[str, Any]) -> None:
         "Bu PDF'te STEP modelinin hacim ve kütlesi yok. Eklemek için “PDF + STEP üret”i kullanın.")
 
 
-def remembered(box, name: str, label: str, options: tuple[str, ...]) -> int:
-    """Sayfa değişince de duran seçim; seçilenin sırasını döndürür."""
-    key = GEAR.key(name)
-    if key not in STATE:
-        STATE[key] = GEAR.get(f"{name}_kept", options[0])
-    GEAR[f"{name}_kept"] = chosen = box.selectbox(label, options, key=key)
-    return options.index(chosen)
-
-
-def render_transfer(design: GearDesign) -> None:
-    with st.container(border=True):
-        st.markdown("**Mile aktar**")
-        a, b, c = st.columns(3, vertical_alignment="bottom")
-        i = remembered(a, "transfer_gear", "Dişli", gfd.TITLES)
-        slot = remembered(b, "transfer_slot", "Mildeki yeri", SLOTS)
-        pressed = c.button("Mile aktar", key=GEAR.key("send"), disabled=design.result is None, width="stretch")
-        if design.result is None:
-            st.caption("Seçilmiş bir modül olmadan aktarılacak değer yoktur.")
-            return
-        values = shaft_values(design, i)
-        st.caption(f"{plain(preview_text(values, i, slot))} {ASSUMPTION}")
-    if pressed:
-        SHAFT.start()                        # mil sayfası hiç açılmadıysa varsayılan örnek üzerine yazılır
-        before = SHAFT["current"]
-        SHAFT.set_form(fd.place_gear(before, slot, values, DRIVES[i]))
-        SHAFT["transfer"] = {"text": transfer_text(before, values, i, slot), "before": before}
-        SHAFT["load_error"] = None
-        st.switch_page(SHAFT_PAGE)
+def transfer_of(design: GearDesign) -> Transfer:
+    return Transfer("transfer_gear", "Dişli", gfd.TITLES, ASSUMPTION, lambda i: shaft_values(design, i), preview_text,
+                    transfer_text, fd.place_gear)
 
 
 def render_summary(inp: GearPairInput, r: GearPairResult | None) -> None:
@@ -301,17 +261,9 @@ def render_tabs(result: dict[str, Any], model) -> None:
             st.caption("DIN 780'in 1. serisi küçükten büyüğe denenir; UYGUN çıkan ilk modül seçilir.")
             show_table(candidate_columns(inp), candidate_rows(design), height="content")
     with tabs["Hesap adımları"]:
-        for k, (title, write) in enumerate(calculation_sections(design)):
-            with st.expander(f"{k + 1}\\. {title}", expanded=k == 0):
-                st.code(gfd.form_words(report_text(write)), language=None)
-        with st.expander("Varsayımlar"):
-            st.markdown("\n".join(f"- {plain(gfd.form_words(line))}" for line in assumption_lines(inp)))
+        render_sections(calculation_sections(design), assumption_lines(inp), gfd.form_words)
     with tabs["Uyarılar"]:
-        notices = notices_of(design, model)
-        if not notices:
-            st.info("Uyarı yok.")
-        for kind, text in notices:
-            (st.warning if kind == WARNING else st.info)(f"**{kind}:** {plain(text)}")
+        render_notices(notices_of(design, model))
 
 
 # --------------------------------------------------------------------------- sayfa
@@ -330,7 +282,8 @@ def main() -> None:
     save_button(GEAR, save_slot, gfd.dump_yaml(result["data"]))
     header = st.container()                  # üst bölüm, yeni üretilen modelin uyarısını da saysın diye sonra dolar
     render_downloads(result)
-    render_transfer(result["design"])
+    render_transfer(GEAR, transfer_of(result["design"]),
+                    "Seçilmiş bir modül olmadan aktarılacak değer yoktur." if result["design"].result is None else None)
     model = GEAR.model()
     with header:
         render_header(result["design"], model)

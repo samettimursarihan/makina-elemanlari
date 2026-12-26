@@ -8,13 +8,28 @@ yazımını (true/false, auto, köşeli liste) gösterecek hatalar burada, formd
 
 from __future__ import annotations
 
-import math
 from typing import Any
 
-import yaml
-
-from shaft_sizing.form_data import (
+from shaft_sizing import form_common
+from shaft_sizing.form_common import (  # noqa: F401  (yardımcılar buradan da alınabilir)
+    _block,
+    _bool,
+    _both,
+    _choice,
+    _merged,
+    _name,
+    _pair_of,
+    _which,
+    bore_data,
+    bore_fields,
+    dump_design,
+    read_form,
+    replaced,
+    report_data,
+)
+from shaft_sizing.form_data import (  # noqa: F401
     HAND_CHOICES,
+    SHAFT_DESIGN,
     _chosen,
     _dict,
     _NotRepresentable,
@@ -25,9 +40,8 @@ from shaft_sizing.form_data import (
     is_positive,
 )
 from shaft_sizing.input_checks import REPORT_FIELDS, find_name
-from shaft_sizing.input_loader import AUTO, DesignError, InputError, is_auto
+from shaft_sizing.input_loader import AUTO, InputError, is_auto
 
-from .body import keyway_size
 from .formatting import plain
 from .input_loader import (
     AT_LEAST_ONE,
@@ -90,7 +104,6 @@ FACTOR_NAMES = {
 }
 SINGLE_FACTORS, PAIR_FACTORS = (*AT_LEAST_ONE, *POSITIVE), POSITIVE_PAIRS      # iki dişli için ortak; dişli dişli
 COMPUTED, UNIT = "hesaplanır", "1"
-SHAFT_DESIGN = "Bu bir mil tasarımı; Mil sayfasında açın."
 # Hesabın iletilerinde dosya yazımını gösteren parçalar → formdaki karşılığı
 FORM_WORDS = {" (reversing: true)": "", "factors.kv ile girin": "Faktörler sekmesinden girin",
               "factors.kh_beta girin": "Faktörler sekmesinden daha büyük bir KHβ girin"}
@@ -103,14 +116,12 @@ def gear_field(i: int, name: str) -> str:
 
 def has_bore(form: dict[str, Any], i: int) -> bool:
     """Göbek deliği girilmiş mi? Yuva yalnız o zaman açılabilir."""
-    return is_positive(form[gear_field(i, "bore_mm")])
+    return form_common.has_bore(form, gear_field, i)
 
 
 def form_words(text: str) -> str:
     """Hesabın uyarı ya da notu, dosyadaki alan adları yerine formdaki karşılıklarıyla."""
-    for old, new in FORM_WORDS.items():
-        text = text.replace(old, new)
-    return text
+    return replaced(text, FORM_WORDS)
 
 
 # --------------------------------------------------------------------------- boş alanda geçerli olan değer
@@ -139,40 +150,6 @@ def factor_hint(name: str, form: dict[str, Any]) -> str:
 
 # --------------------------------------------------------------------------- dosya → form
 
-def _block(gear: dict[str, Any], name: str, allowed: tuple[str, ...]) -> dict[str, Any]:
-    return _dict(gear.get(name), set(allowed))
-
-
-def _bool(value: Any) -> bool:
-    if not isinstance(value, bool):
-        raise _NotRepresentable
-    return value
-
-
-def _both(value: Any, convert) -> tuple[Any, Any]:
-    """Tek değer ya da [pinyon, çark]."""
-    if not isinstance(value, list):
-        return convert(value), convert(value)
-    if len(value) != 2:
-        raise _NotRepresentable
-    return convert(value[0]), convert(value[1])
-
-
-def _pair_of(value: Any, convert) -> tuple[Any, Any]:
-    """İki öğeli liste; yoksa iki boş alan."""
-    if value is not None and not isinstance(value, list):
-        raise _NotRepresentable
-    return _both(value, convert)
-
-
-def _which(gear: dict[str, Any], choices: dict[str, tuple[str, str]]) -> str:
-    """Alan çiftinden dosyada yazılı olanın formdaki seçimi; ikisi de yoksa ilki."""
-    given = [choice for choice, (field, _) in choices.items() if field in gear]
-    if len(given) > 1:
-        raise _NotRepresentable
-    return given[0] if given else next(iter(choices))
-
-
 def _convert_material(item: Any, i: int) -> dict[str, Any]:
     form: dict[str, Any] = {gear_field(i, name): None for name in ("material", *MATERIAL_FIELDS)}
     form[gear_field(i, "surface")] = SOFT
@@ -190,14 +167,6 @@ def _convert_material(item: Any, i: int) -> dict[str, Any]:
             raise _NotRepresentable
         form[gear_field(i, "material")] = name
     return form
-
-
-def _name(value: Any, names: tuple[str, ...]) -> str | None:
-    if value is None:
-        return None
-    if (name := find_name(value, names)) is None:
-        raise _NotRepresentable
-    return name
 
 
 def _convert(data: Any) -> dict[str, Any]:
@@ -241,10 +210,7 @@ def _convert(data: Any) -> dict[str, Any]:
 
     for i, item in enumerate(_pair_of(gear.get("materials"), lambda m: m)):
         form.update(_convert_material(item, i))
-    bores, keyways = _both(gear.get("bore_mm"), _number), _both(gear.get("keyway", False), _bool)
-    for i in (0, 1):
-        form[gear_field(i, "bore_mm")] = bores[i] or None        # 0: deliksiz, formda boş alan
-        form[gear_field(i, "keyway")] = keyways[i]
+    form.update(bore_fields(gear, gear_field, _number))
 
     safety = _block(gear, "safety", tuple(SAFETIES))
     form.update({field: _number(safety.get(name)) for name, (field, _) in SAFETIES.items()})
@@ -267,33 +233,10 @@ def form_from_data(data: Any) -> dict[str, Any]:
     Okunabilen ama hesaba uymayan değerler (ör. güç 0) ve eksik alanlar forma aktarılır; kullanıcı formda düzeltir.
     Forma sığmayan dosyada doğrulama hatası yükseltilir.
     """
-    if isinstance(data, dict) and ROOT not in data and ("bearings" in data or "elements" in data):
-        raise InputError(SHAFT_DESIGN)
-    problem = InputError("Tasarım dosyasının yapısı dişli girdisine uymuyor.")
-    try:
-        parse_gear_input(data)
-    except InputError as exc:
-        problem = exc
-    except (OverflowError, TypeError, RecursionError):
-        problem = InputError("Dosyada kabul edilmeyen bir değer var (ör. çok büyük sayı).")
-    try:
-        return _convert(data)
-    except _NotRepresentable:
-        raise problem from None
+    return read_form(data, ROOT, parse_gear_input, _convert, "Tasarım dosyasının yapısı dişli girdisine uymuyor.")
 
 
 # --------------------------------------------------------------------------- form → dosya
-
-def _choice(value: str | None, label: str) -> str:
-    if not value:
-        raise InputError(f"{label} seçilmedi. Listeden seçin.")
-    return value
-
-
-def _merged(first: Any, second: Any) -> Any:
-    """İki dişlinin değeri eşitse tek değer, değilse [pinyon, çark]."""
-    return first if first == second else [first, second]
-
 
 def _optional_pair(form: dict[str, Any], name: str, label: str) -> Any:
     """İki dişliye ayrı girilen, boş bırakılabilen değer; ikisi de boşsa None."""
@@ -325,29 +268,6 @@ def _material(form: dict[str, Any], i: int) -> str | dict[str, Any]:
         if needed or not is_blank(value):
             item[field] = _required(value, f"{TITLES[i]}, {label}")
     return item | {HARD: {"hardened": True}, CAST: {"cast_iron": True}}.get(surface, {})
-
-
-def _body(form: dict[str, Any]) -> dict[str, Any]:
-    """Göbek delikleri ve feder yuvaları. Delik boş ya da 0 iken yuva yazılmaz."""
-    bores, keyways = [], []
-    for i, title in enumerate(("Pinyonun", "Çarkın")):
-        text = form[gear_field(i, "bore_mm")]
-        bore = 0 if is_blank(text) else _required(text, f"{TITLES[i]}, göbek deliği")
-        keyway = has_bore(form, i) and bool(form[gear_field(i, "keyway")])
-        if keyway:
-            try:
-                keyway_size(bore)
-            except DesignError as exc:
-                raise InputError(f"{title} {plain(bore)} mm çaplı deliğine feder yuvası açılamaz: DIN 6885 tablosu "
-                                 "12 < d ≤ 50 mm içindir. Çapı değiştirin ya da feder yuvasını kapatın.") from exc
-        bores.append(bore)
-        keyways.append(keyway)
-    result: dict[str, Any] = {}
-    if any(bores):
-        result["bore_mm"] = _merged(*bores)
-    if any(keyways):
-        result["keyway"] = _merged(*keyways)
-    return result
 
 
 def form_to_data(form: dict[str, Any]) -> dict[str, Any]:
@@ -392,7 +312,7 @@ def form_to_data(form: dict[str, Any]) -> dict[str, Any]:
         gear["application"] = {"driver": _choice(form["driver"], "Tahrik"), "machine": _choice(form["machine"], "İş makinesi")}
     if form["reversing"]:
         gear["reversing"] = True
-    gear |= _body(form)
+    gear |= bore_data(form, gear_field, TITLES, ("Pinyonun", "Çarkın"))
 
     if safety := {name: _required(form[field], label) for name, (field, label) in SAFETIES.items() if not is_blank(form[field])}:
         gear["safety"] = safety
@@ -409,13 +329,11 @@ def form_to_data(form: dict[str, Any]) -> dict[str, Any]:
         gear["factors"] = factors
 
     data: dict[str, Any] = {ROOT: gear}
-    if report := {field: form[field].strip() for field in REPORT_FIELDS if not is_blank(form[field])}:
+    if report := report_data(form):
         data["report"] = report
     return data
 
 
 def dump_yaml(data: dict[str, Any]) -> bytes:
     """İndirilecek tasarım dosyası (UTF-8, Türkçe karakterler olduğu gibi; kısa listeler tek satırda)."""
-    header = "# Dişli çifti girdisi – arayüzden kaydedildi\n"
-    body = yaml.safe_dump(data, allow_unicode=True, sort_keys=False, width=math.inf, default_flow_style=None)
-    return (header + body).encode("utf-8")
+    return dump_design(data, "Dişli çifti")

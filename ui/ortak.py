@@ -1,6 +1,6 @@
-"""Mil ve dişli sayfalarının ortak parçaları: oturumda saklananlar, form alanları, hesabın saklanması, dosya düğmeleri.
+"""Sayfaların ortak parçaları: oturumda saklananlar, form alanları, hesabın saklanması, dosya düğmeleri, sonucun mile aktarılması.
 
-Bu modül bir kez yüklenir; sayfa dosyaları (mil.py, disli.py) ise her çalıştırmada yeniden yürütülür. Çizim, PDF ve STEP
+Bu modül bir kez yüklenir; sayfa dosyaları (mil.py, disli.py, kayis.py) ise her çalıştırmada yeniden yürütülür. Çizim, PDF ve STEP
 işlevlerini bu yüzden sayfalar verir.
 """
 
@@ -13,6 +13,7 @@ import shutil
 import tempfile
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +24,7 @@ from gear_sizing import form_data as gfd
 from shaft_sizing import form_data as fd
 from shaft_sizing import step_worker
 from shaft_sizing.fatigue import STATUS_FAIL
+from shaft_sizing.form_common import DRIVES, SLOTS
 from shaft_sizing.input_loader import InputError
 
 STATE = st.session_state
@@ -30,6 +32,7 @@ EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
 SHAFT_PAGE, GEAR_PAGE = "ui/mil.py", "ui/disli.py"
 TMP_PREFIX = "mil_arayuz_"
 LEFTOVER_AGE_S = 2 * 24 * 3600
+WARNING = "UYARI"                      # dişli ve kayış sonuçlarında uyarının türü; öteki "NOT"
 NO_CADQUERY = "STEP üretilemiyor: cadquery kurulu değil. Kurulum: pip install -r requirements-cad.txt"
 
 
@@ -74,7 +77,7 @@ class PageState:
 
     @property
     def folder(self) -> Path:
-        """Sayfanın dosyaları; oturum klasörü iki sayfada ortaktır."""
+        """Sayfanın dosyaları; oturum klasörü bütün sayfalarda ortaktır."""
         return Path(STATE.tmp.name) / self.name
 
     # ------------------------------------------------------------------ form
@@ -299,6 +302,16 @@ def render_inputs(page: PageState, render_form: Callable[[Form], None]) -> tuple
     return form.values, save_slot
 
 
+def render_choice(f: Form, box, choice: str, label: str, options: dict[str, tuple[str, ...]]) -> None:
+    """Seçim ve yalnız seçilenin alanı. options: seçim → (form alanı, alanın başlığı[, boşken geçerli olan])."""
+    chosen = f.select(box, choice, label, list(options))
+    for option, (field, title, *hint) in options.items():
+        if option == chosen:
+            f.number(box, field, title, hint=hint[0] if hint else None)
+        else:
+            f.keep_last(field)
+
+
 # --------------------------------------------------------------------------- iletiler ve dosyalar
 
 def load_error_shown(page: PageState) -> bool:
@@ -380,6 +393,85 @@ def render_files(page: PageState, write_step: Callable[[], Any], write_pdf: Call
         step.download_button("STEP indir", step_file["path"].read_bytes(), step_file["path"].name, "model/step",
                              key=page.key("get_step"), width="stretch", on_click="ignore")
         step.caption(step_text(step_file["model"]))
+
+
+# --------------------------------------------------------------------------- mile aktarma
+
+@dataclass(frozen=True)
+class Transfer:
+    """Bir sayfanın sonucunu mil formuna yazan işlevler ve kutunun yazıları. i: aktarılan parça (0 döndüren, 1 döndürülen),
+    slot: mildeki eleman (0 ya da 1)."""
+    field: str                           # parçayı seçen alanın adı
+    label: str
+    titles: tuple[str, str]
+    assumption: str
+    values: Callable[[int], dict[str, Any]]                                          # (i)
+    preview: Callable[[dict[str, Any], int, int], str]                               # (values, i, slot)
+    written: Callable[[dict[str, Any], dict[str, Any], int, int], str]               # (eski mil formu, values, i, slot)
+    place: Callable[[dict[str, Any], int, dict[str, Any], bool], dict[str, Any]]     # (mil formu, slot, values, mili döndürür mü)
+
+
+def remembered(page: PageState, box, name: str, label: str, options: tuple[str, ...]) -> int:
+    """Sayfa değişince de duran seçim; seçilenin sırasını döndürür."""
+    key = page.key(name)
+    if key not in STATE:
+        STATE[key] = page.get(f"{name}_kept", options[0])
+    page[f"{name}_kept"] = chosen = box.selectbox(label, options, key=key)
+    return options.index(chosen)
+
+
+def render_transfer(page: PageState, transfer: Transfer, reason: str | None) -> None:
+    """"Mile aktar" kutusu. reason: aktarılacak değer yoksa nedeni."""
+    with st.container(border=True):
+        st.markdown("**Mile aktar**")
+        a, b, c = st.columns(3, vertical_alignment="bottom")
+        i = remembered(page, a, transfer.field, transfer.label, transfer.titles)
+        slot = remembered(page, b, "transfer_slot", "Mildeki yeri", SLOTS)
+        pressed = c.button("Mile aktar", key=page.key("send"), disabled=reason is not None, width="stretch")
+        if reason is not None:
+            st.caption(reason)
+            return
+        values = transfer.values(i)
+        st.caption(f"{plain(transfer.preview(values, i, slot))} {transfer.assumption}")
+    if pressed:
+        SHAFT.start()                        # mil sayfası hiç açılmadıysa varsayılan örnek üzerine yazılır
+        before = SHAFT["current"]
+        SHAFT.set_form(transfer.place(before, slot, values, DRIVES[i]))
+        SHAFT["transfer"] = {"text": transfer.written(before, values, i, slot), "before": before}
+        SHAFT["load_error"] = None
+        st.switch_page(SHAFT_PAGE)
+
+
+# --------------------------------------------------------------------------- sonuç ekranı
+
+def render_numbers(widths: list[float], titles: tuple[str, ...], cells: tuple[tuple[str, str], ...] | None) -> None:
+    """Üst sayılar. cells: (sayı, altındaki yazı), sonuç yoksa None; widths: sütunların oranları."""
+    for box, title, (value, caption) in zip(st.columns(widths), titles, cells or [("–", "")] * len(titles)):
+        box.metric(title, value)
+        if caption:
+            box.caption(caption)
+
+
+def count_cell(notices: list[tuple[str, str]]) -> tuple[str, str]:
+    """"Uyarı sayısı" ve altındaki not sayısı. notices: (tür, metin)."""
+    warnings = sum(kind == WARNING for kind, _ in notices)
+    return str(warnings), f"ayrıca {len(notices) - warnings} not"
+
+
+def render_notices(notices: list[tuple[str, str]]) -> None:
+    if not notices:
+        st.info("Uyarı yok.")
+    for kind, text in notices:
+        (st.warning if kind == WARNING else st.info)(f"**{kind}:** {plain(text)}")
+
+
+def render_sections(sections: list[tuple[str, Callable]], assumptions: list[str], words: Callable[[str], str]) -> None:
+    """Hesap adımları, her bölüm ayrı açılır kutuda; sonda varsayımlar. words: dosya yazımını formun sözlerine çevirir."""
+    for k, (title, write) in enumerate(sections):
+        with st.expander(f"{k + 1}\\. {title}", expanded=k == 0):
+            st.code(words(report_text(write)), language=None)
+    with st.expander("Varsayımlar"):
+        st.markdown("\n".join(f"- {plain(words(line))}" for line in assumptions))
 
 
 def plain(text: str) -> str:
