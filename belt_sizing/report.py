@@ -82,7 +82,7 @@ def material_text(m: FlatMaterial) -> str:
 
 
 def service_text(inp: BeltInput) -> str:
-    """'C = 1,3 (tablodan: normal kalkış, ağır iş makinesi, günde 12 saat)'"""
+    """'İşletme faktörü C = 1,3 (tablodan: normal kalkış, ağır iş makinesi, günde 12 saat)'"""
     if inp.service is None:
         return f"İşletme faktörü C = {plain(inp.service_factor)} ({GIVEN})"
     driver, machine, hours = inp.service
@@ -206,7 +206,18 @@ def _print_timing_wanted(inp: TimingInput, own: str, out: Out) -> None:
     out(f"Aranan: P(b) ≥ Ph, V ≤ Vmax{f', {own}{wall}' if wall else f' ve {own}'}; uygun olan ilk deneme seçilir.")
 
 
-def _print_selection(design: BeltDesign, designed: float, out: Out) -> None:
+def _print_candidates(design: BeltDesign, out: Out) -> None:
+    _table(out, [candidate_columns(design.inp), *candidate_rows(design)], left=1)
+
+
+def no_selection_text(design: BeltDesign) -> str:
+    """Seçim yapılamamasının nedeni."""
+    if design.candidates:
+        return NO_SELECTION[type(design.inp)]
+    return "Denenebilecek kesit ve çap yok." if isinstance(design.inp, VInput) else "Bu devirde denenebilecek hatve yok."
+
+
+def _print_selection(design: BeltDesign, designed: float, print_candidates: Callable, out: Out) -> None:
     inp = design.inp
     if isinstance(inp, VInput):
         if inp.profile is None:
@@ -228,10 +239,9 @@ def _print_selection(design: BeltDesign, designed: float, out: Out) -> None:
         else:
             _print_timing_wanted(inp, "z1 ≥ zmin", out)
     if design.candidates:
-        _table(out, [candidate_columns(inp), *candidate_rows(design)], left=1)
+        print_candidates(design, out)
     if design.result is None:
-        out(NO_SELECTION[type(inp)] if design.candidates else "Denenebilecek kesit ve çap yok." if isinstance(inp, VInput) else
-            "Bu devirde denenebilecek hatve yok.")
+        out(no_selection_text(design))
     else:
         r = design.result
         chosen = (f"{r.size}, z1 = {r.teeth[0]}, z2 = {r.teeth[1]}, b = {plain(r.width)} mm" if isinstance(r, TimingResult) else
@@ -586,18 +596,21 @@ def summary_rows(inp: BeltInput, r: BeltResult) -> list[list[str]]:
             ["Mil kuvveti katsayısı k", *(fmt(k, 4) for k in r.force_factor)], *body_summary(r)]
 
 
-def summary_text(inp: BeltInput, r: BeltResult) -> str:
-    """'SPZ dar V kayışı, L = 1400 mm, 5 adet; kapasite 14,52 kW'"""
+def belt_text(inp: BeltInput, r: BeltResult) -> str:
+    """'SPZ dar V kayışı, L = 1400 mm, z = 5 adet'"""
     if isinstance(r, VResult):
-        belt = (f"{r.size} dar V kayışı, L = {plain(r.length)} mm, z = {r.belts} adet, kasnak genişliği "
-                f"B = {plain(r.face_width)} mm")
-    elif isinstance(r, TimingResult):
-        belt = f"{r.size} dişli kayış, zb = {r.belt_teeth} diş, L = {_size(r.length)} mm, b = {plain(r.width)} mm"
-    else:
-        name = "Düz kayış" if inp.material.given else f"{r.size} düz kayış"
-        belt = f"{name}, b = {plain(r.width)} mm, L = {fmt(r.length, 1)} mm"
-    return (f"{belt}; a = {fmt(r.center_distance, 1)} mm, V = {fmt(r.speed)} m/s; kapasite {fmt(r.capacity)} kW, "
-            f"Ph = {fmt(r.design_power)} kW")
+        return f"{r.size} dar V kayışı, L = {plain(r.length)} mm, z = {r.belts} adet"
+    if isinstance(r, TimingResult):
+        return f"{r.size} dişli kayış, zb = {r.belt_teeth} diş, L = {_size(r.length)} mm, b = {plain(r.width)} mm"
+    name = "Düz kayış" if inp.material.given else f"{r.size} düz kayış"
+    return f"{name}, b = {plain(r.width)} mm, L = {fmt(r.length, 1)} mm"
+
+
+def summary_text(inp: BeltInput, r: BeltResult) -> str:
+    """'SPZ dar V kayışı, L = 1400 mm, z = 5 adet, kasnak genişliği B = 64 mm; a = 382,9 mm, …; kapasite 14,52 kW, …'"""
+    pulley = f", kasnak genişliği B = {plain(r.face_width)} mm" if isinstance(r, VResult) else ""
+    return (f"{belt_text(inp, r)}{pulley}; a = {fmt(r.center_distance, 1)} mm, V = {fmt(r.speed)} m/s; kapasite "
+            f"{fmt(r.capacity)} kW, Ph = {fmt(r.design_power)} kW")
 
 
 def _print_summary(inp: BeltInput, r: BeltResult, out: Out) -> None:
@@ -632,14 +645,14 @@ def needs_selection(inp: BeltInput) -> bool:
     return isinstance(inp, TimingInput) and (inp.pitch is None or inp.teeth is None)
 
 
-def calculation_sections(design: BeltDesign) -> list[Section]:
-    """Hesap bölümleri sırayla: (numarasız başlık, satırları yazan fonksiyon)."""
+def calculation_sections(design: BeltDesign, print_candidates: Callable = _print_candidates) -> list[Section]:
+    """Hesap bölümleri sırayla: (numarasız başlık, satırları yazan fonksiyon). print_candidates: deneme tablosunu yazan."""
     inp, r = design.inp, design.result
     power, designed = design_power(inp)
     sections: list[Section] = [
         ("Tork ve hesap gücü", lambda out: _print_power(design, power, designed, small_torque(inp), out))]
     if needs_selection(inp):
-        sections.append(("Seçim", lambda out: _print_selection(design, designed, out)))
+        sections.append(("Seçim", lambda out: _print_selection(design, designed, print_candidates, out)))
     if r is not None:
         title, body = BELT_SECTIONS[type(r)]
         sections += [("Geometri ve hız", lambda out: _print_geometry(inp, r, out)), (title, lambda out: body(inp, r, out)),

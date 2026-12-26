@@ -16,6 +16,7 @@ hesabınınki [yontem_disli.md](yontem_disli.md) dosyasıdır.
 - [Kasnak gövdesi](#kasnak-gövdesi)
 - [Seçim ve karar](#seçim-ve-karar)
 - [Uyarılar ve notlar](#uyarılar-ve-notlar)
+- [Çizimler, STEP modeli ve PDF raporu](#çizimler-step-modeli-ve-pdf-raporu)
 - [Hata mı, YETERSİZ mi?](#hata-mı-yetersiz-mi)
 - [Tablolar](#tablolar)
 - [Ders formülleriyle karşılaştırırken](#ders-formülleriyle-karşılaştırırken)
@@ -36,10 +37,23 @@ python -m belt_sizing examples/kayis/v_secili.yaml     # kesiti, çapları ve ek
 python -m belt_sizing examples/kayis/duz.yaml          # düz kayış: genişliği program seçer
 python -m belt_sizing examples/kayis/disli_kayis.yaml  # dişli kayış: hatveyi, diş sayılarını ve genişliği program seçer
 python -m belt_sizing examples/kayis/govdeli.yaml      # v.yaml'daki tahrik, kasnakları delikli ve feder yuvalı
+
+python -m belt_sizing <dosya> --pdf --step   # çizimler, STEP ve PDF de üretilir
 ```
 
-Program raporu terminale yazar, dosya üretmez. Çıkış kodu, sonuç YETERSİZ olsa da
-0'dır; girdi hatasında ve hesaplanamayan tasarımda 1'dir.
+| Seçenek | Üretilen |
+|---|---|
+| yok | Yalnız terminal raporu; dosya yazılmaz |
+| `--output-dir klasör` | Çizimler (PNG), bu klasöre |
+| `--pdf` | Çizimler ve `<ad>_rapor.pdf` |
+| `--step` | Çizimler ve `<ad>_kasnak.step` (cadquery gerekir) |
+
+`--pdf` ve `--step` için klasör verilmezse dosyalar `cikti` klasörüne yazılır. `<ad>`,
+tasarım dosyasının adıdır.
+
+Çıkış kodu, sonuç YETERSİZ olsa da 0'dır; girdi hatasında ve hesaplanamayan tasarımda
+1'dir. Dosya yazılamazsa da 1'dir. STEP modeli üretilemezse neden yazılır ve kod 1 olur;
+istenmişse PDF yine yazılır.
 
 Belgede 1 küçük kasnağı, 2 büyük kasnağı gösterir; küçük kasnak döndürür. Uzunluklar
 mm, kuvvetler N, gerilmeler MPa, güçler kW, hızlar m/s, devirler d/dk'dır. lg, 10
@@ -397,6 +411,39 @@ Sonucu (UYGUN / YETERSİZ) değiştirmezler.
 | NOT | `no_web_1`, `_2` | O kasnakta kalınlığı yazılan perdeye yer yok, gövde dolu alındı |
 | NOT | `pulley_speed` | V > 35 m/s: dökme demir kasnak için verilen sınır aşılıyor, çelik kasnak ve balans gerekir |
 
+## Çizimler, STEP modeli ve PDF raporu
+
+**Çizimler.** Her tasarımda dört PNG yazılır; seçim yapılamadıysa yalnız seçim diyagramı
+çizilir.
+
+| Dosya | Kayış türü | İçerik |
+|---|---|---|
+| `<ad>_duzen.png` | hepsi | Kasnaklar ve kayış ölçekli, enine kesitte; kolların adları ve yönü, β1, β2, a ve iki mildeki Fr |
+| `<ad>_kasnaklar.png` | hepsi | İki kasnağın eksenden geçen kesiti; delik, göbek, perde, jant ve genişlik |
+| `<ad>_yiv.png` | dar V | İki kasnağın yivi, içinde kayış; bd, b1, e, c, t ve α |
+| `<ad>_dis.png` | dişli | İki kasnağın diş boşluğu; bw, hg, φ, rb, rt ve u |
+| `<ad>_gerilme.png` | düz | Kayış boyunca gerilme: santrifüj, çekme ve eğilme payları, σtop ve σem |
+| `<ad>_hiz.png` | düz | İletilebilen gücün hızla değişimi; Vopt, Vlim, Vmax ve tasarım noktası |
+| `<ad>_secim.png` | dar V, dişli | Seçim diyagramının sınırları, tasarım noktası ve kullanılan kesit ya da hatve |
+
+Düzen çiziminde küçük kasnak solda ve saat yönünde döner; düz sarılışta gergin kol alttadır.
+Fr okları mile gelen kuvveti gösterir, uzunlukları ölçekli değildir. Eksenel kesitte iki kasnak
+ayrı ölçektedir.
+
+**STEP modeli.** İki kasnak, çalışma yerlerinde tek dosyadadır: `kayis_kasnak` montajında
+`kucuk_kasnak` ve `buyuk_kasnak`; kayış modele girmez. Eksenler Z'dedir. Küçük kasnağın
+merkezi orijinde, büyüğünki x = a'dadır; ikisinin de genişliğinin ortası z = 0'dadır. V ve düz
+kasnak eksenel kesitin döndürülmesiyle, dişli kasnak gerçek doğru ve yaylardan kurulan diş
+çevresinin uzatılmasıyla yapılır; bilezikler kasnakla tek katıdır. Delik gerçek silindirdir, feder
+yuvası +y yönündedir. Bombe modele girmez. Her kasnak tek ve geçerli bir katı değilse ya da
+hacmi hesaplanandan 10⁻⁶'dan (oran) çok sapıyorsa dosya yazılmaz, hata verilir. Seçim
+yapılamadıysa ya da bir kasnağın gövdesi yetersizse model yoktur. `flange_contact` uyarısı olan
+tasarımda modeldeki kasnaklar birbirinin içine girebilir; uyarı ayrıca yazılır.
+
+**PDF raporu.** Girdiler, numaralı hesap bölümleri, özet, çizimler, varsayımlar ve kaynaklar.
+`--step` de verildiyse modelin hacim ve kütleleri özete eklenir. Seçim yapılamadıysa da yazılır;
+denemelerin tablosu B bölümündedir. Yalnız o kayış türünü ilgilendiren kaynaklar yazılır.
+
 ## Hata mı, YETERSİZ mi?
 
 Girdi tutarsızsa ya da verilen kasnaklarla hesap yapılamıyorsa hata verilir. Hesap
@@ -661,6 +708,8 @@ Testlerdeki beklenen değerler programdan bağımsız hesaplanmıştır. Bunlara
   teğetliği 10…60 ve 300 dişte denetlenir.
 - **Kayışın yolu:** çizilen çizginin uzunluğu L'dir (10⁻⁶), kollar kasnaklara teğettir; düz
   kayışta kayış boyunca en büyük gerilme σtop'tur.
+- **STEP:** altı tasarımda iki katının hacmi hesaplananla 10⁻⁶ (oran) içinde aynıdır; dosya geri
+  okunup adlar, yerler, sınır kutuları, delikler ve yuvalar denetlenir.
 - **Rapor satırları:** rapordaki sayısal satırlar, yazılan sayılardan yeniden hesaplanır;
   240 rastgele tasarım da denenir.
 
