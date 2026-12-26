@@ -8,15 +8,12 @@ kavramada kalır.
 from __future__ import annotations
 
 import math
-import shutil
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
-from shaft_sizing.cad_model import CadError, import_cadquery
-from shaft_sizing.report import fmt
+from shaft_sizing.cad_model import CadError, check_model_volume, import_cadquery, write_step
 
 from .body import keyway_size, net_area
 from .models import GEAR_NAMES, GearPairInput, GearPairResult, Pair
@@ -100,9 +97,7 @@ def build_gear(inp: GearPairInput, r: GearPairResult, i: int):
 
 
 def check_volume(name: str, volume: float, expected: float) -> None:
-    if not abs(volume / expected - 1) <= VOLUME_TOL:
-        raise CadError(f"CAD modelinin hacmi beklenenden farklı ({name}: {fmt(volume, 1)} mm³, beklenen {fmt(expected, 1)} "
-                       "mm³).")
+    check_model_volume(name, volume, expected, VOLUME_TOL)
 
 
 def step_problem(r: GearPairResult | None) -> str | None:
@@ -124,17 +119,6 @@ def _check_buildable(inp: GearPairInput, r: GearPairResult | None) -> None:
         raise CadError(problem)
 
 
-def _export(assembly, path: Path) -> None:
-    """STEP yazar. Türkçe karakterli yollardan etkilenmemek için geçici klasör üzerinden taşınır."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp_file = Path(tmp) / "gears.step"
-        assembly.export(str(tmp_file))
-        if not tmp_file.is_file():
-            raise CadError(f"STEP dosyası yazılamadı: {path}")
-        shutil.copyfile(tmp_file, path)
-
-
 def create_gear_step(inp: GearPairInput, r: GearPairResult | None, path: str | Path) -> GearModelResult:
     """İki dişliyi kavrama konumunda, adlı parçalar olarak tek STEP dosyasına yazar."""
     _check_buildable(inp, r)
@@ -147,7 +131,7 @@ def create_gear_step(inp: GearPairInput, r: GearPairResult | None, path: str | P
             solid = build_gear(inp, r, i)
             volumes.append(solid.Volume())
             assembly.add(solid, name=part, loc=cq.Location(cq.Vector(*gear_center(r, i), 0)))
-        _export(assembly, path)
+        write_step(path, assembly.export)
     except (CadError, OSError):
         raise
     except Exception as exc:         # OpenCASCADE hataları

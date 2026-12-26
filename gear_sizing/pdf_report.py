@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from xml.sax.saxutils import escape
 
-from reportlab.platypus import CondPageBreak, Paragraph, Table
+from reportlab.platypus import CondPageBreak, Paragraph
 
 from shaft_sizing.pdf_base import (
     BODY,
@@ -21,7 +21,6 @@ from shaft_sizing.pdf_base import (
     calc_flow,
     cover,
     figures,
-    headed_table,
     notice_count,
     notice_flow,
     register_fonts,
@@ -31,6 +30,7 @@ from shaft_sizing.pdf_base import (
     style,
     table,
 )
+from shaft_sizing.pdf_base import whole_table as _whole_table
 from shaft_sizing.report import fmt
 
 from .body import keyway_size
@@ -68,10 +68,6 @@ SOURCES = (
 )
 DISCLAIMER = "Bu rapor standartlara uygunluk belgesi değildir."
 Rows = list[list[str]]
-
-
-def _whole_table(headings: list[Paragraph], body: Table) -> list:
-    return headed_table(headings, body, whole=True)
 
 
 def _pair(values: tuple[float, float]) -> str:

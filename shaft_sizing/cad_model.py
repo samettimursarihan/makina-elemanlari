@@ -8,11 +8,13 @@ from __future__ import annotations
 import math
 import shutil
 import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 from .assembly import GEOM_TOL, sorted_steps
 from .models import CadInput, FilletInput, ShaftInput, ShaftStep
+from .report import fmt
 from .selection import SelectionResult
 from .spline import SplineProfile, step_profiles
 
@@ -129,16 +131,27 @@ def keyways_from_selection(sres: SelectionResult | None) -> tuple[tuple[Keyway, 
     return tuple(keyways), tuple(warnings)
 
 
-def export_step(shape, path: Path) -> None:
-    """STEP yazar. Türkçe karakterli yollardan etkilenmemek için geçici klasör üzerinden taşınır."""
-    cq = import_cadquery()
+def write_step(path: Path, export: Callable[[str], object]) -> None:
+    """export(dosya) ile STEP yazar. Türkçe karakterli yollardan etkilenmemek için geçici klasör üzerinden taşınır."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
-        tmp_file = Path(tmp) / "shaft.step"
-        cq.exporters.export(shape, str(tmp_file))
+        tmp_file = Path(tmp) / "model.step"
+        export(str(tmp_file))
         if not tmp_file.is_file():
             raise CadError(f"STEP dosyası yazılamadı: {path}")
         shutil.copyfile(tmp_file, path)
+
+
+def export_step(shape, path: Path) -> None:
+    cq = import_cadquery()
+    write_step(path, lambda file: cq.exporters.export(shape, file))
+
+
+def check_model_volume(name: str, volume: float, expected: float, tolerance: float) -> None:
+    """Katının hacmi [mm³], hesaplanandan tolerance (oran) kadar bile sapmamalı."""
+    if not abs(volume / expected - 1) <= tolerance:
+        raise CadError(f"CAD modelinin hacmi beklenenden farklı ({name}: {fmt(volume, 1)} mm³, beklenen {fmt(expected, 1)} "
+                       "mm³).")
 
 
 def create_step_model(inp: ShaftInput, sres: SelectionResult | None, path: str | Path) -> ModelResult:

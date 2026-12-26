@@ -7,20 +7,23 @@ from pathlib import Path
 from typing import Any
 
 from shaft_sizing.input_checks import (
+    PairWords,
     _above_zero,
     _at_least,
     _block,
     _boolean,
+    _both,
     _exactly_one,
     _in_range,
     _integer,
+    _parse_bores,
     _parse_report,
+    _two_items,
     find_name,
     read_design,
 )
 from shaft_sizing.input_loader import (
     AUTO,
-    DesignError,
     InputError,
     _check_keys,
     _positive,
@@ -29,7 +32,6 @@ from shaft_sizing.input_loader import (
 )
 from shaft_sizing.report import fmt
 
-from .body import keyway_size
 from .formatting import plain
 from .geometry import tool_tip_half_width
 from .models import GearFactors, GearMaterial, GearPairInput, Lubrication, Pair, Tool
@@ -40,6 +42,7 @@ REQUIRED = ("speed_rpm", "teeth", "module_mm", "quality", "materials")
 OPTIONAL = {"power_kw", "torque_nm", "width_mm", "width_ratio", "application_factor", "application", "helix_angle_deg",
             "pinion_hand", "pressure_angle_deg", "profile_shift", "center_distance_mm", "pinion_shift", "tool", "reversing", "safety",
             "lubrication", "factors", "bore_mm", "keyway"}
+GEARS = PairWords("[pinyon, çark]", ("pinyonun", "çarkın"), "dişli", "dişliye", "çarkta")
 HANDS = ("right", "left")
 SHIFT_RANGE = (-1.0, 1.5)
 REVERSING_ROOT_SAFETY = 2.0
@@ -50,9 +53,7 @@ POSITIVE_PAIRS = ("y_nt", "y_delta_rel", "y_r_rel", "y_x", "z_nt", "z_w", "z_x",
 
 
 def _two(value: Any, path: str) -> list:
-    if not isinstance(value, list) or len(value) != 2:
-        raise InputError(f"'{path}' iki öğeli bir liste olmalı: [pinyon, çark] (girilen: {value!r}).")
-    return value
+    return _two_items(value, path, GEARS)
 
 
 def _parse_material(item: Any, path: str) -> GearMaterial:
@@ -129,29 +130,12 @@ def _parse_lubrication(gear: dict[str, Any]) -> Lubrication:
 
 def _pair(value: Any, path: str, check) -> Pair:
     """Sayı ya da [pinyon, çark]; tek sayı ikisi için de geçerlidir."""
-    if not isinstance(value, list):
-        number = check(value, path)
-        return number, number
-    first, second = _two(value, path)
-    return check(first, f"{path}[1]"), check(second, f"{path}[2]")
+    return _both(value, path, check, GEARS)
 
 
 def _parse_body(gear: dict[str, Any]) -> tuple[Pair, tuple[bool, bool]]:
     """(delik çapları, feder yuvaları)"""
-    path = f"{ROOT}.keyway"
-    bore = _pair(gear.get("bore_mm", 0), f"{ROOT}.bore_mm", lambda v, p: _at_least(v, p, "Göbek deliği", 0))
-    keyway = _pair(gear.get("keyway", False), path, _boolean)
-    for name, diameter, cut in zip(("pinyonun", "çarkın"), bore, keyway):
-        if cut and diameter == 0:
-            raise InputError(f"Feder yuvası ('{path}') için delik gerekir; {name} deliği yok. '{ROOT}.bore_mm' girin ya da "
-                             "yuvayı dişli dişli yazın: [false, true] yalnız çarkta yuva açar.")
-        if cut:
-            try:
-                keyway_size(diameter)
-            except DesignError as exc:
-                raise InputError(f"Feder yuvası ('{path}') {name} {plain(diameter)} mm çaplı deliğine açılamaz: DIN 6885 "
-                                 "tablosu 12 < d ≤ 50 mm içindir. Çapı değiştirin ya da o dişliye false yazın.") from exc
-    return bore, keyway
+    return _parse_bores(gear, ROOT, GEARS)
 
 
 def _parse_factors(gear: dict[str, Any]) -> GearFactors:

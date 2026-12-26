@@ -12,7 +12,12 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from matplotlib.patches import Arc, Circle, Patch  # noqa: E402
 
-from shaft_sizing.plotting import COLOR_RES, COLOR_Y, COLOR_Z, TEXT, TEXT_2  # noqa: E402
+from shaft_sizing.drawing import BASE_LINE, EDGES, FACES, PITCH_LINE  # noqa: E402
+from shaft_sizing.drawing import bare_axes as _bare  # noqa: E402
+from shaft_sizing.drawing import dimension_arrow as _dimension  # noqa: E402
+from shaft_sizing.drawing import figure_title as _title  # noqa: E402
+from shaft_sizing.drawing import save_figure as _save  # noqa: E402
+from shaft_sizing.plotting import COLOR_RES, COLOR_Z, TEXT, TEXT_2  # noqa: E402
 from shaft_sizing.report import fmt  # noqa: E402
 
 from .formatting import plain  # noqa: E402
@@ -26,10 +31,7 @@ from .profile import (  # noqa: E402
     root_section,
 )
 
-DPI = 150
-EDGES, FACES = (COLOR_Y, COLOR_Z), ("#dce9fa", "#fde6da")        # pinyon, çark
 NAMES = tuple(n.capitalize() for n in GEAR_NAMES)
-PITCH_LINE, BASE_LINE = (0, (8, 2.5, 1.5, 2.5)), (0, (4, 3))      # yuvarlanma dairesi kesik noktalı, temel daire kesik
 SIDE = 1.75                      # [inç] dişlilerin yanındaki yazıların genişliği
 POINT_TEXTS = {
     "N1": "pinyonun temel dairesine teğet", "A": "kavramanın başı", "B": "tek çift kavramanın alt sınırı",
@@ -37,33 +39,8 @@ POINT_TEXTS = {
     "N2": "çarkın temel dairesine teğet"}
 
 
-def _save(fig, path: str | Path) -> Path:
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=DPI, facecolor="white")
-    plt.close(fig)
-    return path
-
-
-def _bare(ax) -> None:
-    ax.set_aspect("equal")
-    ax.set_xticks([])
-    ax.set_yticks([])
-    for spine in ax.spines.values():
-        spine.set_visible(False)
-
-
-def _title(fig, text: str) -> None:
-    fig.text(0.012, 1 - 0.12 / fig.get_figheight(), text, color=TEXT, fontsize=12, ha="left", va="top")
-
-
 def _deg(angle: float, digits: int = 3) -> str:
     return f"{fmt(math.degrees(angle), digits)}°"
-
-
-def _dimension(ax, start: tuple[float, float], end: tuple[float, float]) -> None:
-    ax.annotate("", end, xytext=start, arrowprops={"arrowstyle": "<|-|>", "color": TEXT, "lw": 1.0, "mutation_scale": 11,
-                                                   "shrinkA": 0, "shrinkB": 0}, zorder=6)
 
 
 # ------------------------------------------------------------------ dişli çifti

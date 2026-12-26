@@ -1,6 +1,6 @@
 """PDF raporlarının ortak parçaları (reportlab, A4): yazı tipi, stiller, tablolar, hesap blokları, sayfa numarası.
 
-Mil raporu (shaft_sizing.pdf_report) ve dişli raporu (gear_sizing.pdf_report) bunları kullanır.
+Mil, dişli ve kayış raporları (shaft_sizing, gear_sizing, belt_sizing: pdf_report) bunları kullanır.
 """
 
 from __future__ import annotations
@@ -149,6 +149,10 @@ def headed_table(headings: list[Paragraph], body: Table, whole: bool = False) ->
     """
     body.wrap(WIDTH, A4[1])
     return with_headings(headings, sum(body._rowHeights if whole else body._rowHeights[:3]), body)
+
+
+def whole_table(headings: list[Paragraph], body: Table) -> list:
+    return headed_table(headings, body, whole=True)
 
 
 def bullets(items) -> list:

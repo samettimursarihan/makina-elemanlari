@@ -2,16 +2,29 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import yaml
 
 from .fatigue_tables import ascii_key
-from .input_loader import InputError, _as_number, _check_keys
+from .hub_bore import keyway_size
+from .input_loader import DesignError, InputError, _as_number, _check_keys
 from .text_report import plain
 
 REPORT_FIELDS = ("project", "author")
+
+
+@dataclass(frozen=True)
+class PairWords:
+    """İkili alanların iletilerindeki sözler."""
+    listed: str                      # '[pinyon, çark]'
+    owners: tuple[str, str]          # 'pinyonun', 'çarkın' (deliği)
+    item: str                        # 'dişli'
+    to_item: str                     # 'dişliye'
+    in_second: str                   # 'çarkta'
 
 
 def _in_range(value: Any, path: str, label: str, low: float, high: float, unit: str = "") -> float:
@@ -47,6 +60,39 @@ def _boolean(value: Any, path: str) -> bool:
     if not isinstance(value, bool):
         raise InputError(f"'{path}' true ya da false olmalı (girilen: {value!r}).")
     return value
+
+
+def _two_items(value: Any, path: str, words: PairWords) -> list:
+    if not isinstance(value, list) or len(value) != 2:
+        raise InputError(f"'{path}' iki öğeli bir liste olmalı: {words.listed} (girilen: {value!r}).")
+    return value
+
+
+def _both(value: Any, path: str, check: Callable[[Any, str], Any], words: PairWords) -> tuple:
+    """Tek değer ya da iki öğeli liste; tek değer ikisi için de geçerlidir."""
+    if not isinstance(value, list):
+        checked = check(value, path)
+        return checked, checked
+    first, second = _two_items(value, path, words)
+    return check(first, f"{path}[1]"), check(second, f"{path}[2]")
+
+
+def _parse_bores(block: dict[str, Any], root: str, words: PairWords) -> tuple[tuple[float, float], tuple[bool, bool]]:
+    """bore_mm ve keyway: (delik çapları, feder yuvaları); yuva yalnız DIN 6885 tablosundaki deliğe açılır."""
+    path = f"{root}.keyway"
+    bore = _both(block.get("bore_mm", 0), f"{root}.bore_mm", lambda v, p: _at_least(v, p, "Göbek deliği", 0), words)
+    keyway = _both(block.get("keyway", False), path, _boolean, words)
+    for name, diameter, cut in zip(words.owners, bore, keyway):
+        if cut and diameter == 0:
+            raise InputError(f"Feder yuvası ('{path}') için delik gerekir; {name} deliği yok. '{root}.bore_mm' girin ya da "
+                             f"yuvayı {words.item} {words.item} yazın: [false, true] yalnız {words.in_second} yuva açar.")
+        if cut:
+            try:
+                keyway_size(diameter)
+            except DesignError as exc:
+                raise InputError(f"Feder yuvası ('{path}') {name} {plain(diameter)} mm çaplı deliğine açılamaz: DIN 6885 "
+                                 f"tablosu 12 < d ≤ 50 mm içindir. Çapı değiştirin ya da o {words.to_item} false yazın.") from exc
+    return bore, keyway
 
 
 def _exactly_one(data: dict[str, Any], names: tuple[str, str], root: str) -> str:
