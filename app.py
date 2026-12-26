@@ -1,13 +1,13 @@
-"""Mil ve dişli çifti arayüzünün girişi: streamlit run app.py
+"""Mil, dişli çifti ve kayış-kasnak arayüzünün girişi: streamlit run app.py
 
 Yalnızca sayfa düzenini kurar; sayfalar ui klasöründedir.
 """
 
 import streamlit as st
 
-from ui.ortak import GEAR_PAGE, SHAFT_PAGE
+from ui.ortak import BELT_PAGE, GEAR_PAGE, SHAFT_PAGE
 
-# Streamlit'in yükleme kutusundaki İngilizce yazıları Türkçeleştirir; yedi sekmeyi panele, üstteki dört sayıyı sütunlarına
+# Streamlit'in yükleme kutusundaki İngilizce yazıları Türkçeleştirir; yedi sekmeyi panele, üstteki sayıları sütunlarına
 # sığdırır.
 CSS = """<style>
 [data-testid="stFileUploaderDropzone"] button p {font-size: 0;}
@@ -21,8 +21,8 @@ CSS = """<style>
 [data-testid="stMetricValue"] {font-size: 1.4rem;}
 </style>"""
 
-# Sekme başlığı sayfanın adıdır; page_title verilirse iki sayfada da o görünür.
+# Sekme başlığı sayfanın adıdır; page_title verilirse her sayfada o görünür.
 st.set_page_config(layout="wide", initial_sidebar_state=620)
 st.html(CSS)
-st.navigation([st.Page(SHAFT_PAGE, title="Mil", default=True), st.Page(GEAR_PAGE, title="Dişli çifti", url_path="disli")],
-              position="top").run()
+st.navigation([st.Page(SHAFT_PAGE, title="Mil", default=True), st.Page(GEAR_PAGE, title="Dişli çifti", url_path="disli"),
+               st.Page(BELT_PAGE, title="Kayış-kasnak", url_path="kayis")], position="top").run()

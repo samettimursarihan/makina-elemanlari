@@ -30,17 +30,20 @@ from shaft_sizing import form_data as fd
 from shaft_sizing.report import fmt
 from ui.ortak import (
     GEAR,
+    PDF_WITHOUT_MODEL,
     Form,
     Transfer,
     count_cell,
     load_error_shown,
     overall_box,
     plain,
+    render_bore,
     render_choice,
     render_files,
     render_inputs,
     render_notices,
     render_numbers,
+    render_report_fields,
     render_sections,
     render_transfer,
     save_button,
@@ -50,7 +53,6 @@ from ui.ortak import (
 )
 
 NOT_GIVEN = "girilmedi"
-KEYWAY = "Feder yuvası (DIN 6885)"
 
 
 # --------------------------------------------------------------------------- form
@@ -103,12 +105,7 @@ def render_body(f: Form, i: int, box) -> None:
             f.number(box, name(field), label, hint=hints.get(field))
     else:
         f.keep_last(name("surface"), *(name(field) for field in gfd.MATERIAL_FIELDS))
-    f.number(box, name("bore_mm"), "Göbek deliği [mm]", hint="deliksiz")
-    if gfd.has_bore(f.values, i):
-        f.toggle(box, name("keyway"), KEYWAY)
-    else:                                    # deliksiz dişlide kapalı görünür; seçim, delik girilince geri gelir
-        f.keep_last(name("keyway"))
-        box.toggle(KEYWAY, value=False, disabled=True, key=f.key(f"{name('keyway')}_off"))
+    render_bore(f, box, name("bore_mm"), name("keyway"))
 
 
 def render_shift(f: Form) -> None:
@@ -169,9 +166,7 @@ def render_form(f: Form) -> None:
     with tabs[4]:
         render_factors(f)
     with tabs[5]:
-        f.text(st, "project", "Proje adı")
-        f.text(st, "author", "Hazırlayan")
-        st.caption("PDF raporunun kapağında yazılır.")
+        render_report_fields(f)
 
 
 # --------------------------------------------------------------------------- hesap
@@ -223,7 +218,7 @@ def render_downloads(result: dict[str, Any]) -> None:
         lambda model: write_pdf(design, result["images"], path.with_name(f"{path.name}_rapor.pdf"), model),
         step_problem(design.result),
         lambda m: f"Pinyon {fmt(m.masses[0], 4)} kg, çark {fmt(m.masses[1], 4)} kg",
-        "Bu PDF'te STEP modelinin hacim ve kütlesi yok. Eklemek için “PDF + STEP üret”i kullanın.")
+        PDF_WITHOUT_MODEL)
 
 
 def transfer_of(design: GearDesign) -> Transfer:

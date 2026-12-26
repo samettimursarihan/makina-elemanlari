@@ -17,6 +17,7 @@ hesabınınki [yontem_disli.md](yontem_disli.md) dosyasıdır.
 - [Seçim ve karar](#seçim-ve-karar)
 - [Uyarılar ve notlar](#uyarılar-ve-notlar)
 - [Çizimler, STEP modeli ve PDF raporu](#çizimler-step-modeli-ve-pdf-raporu)
+- [Arayüz](#arayüz)
 - [Hata mı, YETERSİZ mi?](#hata-mı-yetersiz-mi)
 - [Tablolar](#tablolar)
 - [Ders formülleriyle karşılaştırırken](#ders-formülleriyle-karşılaştırırken)
@@ -449,6 +450,60 @@ model yoktur; nedeni yazılır.
 `--step` de verildiyse modelin hacim ve kütleleri özete eklenir. Seçim yapılamadıysa da yazılır;
 denemelerin tablosu B bölümündedir. Yalnız o kayış türünü ilgilendiren kaynaklar yazılır.
 
+## Arayüz
+
+```bash
+python -m streamlit run app.py
+```
+
+Üstteki menüden "Kayış-kasnak" seçilir; sayfanın adresi `/kayis`'tir. Kurulum ve arayüzün
+genel kuralları [mil belgesindedir](yontem.md#arayüz).
+
+- **Kayış türü** sekmelerin üstünden seçilir. Yük, işletme faktörü, küçük ve büyük kasnağın
+  çapı, oran, eksen aralığı ve kasnak gövdeleri türler arasında ortaktır, tür değişince durur.
+  Düz ve dişli kayışın genişliği ayrı alanlardır. Gizlenen alanın yazılanı durur ama hesaba ve
+  dosyaya girmez.
+- **Boş alan:** değeri program seçer. Boşken ne olacağı alanda soluk yazıyla görünür:
+  "program seçer", "tablodaki değer", "deliksiz". Kesit ve hatvede aynı işi "Program seçsin"
+  görür. Dosyada `auto` yazmakla o alanı yazmamak aynıdır; ikisi de formda boş alan olur.
+- **Kasnak gövdesi:** "Otomatik"te delikli kasnak, yer varsa perdeli yapılır; dosyaya
+  yazılmaz. "Dolu" `web_mm: 0`, "Perdeli" girilen S'dir. Delik boş ya da 0 iken feder yuvası
+  kapalıdır.
+- **"Tasarımı kaydet"** komut satırının da açtığı tasarım dosyasını indirir. Yalnız seçili
+  türün ve seçeneklerin dolu alanları yazılır.
+- **Sonuç:** kayış sayısı ya da genişlik, eksen aralığı, kapasite ve en az olması gereken Ph,
+  mil kuvveti Fr; altında özet, çizimler, denemeler (kesiti, hatveyi, küçük kasnağı ya da diş
+  sayılarını program seçiyorsa), hesap adımları ve uyarılar. Özet sekmesinde kayışı germek için
+  F0 ve fkol da yazılıdır.
+- **Dosyalar:** PDF ve STEP ayrı ayrı ya da birlikte üretilir. cadquery yoksa, seçim
+  yapılamadıysa, kasnağın gövdesi yetersizse ya da kasnaklar değiyorsa STEP düğmesi kapalıdır
+  ve nedeni altında yazar.
+- Sayfa değişince üç sayfanın da yazılanları, sonuçları ve dosyaları durur. Tarayıcıda sayfayı
+  yenilemek yeni bir oturum açar.
+
+### Mile aktarma
+
+"Mile aktar" kutusunda kasnak (küçük ya da büyük) ve mildeki yeri (1. ya da 2. eleman)
+seçilir. Düğme, mil sayfasındaki forma şunları yazar ve o sayfayı açar:
+
+- elemanın türü (Kasnak), etken çap d ve mil kuvveti katsayısı k; 1'den küçük çıkan k yerine 1,
+- kasnağın kütlesi (hesaplanabildiyse; Rijitlik sekmesindeki alan),
+- milin gücü ve devri,
+- güç girişi. Küçük kasnağın büyüğünü döndürdüğü kabul edilir: büyük kasnak kendi milinin güç
+  girişidir, küçük kasnağın milinde güç girişi öteki elemandır.
+
+Değerler [yukarıdaki tablodakilerdir](#mil-hesabına-girilecek-değerler). Aktarma, mil
+sayfasında son yazılanların üzerine yapılır.
+
+**Değişmeyenler:** elemanın yeri, kayışın çekme yönü, milin dönüş yönü, elemanın bağlantısı ve
+öteki eleman. Bunlar milin yerleşimine bağlıdır; aktarmadan sonra denetleyin. İki kasnağın
+milleri ayrı ayrı hesaplanırken çekme yönleri 180° farklı olmalıdır. k, C'yi içerdiği için
+gücü ayrıca C ile çarpmayın.
+
+Mil sayfasındaki bilgi kutusu ne yazıldığını, milin eski ve yeni gücünü ve devrini gösterir.
+"Aktarmayı geri al" aktarmadan önceki formu getirir; ilk düzenlemeden sonra kutu da düğme de
+kalkar.
+
 ## Hata mı, YETERSİZ mi?
 
 Girdi tutarsızsa ya da verilen kasnaklarla hesap yapılamıyorsa hata verilir. Hesap
@@ -458,7 +513,7 @@ yapılabiliyor ama kayış yetmiyorsa sonuç YETERSİZ'dir.
 |---|---|
 | Aralık dışı değer; bilinmeyen, başka türe ait, eksik ya da birlikte verilemeyen alan | Hata |
 | Bilinmeyen malzeme, kesit, hatve, tahrik ya da iş makinesi (geçerli adlar listelenir) | Hata |
-| Mil ya da dişli tasarımı bu programla açıldı | Hata |
+| Mil ya da dişli tasarımı bu programla (arayüzde bu sayfada) açıldı | Hata |
 | Feder yuvası istenen kasnakta delik yok ya da çapı 12 < d ≤ 50 mm dışında | Hata |
 | Dolu yazılmamış kasnakta göbek çapı 1,6·delikten küçük ya da perde için göbek çapı bilinmiyor | Hata |
 | Tek denemede yukarıdaki beş nedenden biri | Hata |

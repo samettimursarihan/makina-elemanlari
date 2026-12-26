@@ -1,4 +1,4 @@
-"""Dişli sayfası ve sayfa geçişi testlerinin ortak parçaları (streamlit AppTest)."""
+"""Dişli ve kayış sayfası ile sayfa geçişi testlerinin ortak parçaları (streamlit AppTest)."""
 import base64
 from pathlib import Path
 
@@ -9,18 +9,23 @@ pytest.importorskip("streamlit")
 from streamlit.runtime.memory_media_file_storage import MemoryMediaFileStorage  # noqa: E402
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
+import belt_sizing.pipeline  # noqa: E402
+import belt_sizing.step_worker  # noqa: E402
 import gear_sizing.pipeline  # noqa: E402
 import gear_sizing.step_worker  # noqa: E402
 import shaft_sizing.pipeline  # noqa: E402
 import shaft_sizing.step_worker  # noqa: E402
+from belt_sizing.cad_model import BeltModelResult  # noqa: E402
 from gear_sizing.cad_model import GearModelResult  # noqa: E402
 from shaft_sizing.cad_model import ModelResult  # noqa: E402
 from tests.disli_ornekleri import EXAMPLES  # noqa: E402
 
 APP = str(EXAMPLES.parents[1] / "app.py")
-SHAFT, GEAR = "ui/mil.py", "ui/disli.py"
+SHAFT, GEAR, BELT = "ui/mil.py", "ui/disli.py", "ui/kayis.py"
+PREFIX = {SHAFT: "", GEAR: "disli_", BELT: "kayis_"}
 PIXEL = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 GEAR_PLOTS = ("Dişli çifti (enine kesit)", "Kavrama ayrıntısı", "Diş dibi kesiti")
+BELT_PLOTS = ("Kayış düzeni", "Kasnak kesitleri")
 
 
 @pytest.fixture
@@ -40,6 +45,7 @@ def quick(monkeypatch):
         return plots
     monkeypatch.setattr(shaft_sizing.pipeline, "create_plots", fake("mil", ("Grafik",)))
     monkeypatch.setattr(gear_sizing.pipeline, "create_plots", fake("disli", GEAR_PLOTS))
+    monkeypatch.setattr(belt_sizing.pipeline, "create_plots", fake("kayis", BELT_PLOTS))
     return calls
 
 
@@ -71,6 +77,11 @@ def fake_files(monkeypatch):
         Path(path).write_bytes(b"ISO-10303-21;\n")
         return GearModelResult(Path(path), (45978.7, 1043048.1), (0.360933, 8.18793), seen["warnings"])
 
+    def belt_step(data, path, timeout=None):
+        seen["data"].append(data)
+        Path(path).write_bytes(b"ISO-10303-21;\n")
+        return BeltModelResult(Path(path), (472064.0, 1512220.0), (3.39886, 10.88798))
+
     def pdf(design, images, path, model=None):
         seen["pdf_models"].append(model)
         Path(path).write_bytes(b"%PDF-1.4\n")
@@ -78,7 +89,8 @@ def fake_files(monkeypatch):
     monkeypatch.setattr(shaft_sizing.step_worker, "cadquery_available", lambda: True)
     monkeypatch.setattr(shaft_sizing.step_worker, "generate_step", shaft_step)
     monkeypatch.setattr(gear_sizing.step_worker, "generate_gear_step", gear_step)
-    for package in (shaft_sizing.pipeline, gear_sizing.pipeline):
+    monkeypatch.setattr(belt_sizing.step_worker, "generate_belt_step", belt_step)
+    for package in (shaft_sizing.pipeline, gear_sizing.pipeline, belt_sizing.pipeline):
         monkeypatch.setattr(package, "write_pdf", pdf)
     return seen
 
@@ -102,12 +114,12 @@ def go(at, page):
 
 def widget(at, field, page=GEAR):
     """Form alanı; anahtarı ön ek + ad + _rev biçimindedir."""
-    key = f"{'disli_' if page == GEAR else ''}{field}_{at.session_state['disli_rev' if page == GEAR else 'rev']}"
+    key = f"{PREFIX[page]}{field}_{at.session_state[f'{PREFIX[page]}rev']}"
     return next(w for w in (*at.text_input, *at.selectbox, *at.toggle, *at.text_area) if w.key == key)
 
 
 def shown(at, field, page=GEAR):
-    return any(w.key.rsplit("_", 1)[0] == ("disli_" if page == GEAR else "") + field
+    return any(w.key.rsplit("_", 1)[0] == PREFIX[page] + field
                for w in (*at.text_input, *at.selectbox, *at.toggle) if w.key)
 
 
@@ -120,7 +132,7 @@ def put(at, page=GEAR, **fields):
 
 
 def choose(at, name, page=GEAR):
-    at.selectbox(key="disli_example" if page == GEAR else "example").set_value(name)
+    at.selectbox(key=f"{PREFIX[page]}example").set_value(name)
     return ok(at.run())
 
 
@@ -152,5 +164,5 @@ def tabs(at):
 
 
 def file_names(at, page):
-    folder = Path(at.session_state["tmp"].name) / {SHAFT: "mil", GEAR: "disli"}[page]
+    folder = Path(at.session_state["tmp"].name) / {SHAFT: "mil", GEAR: "disli", BELT: "kayis"}[page]
     return sorted(p.name for p in folder.rglob("*") if p.is_file())

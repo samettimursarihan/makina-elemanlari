@@ -393,7 +393,7 @@ def undo_transfer(before: dict[str, Any]) -> None:
 
 
 def render_transfer() -> None:
-    """Dişli sayfasından yazılanlar; ilk düzenlemeye kadar durur."""
+    """Dişli ya da kayış sayfasından yazılanlar; ilk düzenlemeye kadar durur."""
     if (transfer := SHAFT["transfer"]) is None:
         return
     text, button = st.columns([2.8, 1])

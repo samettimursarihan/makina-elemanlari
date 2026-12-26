@@ -826,8 +826,9 @@ pip install -r requirements-cad.txt      # yalnızca STEP düğmesi için
 python -m streamlit run app.py
 ```
 
-Arayüz iki sayfadır: bu belgedeki mil hesabının sayfası (Mil) ve
-[dişli çiftinin sayfası](yontem_disli.md#arayüz); üstteki menüden seçilir.
+Arayüz üç sayfadır: bu belgedeki mil hesabının sayfası (Mil),
+[dişli çiftinin](yontem_disli.md#arayüz) ve [kayış-kasnağın](yontem_kayis.md#arayüz) sayfası;
+üstteki menüden seçilir.
 
 Windows'ta `arayuz.bat` dosyasına çift tıklamak yeterlidir. Arayüz yalnızca bu
 bilgisayardan açılır (localhost); ağdaki diğer bilgisayarlar erişemez.
@@ -884,14 +885,18 @@ Kapatmak için açılan komut penceresini kapatın.
 
 | Modül | Görev |
 |---|---|
-| `app.py` | Arayüzün girişi: sayfa düzeni ve iki sayfanın menüsü |
+| `app.py` | Arayüzün girişi: sayfa düzeni ve üç sayfanın menüsü |
 | `ui/mil.py` | Mil sayfası; hesap yapmaz |
 | `ui/disli.py` | Dişli çifti sayfası; hesap yapmaz |
-| `ui/ortak.py` | İki sayfanın ortak parçaları: oturum, form alanları, dosya düğmeleri |
+| `ui/kayis.py` | Kayış-kasnak sayfası; hesap yapmaz |
+| `ui/ortak.py` | Sayfaların ortak parçaları: oturum, form alanları, dosya düğmeleri, "Mile aktar" kutusu |
 | `shaft_sizing/pipeline.py` | Tüm aşamaları çalıştıran akış (komut satırıyla ortak) |
-| `shaft_sizing/form_data.py` | Form ile YAML arasında dönüşüm, sayı yazımının denetimi, dişlinin mil formuna yazılması |
+| `shaft_sizing/form_data.py` | Form ile YAML arasında dönüşüm, sayı yazımının denetimi, dişlinin ve kasnağın mil formuna yazılması |
+| `shaft_sizing/form_common.py` | Dişli ve kayış formlarının ortak dönüşüm ve aktarma parçaları |
 | `gear_sizing/form_data.py` | Dişli formu ile tasarım dosyası arasında dönüşüm |
 | `gear_sizing/transfer.py` | Dişli hesabından mile aktarılan değerler |
+| `belt_sizing/form_data.py` | Kayış formu ile tasarım dosyası arasında dönüşüm |
+| `belt_sizing/transfer.py` | Kayış hesabından mile aktarılan değerler |
 | `shaft_sizing/step_worker.py` | STEP üretimi için ayrı süreç |
 
 | YETERSİZ sonuç | Hatalı girdi |

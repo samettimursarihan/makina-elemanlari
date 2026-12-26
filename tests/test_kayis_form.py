@@ -114,6 +114,11 @@ def test_width_of_the_two_kinds_are_separate():
     assert (form["timing_width_mm"], form["flat_width_mm"]) == (50.8, None)
     form = form_from_data(changed(example("duz"), width_mm=180))
     assert (form["timing_width_mm"], form["flat_width_mm"]) == (None, 180)
+    # Birinin genişliği yazılı, ötekininki boşken tür değişirse genişliği yine program seçer
+    own = {"small_diameter_mm": 140, "material": "Pamuk", "thickness_mm": 5}
+    assert "width_mm" not in form_to_data(form | {"kind": "Dişli kayış", "pitch": "H"})["belt_drive"]
+    timing = form_from_data(changed(example("disli_kayis"), pitch="H", width_mm=50.8))
+    assert "width_mm" not in form_to_data(timing | own | {"kind": "Düz kayış"})["belt_drive"]
 
 
 def test_program_chooses_the_blank_fields():

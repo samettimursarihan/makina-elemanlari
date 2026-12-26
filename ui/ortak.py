@@ -20,6 +20,7 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
+from belt_sizing import form_data as kfd
 from gear_sizing import form_data as gfd
 from shaft_sizing import form_data as fd
 from shaft_sizing import step_worker
@@ -29,10 +30,12 @@ from shaft_sizing.input_loader import InputError
 
 STATE = st.session_state
 EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
-SHAFT_PAGE, GEAR_PAGE = "ui/mil.py", "ui/disli.py"
+SHAFT_PAGE, GEAR_PAGE, BELT_PAGE = "ui/mil.py", "ui/disli.py", "ui/kayis.py"
 TMP_PREFIX = "mil_arayuz_"
 LEFTOVER_AGE_S = 2 * 24 * 3600
 WARNING = "UYARI"                      # dişli ve kayış sonuçlarında uyarının türü; öteki "NOT"
+PDF_WITHOUT_MODEL = "Bu PDF'te STEP modelinin hacim ve kütlesi yok. Eklemek için “PDF + STEP üret”i kullanın."
+KEYWAY = "Feder yuvası (DIN 6885)"
 NO_CADQUERY = "STEP üretilemiyor: cadquery kurulu değil. Kurulum: pip install -r requirements-cad.txt"
 
 
@@ -194,6 +197,7 @@ def _settle_shaft(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
 
 SHAFT = PageState("mil", "", EXAMPLES, "tasarim_cad", _read_shaft, _settle_shaft)
 GEAR = PageState("disli", "disli_", EXAMPLES / "disli", "delikli", lambda raw: (gfd.form_from_data(fd.read_yaml(raw)), {}))
+BELT = PageState("kayis", "kayis_", EXAMPLES / "kayis", "govdeli", lambda raw: (kfd.form_from_data(fd.read_yaml(raw)), {}))
 
 
 # --------------------------------------------------------------------------- form
@@ -312,6 +316,21 @@ def render_choice(f: Form, box, choice: str, label: str, options: dict[str, tupl
             f.keep_last(field)
 
 
+def render_bore(f: Form, box, bore: str, keyway: str) -> None:
+    """Göbek deliği ve feder yuvası. Deliksizken yuva kapalı ve pasif görünür; seçim, delik girilince geri gelir."""
+    if fd.is_positive(f.number(box, bore, "Göbek deliği [mm]", hint="deliksiz")):
+        f.toggle(box, keyway, KEYWAY)
+    else:
+        f.keep_last(keyway)
+        box.toggle(KEYWAY, value=False, disabled=True, key=f.key(f"{keyway}_off"))
+
+
+def render_report_fields(f: Form) -> None:
+    f.text(st, "project", "Proje adı")
+    f.text(st, "author", "Hazırlayan")
+    st.caption("PDF raporunun kapağında yazılır.")
+
+
 # --------------------------------------------------------------------------- iletiler ve dosyalar
 
 def load_error_shown(page: PageState) -> bool:
@@ -324,11 +343,11 @@ def load_error_shown(page: PageState) -> bool:
     return True
 
 
-def show_failure(page: PageState, exc: Exception) -> None:
-    """Hesabın durduğu girdi: hata yazılır, eski sonuç ve dosyalar silinir."""
+def show_failure(page: PageState, exc: Exception, words: Callable[[str], str] = str) -> None:
+    """Hesabın durduğu girdi: hata yazılır, eski sonuç ve dosyalar silinir. words: iletiyi formun sözlerine çevirir."""
     page.discard_results()
     known = isinstance(exc, ValueError)         # InputError, DesignError
-    st.error(f"Girdi hatası: {exc}" if known
+    st.error(f"Girdi hatası: {words(str(exc))}" if known
              else f"Hesap beklenmeyen bir hatayla durdu ({type(exc).__name__}). Girdileri kontrol edin.")
 
 
@@ -465,7 +484,7 @@ def render_notices(notices: list[tuple[str, str]]) -> None:
         (st.warning if kind == WARNING else st.info)(f"**{kind}:** {plain(text)}")
 
 
-def render_sections(sections: list[tuple[str, Callable]], assumptions: list[str], words: Callable[[str], str]) -> None:
+def render_sections(sections: list[tuple[str, Callable]], assumptions: list[str], words: Callable[[str], str] = str) -> None:
     """Hesap adımları, her bölüm ayrı açılır kutuda; sonda varsayımlar. words: dosya yazımını formun sözlerine çevirir."""
     for k, (title, write) in enumerate(sections):
         with st.expander(f"{k + 1}\\. {title}", expanded=k == 0):
