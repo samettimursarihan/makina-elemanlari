@@ -280,3 +280,9 @@ def test_names_are_escaped(tmp_path):
     data["report"] = {"project": "A <b>& B", "author": "C & <i>D"}
     cover = norm(make(tmp_path, data)[1][0].get_text())
     assert "A <b>& B Hazırlayan: C & <i>D" in cover and "Kayış: Düz kayış, b = " in cover
+
+
+def test_step_table_has_both_densities(tmp_path):
+    plan, model = design(case("K6")), BeltModelResult(Path("a.step"), (1000.0, 2000.0), (3.0, 4.0), ())
+    with fitz.open(write_pdf(plan, [], tmp_path / "a.pdf", model)) as doc:
+        assert "Küçük kasnak 1000,0 7850 3,000 a.step Büyük kasnak 2000,0 2700 4,000 a.step" in norm(body(doc))

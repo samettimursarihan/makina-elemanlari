@@ -353,3 +353,10 @@ def test_absurd_diameter_is_an_error():
                 "power_kw: 1, service_factor: 1")
     with pytest.raises(DesignError, match="büyük ya da küçük"):
         design(data)
+
+
+def test_web_thickness_is_from_the_total_width():
+    """Bilezikli kasnakta B = 52,8 mm, Bt = 55,8 mm: S = Bt/5 = 11,16 → 12 mm; B/5 = 10,56 mm olsaydı 11 mm çıkardı."""
+    r = design(belt("type: timing, power_kw: 3, speed_rpm: 1450, pitch: H, teeth: [40, 48], width_mm: 50.8, service_factor: 1.4, "
+                    "pulleys: {bore_mm: [30, 30]}")).result
+    assert (r.bodies[0].face_width, r.bodies[0].total_width, r.bodies[0].web) == pytest.approx((52.8, 55.8, 12))

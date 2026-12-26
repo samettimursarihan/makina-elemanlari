@@ -179,3 +179,9 @@ def test_separate_process(tmp_path):
     bodies = design(case("K8")).result.bodies
     assert model.path == target.resolve() and model.masses == pytest.approx([b.mass for b in bodies], rel=1e-6)
     assert model.warnings == () and [p.name for p in target.parent.iterdir()] == ["kasnak.step"]
+
+
+def test_each_mass_is_from_its_own_density(tmp_path):
+    plan = design(case("K6"))
+    model = create_belt_step(plan.inp, plan.result, tmp_path / "a.step")
+    assert model.masses == pytest.approx((110.052, 886.774), rel=1e-5)          # 7850 ve 2700 kg/m³
