@@ -64,6 +64,14 @@ EXTRA = {
     "hız: çizgilerin arası": belt(
         "type: flat, power_kw: 32.4, speed_rpm: 3604, service_factor: 1.5, small_diameter_mm: 250, ratio: 2.17, "
         "material: Kösele G, thickness_mm: 8, center_distance_mm: 1149"),
+    "hız: çizginin yanı": belt(
+        "type: flat, power_kw: 46.8, speed_rpm: 2926, service_factor: 1.3, small_diameter_mm: 250, ratio: 1.25, "
+        "material: Balata-kordon, thickness_mm: 8, crossed: true, center_distance_mm: 1758, pulleys: {bore_mm: 38, "
+        "keyway: [false, true]}"),
+    "hız: eğrinin ucu": belt(
+        "type: flat, power_kw: 18.3, speed_rpm: 2446, service_factor: 1.9, small_diameter_mm: 400, ratio: 2.54, "
+        "material: Pamuk, thickness_mm: 6, crossed: true, center_distance_mm: 1937, pulleys: {bore_mm: 38, "
+        "keyway: [true, true]}"),
     "gerilme: σtop uzun": belt(
         "type: flat, power_kw: 47.4, speed_rpm: 2285, service_factor: 1, small_diameter_mm: 500, ratio: 1, "
         "material: Kauçuk-pamuk, thickness_mm: 4, pulleys: {bore_mm: [80, 24]}"),

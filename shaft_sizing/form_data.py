@@ -18,6 +18,7 @@ import yaml
 from .elements import KIND_NAMES, names_for_kinds
 from .fatigue import TORSION_TYPES
 from .fatigue_tables import SURFACE_NAMES, ascii_key, normalize_surface
+from .form_words import in_form_words
 from .input_loader import AUTO, BEARING_NAMES, MASS_FIELDS, MASS_LIST, InputError, is_auto, parse_input
 from .press_fit import FITS
 from .spline import CENTERING_INNER, CENTERING_SIDE
@@ -110,6 +111,27 @@ FILLET_COLUMNS = {"x_mm": "x", "r_mm": "r"}
 LOAD_COLUMNS = {"name": "ad", "x_mm": "x", "fy_n": "düşey", "fz_n": "yatay", "fa_n": "eksenel"}
 TEXT_COLUMNS = ("name", "notch")
 AUTO_TEXT = "otomatik"                   # βk hücresinde; dosyada 'auto'
+
+# Hesabın iletilerinde dosya yazımını gösteren parçalar → formdaki karşılığı
+FORM_WORDS = {
+    " ('bearings_design' veya 'keys')": "",
+    "'fatigue.steps' (kademeler)": "kademeler",
+    "'fatigue' bloğunu ekleyin": "“Kademeli mil ve yorulma hesabı”nı açın",
+    "'cad.fillets' listesine (arayüzde “Yuvarlatma ve rapor” sekmesine)": "“Yuvarlatma ve rapor” sekmesine",
+    "'stiffness.limits.critical_low' < 1 < 'critical_high'": "alt sınır < 1 < üst sınır",
+    "'fy_n', 'fz_n' ya da 'fa_n' değerlerinden": "Düşey, yatay ya da eksenel değerlerinden",
+    "('elements[1].x_mm' ve 'elements[2].x_mm': ": "(x = ",
+    " ('elements[1].x_mm'),": ",", " ('elements[2].x_mm'),": ",",          # cümle elemanın adıyla başlıyor
+    "beta_k": "βk", "alpha_k": "αk", "eta_k": "ηk",
+}
+# Dosyadaki liste → iletide sıranın formdaki yeri; burada olmayan listede (masses_kg) yer yazılmaz
+FORM_PLACES = {"elements": "eleman", "keys": "feder", "press_fits": "sıkı geçme", "splines": "kamalı mil",
+               **dict.fromkeys(("steps", "sections", "fillets", "extra_loads"), "satır")}
+
+
+def form_words(text: str) -> str:
+    """Hesabın iletisi, dosyadaki alan adları yerine formdaki karşılıklarıyla."""
+    return in_form_words(text, FORM_WORDS, lambda name, i: f"{i}. {FORM_PLACES[name]}" if name in FORM_PLACES else None)
 
 
 def element_field(slot: int, name: str) -> str:

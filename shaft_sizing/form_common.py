@@ -159,13 +159,6 @@ def dump_design(data: dict[str, Any], title: str) -> bytes:
     return f"# {title} girdisi – arayüzden kaydedildi\n{body}".encode("utf-8")
 
 
-def replaced(text: str, words: dict[str, str]) -> str:
-    """Hesabın iletisi, dosyadaki alan adları (words'ün anahtarları) yerine formdaki karşılıklarıyla."""
-    for old, new in words.items():
-        text = text.replace(old, new)
-    return text
-
-
 # --------------------------------------------------------------------------- mile aktarma
 
 SLOTS = tuple(POWER_CHOICES)                     # "1. eleman", "2. eleman"

@@ -24,7 +24,6 @@ from shaft_sizing.form_common import (  # noqa: F401  (yardımcılar buradan da 
     bore_fields,
     dump_design,
     read_form,
-    replaced,
     report_data,
 )
 from shaft_sizing.form_data import (  # noqa: F401
@@ -39,6 +38,7 @@ from shaft_sizing.form_data import (  # noqa: F401
     is_blank,
     is_positive,
 )
+from shaft_sizing.form_words import in_form_words
 from shaft_sizing.input_checks import REPORT_FIELDS, find_name
 from shaft_sizing.input_loader import AUTO, InputError, is_auto
 
@@ -106,7 +106,9 @@ SINGLE_FACTORS, PAIR_FACTORS = (*AT_LEAST_ONE, *POSITIVE), POSITIVE_PAIRS      #
 COMPUTED, UNIT = "hesaplanır", "1"
 # Hesabın iletilerinde dosya yazımını gösteren parçalar → formdaki karşılığı
 FORM_WORDS = {" (reversing: true)": "", "factors.kv ile girin": "Faktörler sekmesinden girin",
-              "factors.kh_beta girin": "Faktörler sekmesinden daha büyük bir KHβ girin"}
+              "factors.kh_beta girin": "Faktörler sekmesinden daha büyük bir KHβ girin",
+              "ve dedendum = ": "ve hf = ", "için tip_radius en çok": "için ρf en çok"}
+FACTOR_SYMBOLS = {f"{ROOT}.factors.{name}": symbol for name, symbol in FACTOR_NAMES.items()}
 
 
 def gear_field(i: int, name: str) -> str:
@@ -120,8 +122,8 @@ def has_bore(form: dict[str, Any], i: int) -> bool:
 
 
 def form_words(text: str) -> str:
-    """Hesabın uyarı ya da notu, dosyadaki alan adları yerine formdaki karşılıklarıyla."""
-    return replaced(text, FORM_WORDS)
+    """Hesabın iletisi, uyarısı ya da notu, dosyadaki alan adları yerine formdaki karşılıklarıyla."""
+    return in_form_words(text, FORM_WORDS, lambda _, i: GEAR_NAMES[i - 1], FACTOR_SYMBOLS)
 
 
 # --------------------------------------------------------------------------- boş alanda geçerli olan değer

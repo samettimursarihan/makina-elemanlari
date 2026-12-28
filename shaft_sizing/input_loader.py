@@ -120,7 +120,7 @@ def _as_number(value: Any, path: str) -> float:
 def _positive(data: dict[str, Any], path: str, label: str) -> float:
     v = _number(data, path)
     if v <= 0:
-        raise InputError(f"{label} ('{path}') sıfırdan büyük olmalı (girilen: {v:g}).")
+        raise InputError(f"{label} ('{path}') sıfırdan büyük olmalı (girilen: {tr_g(v)}).")
     return v
 
 
@@ -150,7 +150,7 @@ def _parse_element(item: Any, path: str) -> ElementInput:
     def positive(field: str, label: str) -> float:
         value = number(field)
         if value <= 0:
-            raise InputError(f"{label} ('{path}.{field}') sıfırdan büyük olmalı (girilen: {value:g}).")
+            raise InputError(f"{label} ('{path}.{field}') sıfırdan büyük olmalı (girilen: {tr_g(value)}).")
         return value
 
     x = number("x_mm") * 1e-3
@@ -159,17 +159,17 @@ def _parse_element(item: Any, path: str) -> ElementInput:
     if kind == "pulley":
         factor = number("force_factor")
         if factor < 1:
-            raise InputError(f"Mil kuvveti katsayısı k ('{path}.force_factor') en az 1 olmalı (girilen: {factor:g}).")
+            raise InputError(f"Mil kuvveti katsayısı k ('{path}.force_factor') en az 1 olmalı (girilen: {tr_g(factor)}).")
         return PulleyInput(x, positive("diameter_mm", "Kasnak çapı") * 1e-3, factor,
                            math.radians(number("pull_angle_deg", 0.0)))
     diameter = positive("pitch_diameter_mm", "Taksimat çapı")
     alpha, beta = number("pressure_angle_deg"), number("helix_angle_deg", 0.0)
     if not 0 < alpha < 45:
         raise InputError(f"Kavrama açısı ('{path}.pressure_angle_deg') 0° ile 45° arasında olmalı "
-                         f"(girilen: {alpha:g}°). Standart değer genellikle 20°'dir.")
+                         f"(girilen: {tr_g(alpha)}°). Standart değer genellikle 20°'dir.")
     if not 0 <= beta <= MAX_HELIX_DEG:
-        raise InputError(f"Helis açısı ('{path}.helix_angle_deg') 0° ile {MAX_HELIX_DEG:g}° arasında olmalı "
-                         f"(girilen: {beta:g}°).")
+        raise InputError(f"Helis açısı ('{path}.helix_angle_deg') 0° ile {tr_g(MAX_HELIX_DEG)}° arasında olmalı "
+                         f"(girilen: {tr_g(beta)}°).")
     if beta > 0 and "hand" not in item:
         raise InputError(f"Zorunlu alan eksik: '{path}.hand'. Helis açısı 0'dan büyükse helis yönü "
                          "(right: sağ, left: sol) gerekir.")
@@ -189,11 +189,11 @@ def _parse_elements(data: Any, bearings_mm: tuple[tuple[str, float], ...]) -> tu
     for element, name, x, path in zip(elements, names, positions, paths):
         for label, xb in bearings_mm:
             if element.kind != "coupling" and abs(x - xb) <= POSITION_TOL_MM:
-                raise InputError(f"{name} ('{path}.x_mm'), {label} yatağıyla aynı konumda (x = {x:g} mm). "
+                raise InputError(f"{name} ('{path}.x_mm'), {label} yatağıyla aynı konumda (x = {tr_g(x)} mm). "
                                  "Dişli ya da kasnak bir yatağın üzerine yerleştirilemez.")
     if abs(positions[0] - positions[1]) <= POSITION_TOL_MM:
         raise InputError(f"{names[0]} ve {names[1].lower()} aynı konumda olamaz ('elements[1].x_mm' ve "
-                         f"'elements[2].x_mm': {positions[0]:g} mm).")
+                         f"'elements[2].x_mm': {tr_g(positions[0])} mm).")
     return elements
 
 
@@ -259,11 +259,11 @@ def parse_input(data: Any, base_dir: str | Path | None = None) -> ShaftInput:
 
     if not listed and not 0 < alpha_deg < 45:
         raise InputError(
-            f"Kavrama açısı 0° ile 45° arasında olmalı (girilen: {alpha_deg:g}°). "
+            f"Kavrama açısı 0° ile 45° arasında olmalı (girilen: {tr_g(alpha_deg)}°). "
             "Standart değer genellikle 20°'dir."
         )
     if abs(xa - xb) <= POSITION_TOL_MM:
-        raise InputError(f"İki yatak aynı konumda olamaz (ikisi de x = {xa:g} mm).")
+        raise InputError(f"İki yatak aynı konumda olamaz (ikisi de x = {tr_g(xa)} mm).")
     mm = 1e-3
     if listed:
         elements = _parse_elements(data["elements"], (("A", xa), ("B", xb)))
@@ -271,11 +271,11 @@ def parse_input(data: Any, base_dir: str | Path | None = None) -> ShaftInput:
         for name, xbearing in (("A", xa), ("B", xb)):
             if abs(xg - xbearing) <= POSITION_TOL_MM:
                 raise InputError(
-                    f"Dişli, {name} yatağıyla aynı konumda (x = {xg:g} mm). "
+                    f"Dişli, {name} yatağıyla aynı konumda (x = {tr_g(xg)} mm). "
                     "Dişli bir yatağın üzerine yerleştirilemez."
                 )
         if abs(xg - xc) <= POSITION_TOL_MM:
-            raise InputError(f"Dişli ve kaplin aynı konumda olamaz (x = {xg:g} mm).")
+            raise InputError(f"Dişli ve kaplin aynı konumda olamaz (x = {tr_g(xg)} mm).")
         elements = (GearInput(x=xg * mm, pitch_diameter=d_mm * mm, pressure_angle=math.radians(alpha_deg)),
                     CouplingInput(x=xc * mm))
     extra_loads = _parse_extra_loads(data.get("extra_loads"))
@@ -283,7 +283,7 @@ def parse_input(data: Any, base_dir: str | Path | None = None) -> ShaftInput:
         raise InputError("Mile hiç kuvvet etkimiyor: iki eleman da kaplin ('elements') ve ek kuvvet ('extra_loads') "
                          "yok. Bir dişli, kasnak ya da ek kuvvet girin.")
     if s < 1:
-        raise InputError(f"Emniyet katsayısı en az 1 olmalı (girilen: {s:g}).")
+        raise InputError(f"Emniyet katsayısı en az 1 olmalı (girilen: {tr_g(s)}).")
 
     swapped = xa > xb
     if swapped:
@@ -398,7 +398,7 @@ def _parse_stiffness(data: Any, cad_density: float | None, listed: bool) -> Stif
         number = _as_number(value, path)
         if number < 0 or (number == 0 and not zero_ok):
             rule = "negatif olamaz" if zero_ok else "sıfırdan büyük olmalı"
-            raise InputError(f"{label} ('{path}') {rule} (girilen: {number:g}).")
+            raise InputError(f"{label} ('{path}') {rule} (girilen: {tr_g(number)}).")
         return number
 
     if listed:
@@ -430,7 +430,7 @@ def _parse_stiffness(data: Any, cad_density: float | None, listed: bool) -> Stif
     result = StiffnessInput(**values)
     if not result.critical_low < 1 < result.critical_high:
         raise InputError("Kritik bölge 1'i içermeli: 'stiffness.limits.critical_low' < 1 < 'critical_high' "
-                         f"(girilen: {result.critical_low:g}–{result.critical_high:g}).")
+                         f"(girilen: {tr_g(result.critical_low)}–{tr_g(result.critical_high)}).")
     if result.shear_deformation:
         nu, (low, high) = poisson_ratio(result.e_modulus, result.g_modulus), POISSON_RANGE
         if not low - 1e-9 <= nu <= high + 1e-9:
@@ -460,15 +460,15 @@ def _parse_cad(data: Any, fatigue: FatigueInput | None) -> CadInput:
         _check_item(item, {"x_mm", "r_mm"}, set(), path)
         r = _as_number(item["r_mm"], f"{path}.r_mm")
         if r <= 0:
-            raise InputError(f"Yuvarlatma yarıçapı ('{path}.r_mm') sıfırdan büyük olmalı (girilen: {r:g}).")
+            raise InputError(f"Yuvarlatma yarıçapı ('{path}.r_mm') sıfırdan büyük olmalı (girilen: {tr_g(r)}).")
         fillets.append(FilletInput(x=_as_number(item["x_mm"], f"{path}.x_mm") * 1e-3, radius=r * 1e-3))
 
     chamfer = _as_number(data.get("chamfer_mm", 0), "cad.chamfer_mm")
     if chamfer < 0:
-        raise InputError(f"Pah ('cad.chamfer_mm') negatif olamaz (girilen: {chamfer:g}).")
+        raise InputError(f"Pah ('cad.chamfer_mm') negatif olamaz (girilen: {tr_g(chamfer)}).")
     density = _as_number(data.get("density_kg_m3", 7850), "cad.density_kg_m3")
     if density <= 0:
-        raise InputError(f"Yoğunluk ('cad.density_kg_m3') sıfırdan büyük olmalı (girilen: {density:g}).")
+        raise InputError(f"Yoğunluk ('cad.density_kg_m3') sıfırdan büyük olmalı (girilen: {tr_g(density)}).")
 
     if fillets or chamfer:
         if fatigue is None:
@@ -495,7 +495,7 @@ def _parse_bearing_design(data: Any, base_dir: str | Path | None) -> BearingDesi
     _check_item(data, {"life_hours"}, {"catalog", "free_bearing"}, "bearings_design")
     life = _as_number(data["life_hours"], "bearings_design.life_hours")
     if life <= 0:
-        raise InputError(f"Hedef ömür ('bearings_design.life_hours') sıfırdan büyük olmalı (girilen: {life:g}).")
+        raise InputError(f"Hedef ömür ('bearings_design.life_hours') sıfırdan büyük olmalı (girilen: {tr_g(life)}).")
     free = _choice(data.get("free_bearing", "ball"), "bearings_design.free_bearing", "Serbest yatağın rulmanı",
                    BEARING_KINDS)
     if data.get("catalog") is None:
@@ -644,15 +644,15 @@ def _parse_press_fits(data: Any, listed: bool, elements: tuple[ElementInput, Ele
                 continue
             value = _as_number(item[key], f"{path}.{key}")
             if key == "friction" and not 0 < value < 1:
-                raise InputError(f"{label} ('{path}.{key}') 0 ile 1 arasında olmalı (girilen: {value:g}).")
+                raise InputError(f"{label} ('{path}.{key}') 0 ile 1 arasında olmalı (girilen: {tr_g(value)}).")
             if key == "hub_poisson" and not POISSON_RANGE[0] <= value <= POISSON_RANGE[1]:
                 raise InputError(f"{label} ('{path}.{key}') {tr_g(POISSON_RANGE[0])} ile {tr_g(POISSON_RANGE[1])} "
-                                 f"arasında olmalı (girilen: {value:g}).")
+                                 f"arasında olmalı (girilen: {tr_g(value)}).")
             if value < 0 or (value == 0 and key not in PRESS_ZERO_OK):
                 rule = "negatif olamaz" if key in PRESS_ZERO_OK else "sıfırdan büyük olmalı"
-                raise InputError(f"{label} ('{path}.{key}') {rule} (girilen: {value:g}).")
+                raise InputError(f"{label} ('{path}.{key}') {rule} (girilen: {tr_g(value)}).")
             if key in ("slip_safety", "yield_safety") and value < 1:
-                raise InputError(f"{label} ('{path}.{key}') en az 1 olmalı (girilen: {value:g}).")
+                raise InputError(f"{label} ('{path}.{key}') en az 1 olmalı (girilen: {tr_g(value)}).")
             values[field] = value * factor
         fit = item.get("fit", AUTO)
         if not is_auto(fit) and fit not in FITS:
@@ -766,9 +766,9 @@ def _parse_fatigue(data: Any, re_mpa: float, positions_mm: list[tuple[str, float
     rm = _positive(root, "fatigue.material.tensile_strength_mpa", "Çekme dayanımı Rm")
     tau_em = _positive(root, "fatigue.material.shear_allowable_mpa", "Emniyetli kayma gerilmesi τ_em")
     if not sigma_ed < sigma_eak:
-        raise InputError(f"σ_eD ({sigma_ed:g} MPa), σ_eAk'den ({sigma_eak:g} MPa) küçük olmalı.")
+        raise InputError(f"σ_eD ({tr_g(sigma_ed)} MPa), σ_eAk'den ({tr_g(sigma_eak)} MPa) küçük olmalı.")
     if not re_mpa <= rm:
-        raise InputError(f"Re ({re_mpa:g} MPa), Rm'den ({rm:g} MPa) büyük olamaz.")
+        raise InputError(f"Re ({tr_g(re_mpa)} MPa), Rm'den ({tr_g(rm)} MPa) büyük olamaz.")
 
     surface_raw = data["surface"]
     surface = normalize_surface(surface_raw) if isinstance(surface_raw, str) else None
@@ -779,7 +779,7 @@ def _parse_fatigue(data: Any, re_mpa: float, positions_mm: list[tuple[str, float
     torque_ratio = _as_number(data.get("torque_ratio", 1), "fatigue.torque_ratio")
     if not -1 <= torque_ratio <= 1:
         raise InputError("Burulma oranı Tmin/Tmax ('fatigue.torque_ratio') −1 ile 1 arasında olmalı "
-                         f"(girilen: {torque_ratio:g}).")
+                         f"(girilen: {tr_g(torque_ratio)}).")
 
     # Kademeler
     steps_raw = data["steps"]
@@ -793,16 +793,16 @@ def _parse_fatigue(data: Any, re_mpa: float, positions_mm: list[tuple[str, float
         end = _as_number(item["end_mm"], f"{path}.end_mm")
         dia = _as_number(item["diameter_mm"], f"{path}.diameter_mm")
         if dia <= 0:
-            raise InputError(f"Kademe çapı ('{path}.diameter_mm') sıfırdan büyük olmalı (girilen: {dia:g}).")
+            raise InputError(f"Kademe çapı ('{path}.diameter_mm') sıfırdan büyük olmalı (girilen: {tr_g(dia)}).")
         if end <= start:
-            raise InputError(f"{i}. kademede bitiş ({end:g} mm) başlangıçtan ({start:g} mm) büyük olmalı.")
+            raise InputError(f"{i}. kademede bitiş ({tr_g(end)} mm) başlangıçtan ({tr_g(start)} mm) büyük olmalı.")
         steps_mm.append((start, end, dia))
     steps_mm.sort()
     for (s1, e1, _), (s2, e2, _) in zip(steps_mm, steps_mm[1:]):
         if s2 > e1 + POSITION_TOL_MM:
-            raise InputError(f"Kademeler arasında boşluk var: {e1:g} mm ile {s2:g} mm arası tanımsız.")
+            raise InputError(f"Kademeler arasında boşluk var: {tr_g(e1)} mm ile {tr_g(s2)} mm arası tanımsız.")
         if s2 < e1 - POSITION_TOL_MM:
-            raise InputError(f"Kademeler çakışıyor: [{s1:g}, {e1:g}] ve [{s2:g}, {e2:g}] mm.")
+            raise InputError(f"Kademeler çakışıyor: [{tr_g(s1)}, {tr_g(e1)}] ve [{tr_g(s2)}, {tr_g(e2)}] mm.")
     shaft_start, shaft_end = steps_mm[0][0], steps_mm[-1][1]
     mm = 1e-3
     steps = tuple(ShaftStep(s * mm, e * mm, d * mm) for s, e, d in steps_mm)
@@ -833,24 +833,24 @@ def _parse_fatigue(data: Any, re_mpa: float, positions_mm: list[tuple[str, float
             alpha = _as_number(item["alpha_k"], f"{path}.alpha_k")
             eta = _as_number(item["eta_k"], f"{path}.eta_k")
             if alpha < 1:
-                raise InputError(f"'{name}' kesitinde αk en az 1 olmalı (girilen: {alpha:g}).")
+                raise InputError(f"'{name}' kesitinde αk en az 1 olmalı (girilen: {tr_g(alpha)}).")
             if not 0 <= eta <= 1:
-                raise InputError(f"'{name}' kesitinde ηk 0 ile 1 arasında olmalı (girilen: {eta:g}).")
+                raise InputError(f"'{name}' kesitinde ηk 0 ile 1 arasında olmalı (girilen: {tr_g(eta)}).")
             beta = beta_from_alpha_eta(alpha, eta)
         else:
             raise InputError(f"'{name}' kesitinde beta_k veya alpha_k ile eta_k birlikte verilmeli.")
         if beta is not None and beta < 1:
-            raise InputError(f"'{name}' kesitinde βk en az 1 olmalı (girilen: {beta:g}).")
+            raise InputError(f"'{name}' kesitinde βk en az 1 olmalı (girilen: {tr_g(beta)}).")
         if not shaft_start - POSITION_TOL_MM <= x <= shaft_end + POSITION_TOL_MM:
-            raise InputError(f"'{name}' kesiti (x = {x:g} mm) mil kademelerinin dışında "
-                             f"({shaft_start:g}–{shaft_end:g} mm).")
+            raise InputError(f"'{name}' kesiti (x = {tr_g(x)} mm) mil kademelerinin dışında "
+                             f"({tr_g(shaft_start)}–{tr_g(shaft_end)} mm).")
         notch = str(item["notch"]) if beta is not None else _auto_notch(item["notch"], name, x, path, steps)
         sections.append(NotchSection(name=name, x=x * 1e-3, notch=notch, beta_k=beta, alpha_k=alpha, eta_k=eta))
 
     for label, xe in positions_mm:
         if not shaft_start - POSITION_TOL_MM <= xe <= shaft_end + POSITION_TOL_MM:
-            raise InputError(f"{label} (x = {xe:g} mm) mil kademelerinin dışında "
-                             f"({shaft_start:g}–{shaft_end:g} mm). Kademeler tüm elemanları kapsamalı.")
+            raise InputError(f"{label} (x = {tr_g(xe)} mm) mil kademelerinin dışında "
+                             f"({tr_g(shaft_start)}–{tr_g(shaft_end)} mm). Kademeler tüm elemanları kapsamalı.")
 
     return FatigueInput(
         material=FatigueMaterial(

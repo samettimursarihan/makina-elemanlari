@@ -55,13 +55,14 @@ class Labels:
                 and not any(curve.intersects_bbox(box, filled=False) for curve in self._curves))
 
     def place(self, words: str, places: Iterable[Place], inside: bool = False, **style):
-        """Yazıyı ilk boş yere koyar; hepsi doluysa sonuncuda kalır. inside: yalnız bütünüyle eksenin içinde kalan yerlere."""
+        """Yazıyı ilk boş yere koyar; hepsi doluysa sonuncuda kalır. inside: yalnız eksenin içinde ya da sağındaki sayfa
+        boşluğunda kalan yerlere."""
         style = {"fontsize": 9.5, "color": TEXT, "zorder": 8, **style}
-        text, frame = self.ax.text(0, 0, words, **style), self.ax.get_window_extent()
+        text, frame, right = self.ax.text(0, 0, words, **style), self.ax.get_window_extent(), self.fig.bbox.x1
         for x, y, ha, va in places:
             text.set(position=(x, y), ha=ha, va=va)
             box = self._box(text)
-            if self._free(box) and (not inside or frame.x0 <= box.x0 and box.x1 <= frame.x1 and frame.y0 <= box.y0
+            if self._free(box) and (not inside or frame.x0 <= box.x0 and box.x1 <= right and frame.y0 <= box.y0
                                     and box.y1 <= frame.y1):
                 break
         self._boxes.append(box)

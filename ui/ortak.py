@@ -19,6 +19,7 @@ from typing import Any
 
 import pandas as pd
 import streamlit as st
+from numpy.linalg import LinAlgError
 
 from belt_sizing import form_data as kfd
 from gear_sizing import form_data as gfd
@@ -343,10 +344,11 @@ def load_error_shown(page: PageState) -> bool:
     return True
 
 
-def show_failure(page: PageState, exc: Exception, words: Callable[[str], str] = str) -> None:
-    """Hesabın durduğu girdi: hata yazılır, eski sonuç ve dosyalar silinir. words: iletiyi formun sözlerine çevirir."""
+def show_failure(page: PageState, exc: Exception, words: Callable[[str], str]) -> None:
+    """Hesabın durduğu girdi: hata yazılır, eski sonuç ve dosyalar silinir. words: iletiyi formun sözlerine çevirir.
+    LinAlgError da ValueError'dur ama iletisi kütüphanenin İngilizce yazısıdır."""
     page.discard_results()
-    known = isinstance(exc, ValueError)         # InputError, DesignError
+    known = isinstance(exc, ValueError) and not isinstance(exc, LinAlgError)         # InputError, DesignError
     st.error(f"Girdi hatası: {words(str(exc))}" if known
              else f"Hesap beklenmeyen bir hatayla durdu ({type(exc).__name__}). Girdileri kontrol edin.")
 

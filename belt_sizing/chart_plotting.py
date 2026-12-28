@@ -152,7 +152,8 @@ def _point_places() -> list[tuple[float, float, str, str]]:
     """Tasarım noktasının adı için denenen yerler, noktadan uzaklıklarıyla [inç]: önce yanında, sonra üstünde ya da altında."""
     beside = [(side * dx, dy, ha, "center") for dx in (0.15, 0.24, 0.33) for dy in (0, 0.1, -0.1, 0.2, -0.2)
               for side, ha in ((1, "left"), (-1, "right"))]
-    over = [(dx, side * dy, "center", va) for dy in (0.13, 0.2, 0.28) for dx in (0, 0.1, -0.1, 0.2, -0.2, 0.28, -0.28)
+    shifts = [0.0, *(side * 0.04 * k for k in range(1, 8) for side in (1, -1))]            # 0…±0,28 inç
+    over = [(dx, side * dy, "center", va) for dy in (0.13, 0.2, 0.28) for dx in shifts
             for side, va in ((1, "bottom"), (-1, "top"))]
     return sorted(((dx, dy, ha, va) for dx, dy, ha, va in (*beside, *over) if math.hypot(dx, dy) <= NEAR),
                   key=lambda place: math.hypot(*place[:2]))

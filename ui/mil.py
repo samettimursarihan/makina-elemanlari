@@ -68,6 +68,7 @@ CATALOG_WARNING = ("Tasarım dosyasındaki rulman kataloğu yolu ('bearings_desi
                    "yazan yolları açmaz; hesap paketteki katalogla yapıldı.")
 
 ANGLE_HELP = "Mile sol uçtan bakın: 0° üst, 90° sağ, 180° alt, 270° sol."
+PART_WIDTHS = (60, 78, 76, 271, 60)      # [px] 1366 px genişlikte de hiçbir hücre kesilmez; "Durum" kalan yeri alır
 BELT_HELP = "k = (S1 + S2)/(S1 − S2). Kol kuvvetleri oranı 3 ise k = 2; zincirde yaklaşık 1."
 
 
@@ -369,7 +370,9 @@ def render_tabs(result: dict[str, Any], model) -> None:
     with parts:
         rows = part_rows(a.sres) if a.sres is not None else []
         if rows:
-            st.dataframe(pd.DataFrame(rows, columns=list(PART_COLUMNS)), hide_index=True)
+            st.dataframe(pd.DataFrame(rows, columns=list(PART_COLUMNS)), hide_index=True, width="stretch",
+                         column_config={name: st.column_config.TextColumn(width=width)
+                                        for name, width in zip(PART_COLUMNS, PART_WIDTHS)})
         else:
             st.info("Parça listesi için rulman seçimini açın ya da bir elemanın bağlantısını seçin.")
 
@@ -417,7 +420,7 @@ def main() -> None:
     try:
         result = compute(form)
     except Exception as exc:
-        show_failure(SHAFT, exc)
+        show_failure(SHAFT, exc, fd.form_words)
         return
 
     save_button(SHAFT, save_slot, fd.dump_yaml(result["data"]))

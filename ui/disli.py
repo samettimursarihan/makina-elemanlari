@@ -272,7 +272,7 @@ def main() -> None:
     try:
         result = compute(form)
     except Exception as exc:
-        show_failure(GEAR, exc)
+        show_failure(GEAR, exc, gfd.form_words)
         return
     save_button(GEAR, save_slot, gfd.dump_yaml(result["data"]))
     header = st.container()                  # üst bölüm, yeni üretilen modelin uyarısını da saysın diye sonra dolar

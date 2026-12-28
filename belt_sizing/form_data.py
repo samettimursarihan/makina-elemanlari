@@ -25,10 +25,10 @@ from shaft_sizing.form_common import (
     bore_fields,
     dump_design,
     read_form,
-    replaced,
     report_data,
 )
 from shaft_sizing.form_data import _dict, _NotRepresentable, _number, _required, _text, is_blank, is_positive
+from shaft_sizing.form_words import in_form_words
 from shaft_sizing.input_checks import REPORT_FIELDS
 from shaft_sizing.input_loader import AUTO, InputError, is_auto
 
@@ -70,7 +70,8 @@ DEFAULT_DENSITY = PulleyInput().density[0]
 # Hesabın iletilerinde dosya yazımını gösteren parçalar → formdaki karşılığı
 FORM_WORDS = {
     "'belt_drive.center_distance_mm' değerini büyütün ya da auto yazın": "Eksen aralığını büyütün ya da boş bırakın",
-    "çapı 'belt_drive.large_diameter_mm' ile kendiniz yazın": "“Çap d2”yi seçip çapı kendiniz girin"}
+    "çapı 'belt_drive.large_diameter_mm' ile kendiniz yazın": "“Çap d2”yi seçip çapı kendiniz girin",
+    "Kayış sayısı ('belt_drive.max_belts')": "En çok kayış sayısı"}
 
 
 def pulley_field(i: int, name: str) -> str:
@@ -89,7 +90,7 @@ def hub_hint(form: dict[str, Any], i: int) -> str:
 
 def form_words(text: str) -> str:
     """Hesabın iletisi, dosyadaki alan adları yerine formdaki karşılıklarıyla."""
-    return replaced(text, FORM_WORDS)
+    return in_form_words(text, FORM_WORDS, lambda _, i: NAMES[i - 1].lower())
 
 
 # --------------------------------------------------------------------------- dosya → form
