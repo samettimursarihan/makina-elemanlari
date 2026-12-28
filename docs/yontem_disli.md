@@ -646,6 +646,8 @@ Testlerdeki beklenen değerler programdan bağımsız hesaplanmıştır. Bunlara
 - **STEP:** örneklerde katıların hacmi profilden bulunanla 10⁻⁴ (oran) içinde aynıdır; dosya geri
   okunup adlar, yerler, delikler ve helis yönleri denetlenir.
 - **Rapor satırları:** rapordaki sayısal satırlar, yazılan sayılardan yeniden hesaplanır.
+- **İkinci program:** aynı yöntem ayrı bir programda ikinci kez yazıldı. 22.500 rastgele çiftte sayılardaki
+  fark milyonda birin altındadır, kararlar aynıdır.
 
 ## Kaynaklar
 

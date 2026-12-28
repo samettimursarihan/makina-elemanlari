@@ -1,6 +1,7 @@
-# Yöntem, Girdiler ve Varsayımlar
+# Mil Hesabı: Yöntem, Girdiler ve Varsayımlar
 
-Bu belge hesap yöntemini, girdi alanlarını ve varsayımları ayrıntılı anlatır.
+Bu belge mil hesabının yöntemini, girdi alanlarını ve varsayımlarını ayrıntılı anlatır.
+Öteki iki hesap: [dişli çifti](yontem_disli.md) ve [kayış-kasnak](yontem_kayis.md).
 Kısa tanıtım için [README](../README.md) dosyasına bakın. Komutlar projenin ana
 klasöründe çalıştırılır.
 
@@ -27,6 +28,8 @@ pip install -r requirements.txt
 python -m shaft_sizing examples/ornek.yaml              # PNG: cikti/ornek_diyagramlar.png
 python -m shaft_sizing examples/ara_mil.yaml            # iki helis dişlili ara mil
 python -m shaft_sizing examples/kasnak_disli.yaml       # konsolda kasnak, yataklar arasında düz dişli
+python -m shaft_sizing examples/konveyor_giris.yaml     # konveyör tahriki: redüktörün giriş mili
+python -m shaft_sizing examples/konveyor_cikis.yaml     # konveyör tahriki: redüktörün çıkış mili
 python -m shaft_sizing girdi.yaml --output-dir sonuclar
 python -m pytest -v
 ```
@@ -69,7 +72,8 @@ kaplin 2. eleman sayılır. İki biçim aynı dosyada birlikte kullanılamaz.
 
 Örnekler: [ornek.yaml](../examples/ornek.yaml), [ara_mil.yaml](../examples/ara_mil.yaml),
 [kasnak_disli.yaml](../examples/kasnak_disli.yaml), [siki_gecme.yaml](../examples/siki_gecme.yaml),
-[kamali_mil.yaml](../examples/kamali_mil.yaml).
+[kamali_mil.yaml](../examples/kamali_mil.yaml), [konveyor_giris.yaml](../examples/konveyor_giris.yaml),
+[konveyor_cikis.yaml](../examples/konveyor_cikis.yaml).
 Eksik, bilinmeyen veya geçersiz bir alan olduğunda program Türkçe bir hata mesajı verir ve 1 çıkış koduyla durur. YAML dosyasında ondalık
 ayırıcı noktadır.
 
@@ -855,6 +859,8 @@ Kapatmak için açılan komut penceresini kapatın.
 - **Sonuçlar:** Üstte genel sonuç, d_min, en düşük S_yorulma, rulmanlar ve uyarı
   sayısı; altta Özet, Grafikler, Hesap adımları, Parça listesi ve Uyarılar sekmeleri.
   Girdi hatalıysa yalnızca Türkçe hata mesajı görünür, eski sonuçlar kaldırılır.
+- **Hata iletileri:** Dosyadaki alan adını değil, değerin formdaki yerini yazar: "Kademe çapı (2. satır) sıfırdan
+  büyük olmalı (girilen: 0)." Komut satırında ve açılamayan dosyada ise alan adı yazılır.
 - **Rijitlik:** Hesap, sol paneldeki "Rijitlik" sekmesinden açılır. Açıkken sonuçlarda da
   "Rijitlik" sekmesi görünür. Kütleler girilmeden diğer sonuçlar gösterilir ve genel
   sonuca "rijitlik hesaplanmadı" yazılır; bu durumda kaydedilen dosyada rijitlik ayarları olmaz.
@@ -893,6 +899,7 @@ Kapatmak için açılan komut penceresini kapatın.
 | `shaft_sizing/pipeline.py` | Tüm aşamaları çalıştıran akış (komut satırıyla ortak) |
 | `shaft_sizing/form_data.py` | Form ile YAML arasında dönüşüm, sayı yazımının denetimi, dişlinin ve kasnağın mil formuna yazılması |
 | `shaft_sizing/form_common.py` | Dişli ve kayış formlarının ortak dönüşüm ve aktarma parçaları |
+| `shaft_sizing/form_words.py` | Hata iletisindeki alan adlarının yerine formdaki karşılığını yazan ortak işlev |
 | `gear_sizing/form_data.py` | Dişli formu ile tasarım dosyası arasında dönüşüm |
 | `gear_sizing/transfer.py` | Dişli hesabından mile aktarılan değerler |
 | `belt_sizing/form_data.py` | Kayış formu ile tasarım dosyası arasında dönüşüm |

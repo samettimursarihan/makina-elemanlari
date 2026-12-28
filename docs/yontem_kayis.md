@@ -755,6 +755,7 @@ ve konik burç.
 
 Testlerdeki beklenen değerler programdan bağımsız hesaplanmıştır. Bunlara ek olarak:
 
+- **Yayımlanmış örnekler:** Gediktaş'ın problemlerinden 13 düz kayış sorusu, 63 değer (%1).
 - **Kuvvet dengesi:** dF/dθ = μ·F, küçük adımlarla β1 boyunca integre edilir. F1/F2 ile
   temas basıncının ve sürtünmenin bileşkesi olan Fr ve δ, 10⁻⁵ içinde aynı çıkar; çapraz
   sarılışta da.
@@ -774,6 +775,8 @@ Testlerdeki beklenen değerler programdan bağımsız hesaplanmıştır. Bunlara
   okunup adlar, yerler, sınır kutuları, delikler ve yuvalar denetlenir.
 - **Rapor satırları:** rapordaki sayısal satırlar, yazılan sayılardan yeniden hesaplanır;
   240 rastgele tasarım da denenir.
+- **İkinci program:** aynı yöntem ayrı bir programda ikinci kez yazıldı. 57.000 rastgele kayışta sayılardaki
+  fark milyonda birin altındadır, kararlar aynıdır.
 
 ## Kaynaklar
 
@@ -784,3 +787,4 @@ Testlerdeki beklenen değerler programdan bağımsız hesaplanmıştır. Bunlara
 - ISO 22 ve ISO 100: düz kayış kasnağının genişliği ve bombesi
 - DIN 6885: feder yuvası
 - Optibelt, V kayışı teknik el kitabı: güç değerleri
+- M. Gediktaş ve ark., *Makina Elemanları Problemleri*: sayısal karşılaştırma örnekleri

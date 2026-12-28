@@ -2,7 +2,7 @@
 setlocal
 chcp 65001 >nul
 cd /d "%~dp0"
-title Mil boyutlandırma arayüzü
+title Makina Elemanları Hesap Aracı
 
 set "PY=python"
 where python >nul 2>nul
