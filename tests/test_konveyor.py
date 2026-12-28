@@ -66,6 +66,13 @@ def test_belt():
     assert r.capacity >= r.design_power and r.notices == () and all(b.web is not None for b in r.bodies)
 
 
+def test_belt_input():
+    """Oran 2,4 yazılsa da aynı kasnaklar seçilir; bu yüzden girilen değerler ayrıca karşılaştırılır."""
+    inp = belt().inp
+    assert (inp.power_kw, inp.speed_rpm, inp.ratio, inp.max_belts, inp.service) == (
+        4, 1450, 2.5, 2, ("normal kalkış", "ağır", 16)) and inp.pulleys.bore == (28, 25)
+
+
 def test_gears():
     d, r = gears(), gears().result
     assert d.status == "UYGUN" and r.notices == ()

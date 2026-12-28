@@ -29,7 +29,9 @@ from tests.arayuz_ornekleri import (
     widget,
 )
 from tests.kayis_ornekleri import case
+from tests.test_selection import EXAMPLES
 
+CONVEYOR = {SHAFT: "konveyor_giris.yaml", GEAR: "disli/konveyor_disli.yaml", BELT: "kayis/konveyor_kayis.yaml"}
 KINDS = ("Dar V kayışı", "Düz kayış", "Dişli kayış")
 
 
@@ -176,9 +178,17 @@ def test_message_on_the_page(quick, page, field, text, wanted):  # noqa: F811
     assert [e.value for e in at.error] == [f"Girdi hatası: {wanted}"]
 
 
-def test_opened_file_keeps_the_field_names(quick):  # noqa: F811
-    at = upload(start(BELT), dump({"belt_drive": {"type": "v", "speed_rpm": "hızlı"}}))
-    assert at.error[0].value.startswith("Tasarım dosyası açılamadı.") and "'belt_drive." in at.error[0].value
+@pytest.mark.parametrize("page, data, wanted", [
+    (SHAFT, {"power_input": 5}, "Gücü mile veren eleman ('power_input') 1 ya da 2 olmalı (girilen: 5)."),
+    (GEAR, {"gear_pair": {"quality": 3}}, "Kalite ('gear_pair.quality') 4…12 arasında bir tam sayı olmalı (girilen: 3)."),
+    (BELT, {"belt_drive": {"speed_rpm": "hızlı"}}, "'belt_drive.speed_rpm' bir sayı olmalı (girilen: 'hızlı').")])
+def test_opened_file_keeps_the_field_names(quick, page, data, wanted):  # noqa: F811
+    """Dosyada düzeltilecek yer, dosyadaki adıyla yazılır."""
+    example = yaml.safe_load((EXAMPLES / CONVEYOR[page]).read_text(encoding="utf-8"))
+    for name, value in data.items():
+        example[name] = example[name] | value if isinstance(value, dict) else value
+    at = upload(start(page), dump(example))
+    assert at.error[0].value == f"Tasarım dosyası açılamadı. {wanted}"
 
 
 def test_message_of_the_library_is_not_shown(quick, monkeypatch):  # noqa: F811
