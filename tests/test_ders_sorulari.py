@@ -15,6 +15,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from belt_sizing.design import design_belt
+from belt_sizing.input_loader import parse_belt_input
+from belt_sizing.models import FlatResult
+from gear_sizing.design import design_pair
+from gear_sizing.input_loader import parse_gear_input
+from gear_sizing.models import GearPairResult
 from shaft_sizing.bearings import (
     BearingLoad,
     actual_life_hours,
@@ -47,6 +53,7 @@ ELEMANLAR = "İTÜ Makina Elemanları I"
 TITRESIM = "İTÜ Mekanik Titreşimler"
 MUKAVEMET = "Mukavemet 2"
 SOURCES = (GEDIKTAS, ELEMANLAR, TITRESIM, MUKAVEMET)
+METHODS = SHAFT, GEAR, BELT = ("mil", "dişli", "kayış")          # sorunun çözüldüğü hesap
 
 Value = tuple[str, float, float]      # (büyüklük, hesaplanan, beklenen)
 
@@ -56,14 +63,15 @@ class Question:
     source: str
     number: str
     solve: Callable[[], list[Value]]
+    method: str = SHAFT
 
 
 QUESTIONS: list[Question] = []
 
 
-def question(source: str, number: str):
+def question(source: str, number: str, method: str = SHAFT):
     def register(solve):
-        QUESTIONS.append(Question(source, number, solve))
+        QUESTIONS.append(Question(source, number, solve, method))
         return solve
     return register
 
@@ -459,6 +467,188 @@ def gediktas_3_7_2_10():
     return [("yan yüzey basıncı", s.pressure / 1e6, 15)]       # kaynak iki haneye yuvarlamış
 
 
+# ------------------------------------------------------------------ dişli çifti
+
+def gear_pair(torque, module, teeth, helix=0.0) -> GearPairResult:
+    """Genişlik, kalite ve malzeme sorulan değerleri etkilemez."""
+    return design_pair(parse_gear_input({"gear_pair": {
+        "torque_nm": torque, "speed_rpm": 1000, "module_mm": module, "teeth": list(teeth), "helix_angle_deg": helix,
+        "width_mm": 30, "quality": 7, "materials": ["16MnCr5", "16MnCr5"], "application_factor": 1}})).result
+
+
+@question(GEDIKTAS, "9.4", GEAR)
+def gediktas_9_4_disli():
+    return [("Ft", gear_pair(215.86, 4, (24, 48)).ft, 4497)]
+
+
+@question(GEDIKTAS, "9.5", GEAR)
+def gediktas_9_5():
+    r = gear_pair(20, 3, (18, 36))
+    return [("Ft", r.ft, 740.7), ("Fn", r.fn, 788)]
+
+
+@question(GEDIKTAS, "9.6", GEAR)
+def gediktas_9_6_disli():
+    r = gear_pair(253.24, 4, (19, 51))
+    return [("Ft", r.ft, 6664), ("Fr", r.fr, 2425)]
+
+
+@question(GEDIKTAS, "9.10", GEAR)
+def gediktas_9_10():
+    r = gear_pair(97.4, 4, (20, 30), helix=15)
+    return [("eksen aralığı", r.center_distance, 103.53), ("Ft", r.ft, 2352), ("Fr", r.fr, 886), ("Fa", r.fa, 630)]
+
+
+@question(GEDIKTAS, "9.11", GEAR)
+def gediktas_9_11():
+    r = gear_pair(716.2, 4, (30, 45), helix=20)
+    return [("taksimat çapı", r.d[0], 127.70), ("Ft", r.ft, 11220), ("Fr", r.fr, 4345), ("Fa", r.fa, 4084)]
+
+
+@question(GEDIKTAS, "9.12", GEAR)
+def gediktas_9_12():
+    r = gear_pair(100, 7.5, (20, 50), helix=20)
+    return [(name, value, expected) for name, values, wanted in (
+        ("taksimat çapı", r.d, (159.63, 399.07)), ("baş çapı", r.da, (174.63, 414.07)), ("taban çapı", r.df, (140.88, 380.32)))
+        for value, expected in zip(values, wanted)]
+
+
+@question(GEDIKTAS, "9.14", GEAR)
+def gediktas_9_14_disli():
+    r = gear_pair(640, 4, (44, 60))
+    return [("Ft", r.ft, 7273), ("Fr", r.fr, 2647)]
+
+
+# ------------------------------------------------------------------ düz kayış
+
+BG, BOOK_KW = 0.75, 1.02         # [kW] kitapta 1 BG = 75, 1 kW = 102 daN·m/s
+NO_CENTRIFUGAL = 1               # [kg/m³] kitabın santrifüj kuvvetini ihmal ettiği sorularda kayışın yoğunluğu
+
+
+def wrapped(d1, beta):
+    """Küçük kasnağı β [°] saran düzen. Büyük açı gergi kasnağı yerine çapraz sarılışla kurulur."""
+    d2, half = 4 * d1, math.cos(math.radians(beta) / 2)
+    if beta == 180:
+        return {"small_diameter_mm": d1, "large_diameter_mm": d1, "center_distance_mm": 3 * d1}
+    crossed = beta > 180
+    return {"small_diameter_mm": d1, "large_diameter_mm": d2, "crossed": crossed,
+            "center_distance_mm": (d1 + d2) / (-2 * half) if crossed else (d2 - d1) / (2 * half)}
+
+
+def pulleys(d1, d2, a, crossed=False):
+    return {"small_diameter_mm": d1, "large_diameter_mm": d2, "center_distance_mm": a, "crossed": crossed}
+
+
+def flat_belt(layout, speed_rpm, power_kw=1.0, s=5, b=100, friction=0.3, stress=5.0, bending=50, density=NO_CENTRIFUGAL,
+              torque=None) -> FlatResult:
+    """Varsayılanı bırakılan değer, sorulan büyüklükleri etkilemez."""
+    load = {"power_kw": power_kw} if torque is None else {"torque_nm": torque}
+    return design_belt(parse_belt_input({"belt_drive": {
+        "type": "flat", **load, "speed_rpm": speed_rpm, "service_factor": 1, **layout, "thickness_mm": s, "width_mm": b,
+        "friction": friction,
+        "material": {"allowable_stress_mpa": stress, "bending_modulus_mpa": bending, "density_kg_m3": density}}})).result
+
+
+def wrap(r: FlatResult) -> float:
+    return math.degrees(r.wrap[0])
+
+
+@question(GEDIKTAS, "7.3", BELT)
+def gediktas_7_3():
+    r = flat_belt(pulleys(160, 960, 1550), 600, 6 * BG, s=4, b=140, friction=0.25, bending=160, stress=10)
+    return [("hız", r.speed, 5.03), ("Ft", r.ft, 895), ("sarılma açısı", wrap(r), 150), ("eğilme gerilmesi", r.sigma_bend, 4),
+            ("çekme gerilmesi", r.sigma_tight, 3.3), ("toplam gerilme", r.sigma_total, 7.3)]
+
+
+@question(GEDIKTAS, "7.5", BELT)
+def gediktas_7_5():
+    r = flat_belt(pulleys(250, 750, 1250), 970, 25 * BOOK_KW, s=8, b=180, friction=0.35, stress=5, bending=70, density=900)
+    return [("hız", r.speed, 12.7), ("Ft", r.ft, 2008), ("sarılma açısı", wrap(r), 158)]
+
+
+@question(GEDIKTAS, "7.6", BELT)
+def gediktas_7_6():
+    m = math.exp(0.3 * math.pi)                                 # iki kolun toplamı 2500 N verilmiş
+    r = flat_belt(wrapped(250, 180), 1000, torque=2500 * (m - 1) / (m + 1) * 0.125, s=5, b=150, friction=0.3, stress=4.5,
+                  bending=70, density=950)
+    return [("F1", r.tight, 1800), ("F2", r.slack, 700), ("Ft", r.ft, 1100), ("hız", r.speed, 13.1),
+            ("mil kuvveti", r.shaft_force, 2500), ("güç", r.power / BG, 19)]
+
+
+@question(GEDIKTAS, "7.7", BELT)
+def gediktas_7_7():
+    r = flat_belt(pulleys(200, 300, 750, crossed=True), 750, 5 * BG, s=6, b=60, friction=0.3, stress=4, bending=50)
+    return [("hız", r.speed, 7.85), ("Ft", r.ft, 478), ("sarılma açısı", wrap(r), 219), ("F1", r.tight, 700),
+            ("F2", r.slack, 222), ("çekme gerilmesi", r.sigma_tight, 1.95), ("toplam gerilme", r.sigma_total, 3.45),
+            ("kayış boyu", r.length, 2365), ("eğilme frekansı", r.bend_frequency, 6.64)]
+
+
+@question(GEDIKTAS, "7.8", BELT)
+def gediktas_7_8():
+    belt = {"s": 4, "b": 100, "friction": 0.35, "stress": 4, "bending": 80}
+    r, tensioned = (flat_belt(layout, 600, **belt) for layout in (pulleys(160, 800, 800), wrapped(160, 220)))
+    return [("hız", r.speed, 5.03), ("sarılma açısı", wrap(r), 133), ("iletilebilen güç", r.capacity / BG, 3),
+            ("iletilebilen güç", tensioned.capacity / BG, 4)]
+
+
+@question(GEDIKTAS, "7.14", BELT)
+def gediktas_7_14():
+    r = flat_belt(wrapped(200, 180), 750, 5 * BG, s=4, b=80, friction=0.3, stress=4.5, bending=70)
+    return [("Ft", r.ft, 478), ("hız", r.speed, 7.85), ("F1", r.tight, 784), ("F2", r.slack, 306),
+            ("gerekli genişlik", r.required_width, 63.2)]
+
+
+@question(GEDIKTAS, "7.15", BELT)
+def gediktas_7_15():
+    r = flat_belt(wrapped(250, 200), 900, 10 * BG, s=5, b=60, friction=0.35, stress=5.5, bending=30, density=1250)
+    return [("Ft", r.ft, 637), ("hız", r.speed, 11.8), ("F1", r.tight, 904), ("F2", r.slack, 267),
+            ("gerekli genişlik", r.required_width, 38.5)]
+
+
+@question(GEDIKTAS, "7.17", BELT)
+def gediktas_7_17():
+    r = flat_belt(pulleys(150, 400, 350), 2000)
+    return [("hız", r.speed, 15.7), ("kayış boyu", r.length, 1608)]
+
+
+@question(GEDIKTAS, "7.18", BELT)
+def gediktas_7_18():
+    r = flat_belt(pulleys(160, 800, 600), 1000)
+    return [("sarılma açısı", wrap(r), 116), ("hız", r.speed, 8.4)]
+
+
+@question(GEDIKTAS, "7.19", BELT)
+def gediktas_7_19():
+    r = flat_belt(pulleys(160, 450, 500), 1500)
+    return [("sarılma açısı", wrap(r), 146), ("hız", r.speed, 12.56), ("kayış boyu", r.length, 2000)]
+
+
+@question(GEDIKTAS, "7.20", BELT)
+def gediktas_7_20():
+    r = flat_belt(pulleys(180, 560, 500), 1000)
+    return [("sarılma açısı", wrap(r), 135), ("hız", r.speed, 9.42)]
+
+
+@question(GEDIKTAS, "7.21", BELT)
+def gediktas_7_21():
+    belt = {"s": 5, "b": 100, "friction": 0.4, "stress": 5, "bending": 40, "density": 10000 / 9.81}
+    capacity = flat_belt(wrapped(200, 195), 1432, **belt).capacity
+    r = flat_belt(wrapped(200, 195), 1432, capacity, **belt)    # kayış, iletebildiği güçle yüklü
+    return [("hız", r.speed, 15), ("eğilme gerilmesi", r.sigma_bend, 1), ("santrifüj gerilmesi", r.sigma_centrifugal, 0.23),
+            ("çekme gerilmesi", r.sigma_tight, 3.77), ("F1", r.tight, 1885), ("F2", r.slack, 483),
+            ("iletilebilen güç", r.capacity, 21)]
+
+
+@question(GEDIKTAS, "7.22", BELT)
+def gediktas_7_22():
+    r = flat_belt(wrapped(300, 176), 1000, 30, s=2, b=100, friction=0.3, stress=30, bending=2000, density=1100)
+    plain = flat_belt(pulleys(300, 500, 1500), 1000)            # gergi kasnağı olmadan
+    return [("hız", r.speed, 15.7), ("Ft", r.ft, 1910), ("F1", r.tight, 3175), ("F2", r.slack, 1265),
+            ("çekme gerilmesi", r.sigma_tight, 16), ("eğilme gerilmesi", r.sigma_bend, 13.3),
+            ("santrifüj gerilmesi", r.sigma_centrifugal, 0.271139), ("toplam gerilme", r.sigma_total, 29.6),
+            ("sarılma açısı", wrap(plain), 172)]
+
+
 # ------------------------------------------------------------------ testler ve README tablosu
 
 @pytest.mark.parametrize("q", QUESTIONS, ids=lambda q: q.solve.__name__)
@@ -471,21 +661,22 @@ def readme_lines() -> list[str]:
     """README "Doğrulama" bölümündeki özet ve tablo satırları."""
     def order(q: Question):
         numbers = [int(n) for n in re.findall(r"\d+", q.number)] if q.source == GEDIKTAS else []
-        return SOURCES.index(q.source), numbers
+        return METHODS.index(q.method), SOURCES.index(q.source), numbers
 
     def percent(values: list[Value]) -> str:
         return f"{max(abs(abs(c) / e - 1) for _, c, e in values) * 100:.2f}".replace(".", ",")
 
-    solved: dict[tuple[str, str], list[list[Value]]] = {}
+    solved: dict[tuple[str, str, str], list[list[Value]]] = {}
     for q in sorted(QUESTIONS, key=order):
-        solved.setdefault((q.source, q.number), []).append(q.solve())
-    count = sum(len(ways[0]) for ways in solved.values())      # iki yolla çözülen soru bir kez sayılır
+        solved.setdefault((q.method, q.source, q.number), []).append(q.solve())
+    count = sum(len(ways[0]) for ways in solved.values())      # aynı hesapta iki yolla çözülen soru bir kez sayılır
+    questions = {(source, number) for _, source, number in solved}      # iki hesapta kullanılan soru da bir sorudur
     everything = [v for ways in solved.values() for values in ways for v in values]
-    lines = [f"{len(solved)} soruda {count} değer; en büyük fark %{percent(everything)}"]
-    for (source, number), ways in solved.items():
+    lines = [f"{len(questions)} soruda {count} değer; en büyük fark %{percent(everything)}"]
+    for (method, source, number), ways in solved.items():
         values = [v for way in ways for v in way]
         names = ", ".join(dict.fromkeys(name for name, *_ in values))
-        lines.append(f"| {source} | {number} | {names} | {percent(values)} |")
+        lines.append(f"| {method} | {source} | {number} | {names} | {percent(values)} |")
     return lines
 
 

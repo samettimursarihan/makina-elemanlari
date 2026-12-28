@@ -169,48 +169,68 @@ Grafikler sekmesi, ara mil:
 ### Ders ve sınav sorularıyla karşılaştırma
 
 Kaynaklardaki sorular programla çözülüp kaynaktaki cevaplarla karşılaştırıldı:
-34 soruda 109 değer; en büyük fark %0,91.
+51 soruda 193 değer; en büyük fark %0,92.
 Testlerde izin verilen sınır %1'dir ([tests/test_ders_sorulari.py](tests/test_ders_sorulari.py)).
 
 <details>
 <summary>Soru tablosu</summary>
 
-| Kaynak | Soru | Karşılaştırılan büyüklük | En büyük fark (%) |
-|---|---|---|---|
-| Gediktaş | 3.5.1 | presleme kuvveti | 0,00 |
-| Gediktaş | 3.5.2 | yüzey basıncı | 0,02 |
-| Gediktaş | 3.5.3 | yüzey basıncı, kayma momenti, ısıtma sıcaklığı | 0,50 |
-| Gediktaş | 3.5.4 | gerekli basınç, gerekli sıkılık, ısıtma sıcaklığı | 0,38 |
-| Gediktaş | 3.5.10 | yüzey basıncı | 0,02 |
-| Gediktaş | 3.7.2.10 | yan yüzey basıncı | 0,91 |
-| Gediktaş | 4.1 | tork, Ft, Fr, yatak tepkileri, moment | 0,12 |
-| Gediktaş | 4.2 | tork, Ft, Fr, moment, eğilme gerilmesi, kayma gerilmesi | 0,16 |
-| Gediktaş | 4.3 | yatak tepkileri, moment | 0,02 |
-| Gediktaş | 4.4 | yatak tepkileri, moment | 0,13 |
-| Gediktaş | 4.5 | yatak tepkileri, moment | 0,09 |
-| Gediktaş | 4.6 | yatak tepkileri, moment, çap | 0,11 |
-| Gediktaş | 4.9 | çap | 0,02 |
-| Gediktaş | 4.11 | yatak tepkileri, moment | 0,03 |
-| Gediktaş | 4.12 | yatak tepkileri, moment | 0,06 |
-| Gediktaş | 6.3.3 | yatak tepkileri, ömür oranı | 0,00 |
-| Gediktaş | 6.3.6 | eşdeğer yük, ömür | 0,69 |
-| Gediktaş | 6.3.19 | yatak tepkileri, gerekli C | 0,13 |
-| Gediktaş | 6.3.20 | gerekli C | 0,08 |
-| Gediktaş | 9.4 | yatak tepkileri, moment | 0,01 |
-| Gediktaş | 9.6 | tork, Ft, Fr, yatak tepkileri | 0,04 |
-| Gediktaş | 9.14 | yatak tepkileri | 0,20 |
-| İTÜ Makina Elemanları I | final 14.01.2005, soru 6 | yatak tepkileri, gerekli C | 0,03 |
-| İTÜ Makina Elemanları I | 2. yıliçi 19.12.2005, soru 5 | rijitlik, birinci kritik devir | 0,02 |
-| İTÜ Makina Elemanları I | final 12.08.2011, soru 5 | gerekli C | 0,00 |
-| İTÜ Makina Elemanları I | final 07.08.2009, soru 5 | ömür | 0,00 |
-| İTÜ Makina Elemanları I | çözümlü soru, kren tekeri | gerekli basınç, gerekli sıkılık, göbeğin kaldırdığı basınç, ısıtma sıcaklığı | 0,27 |
-| İTÜ Makina Elemanları I | çözümlü soru, küçük dişli | tork, gerekli basınç, gerekli sıkılık | 0,10 |
-| İTÜ Mekanik Titreşimler | 1. vize, soru 9 | birinci kritik devir | 0,11 |
-| İTÜ Mekanik Titreşimler | 2. vize 09.12.2013, soru 1 | birinci kritik devir | 0,00 |
-| İTÜ Mekanik Titreşimler | 1. vize, soru 3 | rijitlik, doğal frekans | 0,09 |
-| İTÜ Mekanik Titreşimler | 1. vize, soru 8 | rijitlik, doğal frekans | 0,10 |
-| Mukavemet 2 | kademeli mil | dönme açısı | 0,04 |
-| Mukavemet 2 | dört torklu mil | tork, kayma gerilmesi | 0,03 |
+| Hesap | Kaynak | Soru | Karşılaştırılan büyüklük | En büyük fark (%) |
+|---|---|---|---|---|
+| mil | Gediktaş | 3.5.1 | presleme kuvveti | 0,00 |
+| mil | Gediktaş | 3.5.2 | yüzey basıncı | 0,02 |
+| mil | Gediktaş | 3.5.3 | yüzey basıncı, kayma momenti, ısıtma sıcaklığı | 0,50 |
+| mil | Gediktaş | 3.5.4 | gerekli basınç, gerekli sıkılık, ısıtma sıcaklığı | 0,38 |
+| mil | Gediktaş | 3.5.10 | yüzey basıncı | 0,02 |
+| mil | Gediktaş | 3.7.2.10 | yan yüzey basıncı | 0,91 |
+| mil | Gediktaş | 4.1 | tork, Ft, Fr, yatak tepkileri, moment | 0,12 |
+| mil | Gediktaş | 4.2 | tork, Ft, Fr, moment, eğilme gerilmesi, kayma gerilmesi | 0,16 |
+| mil | Gediktaş | 4.3 | yatak tepkileri, moment | 0,02 |
+| mil | Gediktaş | 4.4 | yatak tepkileri, moment | 0,13 |
+| mil | Gediktaş | 4.5 | yatak tepkileri, moment | 0,09 |
+| mil | Gediktaş | 4.6 | yatak tepkileri, moment, çap | 0,11 |
+| mil | Gediktaş | 4.9 | çap | 0,02 |
+| mil | Gediktaş | 4.11 | yatak tepkileri, moment | 0,03 |
+| mil | Gediktaş | 4.12 | yatak tepkileri, moment | 0,06 |
+| mil | Gediktaş | 6.3.3 | yatak tepkileri, ömür oranı | 0,00 |
+| mil | Gediktaş | 6.3.6 | eşdeğer yük, ömür | 0,69 |
+| mil | Gediktaş | 6.3.19 | yatak tepkileri, gerekli C | 0,13 |
+| mil | Gediktaş | 6.3.20 | gerekli C | 0,08 |
+| mil | Gediktaş | 9.4 | yatak tepkileri, moment | 0,01 |
+| mil | Gediktaş | 9.6 | tork, Ft, Fr, yatak tepkileri | 0,04 |
+| mil | Gediktaş | 9.14 | yatak tepkileri | 0,20 |
+| mil | İTÜ Makina Elemanları I | final 14.01.2005, soru 6 | yatak tepkileri, gerekli C | 0,03 |
+| mil | İTÜ Makina Elemanları I | 2. yıliçi 19.12.2005, soru 5 | rijitlik, birinci kritik devir | 0,02 |
+| mil | İTÜ Makina Elemanları I | final 12.08.2011, soru 5 | gerekli C | 0,00 |
+| mil | İTÜ Makina Elemanları I | final 07.08.2009, soru 5 | ömür | 0,00 |
+| mil | İTÜ Makina Elemanları I | çözümlü soru, kren tekeri | gerekli basınç, gerekli sıkılık, göbeğin kaldırdığı basınç, ısıtma sıcaklığı | 0,27 |
+| mil | İTÜ Makina Elemanları I | çözümlü soru, küçük dişli | tork, gerekli basınç, gerekli sıkılık | 0,10 |
+| mil | İTÜ Mekanik Titreşimler | 1. vize, soru 9 | birinci kritik devir | 0,11 |
+| mil | İTÜ Mekanik Titreşimler | 2. vize 09.12.2013, soru 1 | birinci kritik devir | 0,00 |
+| mil | İTÜ Mekanik Titreşimler | 1. vize, soru 3 | rijitlik, doğal frekans | 0,09 |
+| mil | İTÜ Mekanik Titreşimler | 1. vize, soru 8 | rijitlik, doğal frekans | 0,10 |
+| mil | Mukavemet 2 | kademeli mil | dönme açısı | 0,04 |
+| mil | Mukavemet 2 | dört torklu mil | tork, kayma gerilmesi | 0,03 |
+| dişli | Gediktaş | 9.4 | Ft | 0,00 |
+| dişli | Gediktaş | 9.5 | Ft, Fn | 0,04 |
+| dişli | Gediktaş | 9.6 | Ft, Fr | 0,02 |
+| dişli | Gediktaş | 9.10 | eksen aralığı, Ft, Fr, Fa | 0,04 |
+| dişli | Gediktaş | 9.11 | taksimat çapı, Ft, Fr, Fa | 0,03 |
+| dişli | Gediktaş | 9.12 | taksimat çapı, baş çapı, taban çapı | 0,00 |
+| dişli | Gediktaş | 9.14 | Ft, Fr | 0,00 |
+| kayış | Gediktaş | 7.3 | hız, Ft, sarılma açısı, eğilme gerilmesi, çekme gerilmesi, toplam gerilme | 0,82 |
+| kayış | Gediktaş | 7.5 | hız, Ft, sarılma açısı | 0,68 |
+| kayış | Gediktaş | 7.6 | F1, F2, Ft, hız, mil kuvveti, güç | 0,86 |
+| kayış | Gediktaş | 7.7 | hız, Ft, sarılma açısı, F1, F2, çekme gerilmesi, toplam gerilme, kayış boyu, eğilme frekansı | 0,30 |
+| kayış | Gediktaş | 7.8 | hız, sarılma açısı, iletilebilen güç | 0,92 |
+| kayış | Gediktaş | 7.14 | Ft, hız, F1, F2, gerekli genişlik | 0,38 |
+| kayış | Gediktaş | 7.15 | Ft, hız, F1, F2, gerekli genişlik | 0,79 |
+| kayış | Gediktaş | 7.17 | hız, kayış boyu | 0,07 |
+| kayış | Gediktaş | 7.18 | sarılma açısı, hız | 0,40 |
+| kayış | Gediktaş | 7.19 | sarılma açısı, hız, kayış boyu | 0,19 |
+| kayış | Gediktaş | 7.20 | sarılma açısı, hız | 0,25 |
+| kayış | Gediktaş | 7.21 | hız, eğilme gerilmesi, santrifüj gerilmesi, çekme gerilmesi, F1, F2, iletilebilen güç | 0,33 |
+| kayış | Gediktaş | 7.22 | hız, Ft, F1, F2, çekme gerilmesi, eğilme gerilmesi, santrifüj gerilmesi, toplam gerilme, sarılma açısı | 0,87 |
 
 </details>
 
