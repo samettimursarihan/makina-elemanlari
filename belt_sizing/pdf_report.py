@@ -78,6 +78,7 @@ SOURCES = (                      # (ilgilendirdiği kayış türleri, kaynak)
     ((FLAT,), "ISO 22 ve ISO 100: düz kayış kasnağının genişliği ve bombesi"),
     ((FLAT, V, TIMING), KEYWAY_SOURCE),
     ((V,), "Optibelt, V kayışı teknik el kitabı: güç değerleri"),
+    ((), "M. Gediktaş ve ark., Makina Elemanları Problemleri: sayısal karşılaştırma örnekleri"),      # yalnız belgede
 )
 DISCLAIMER = "Bu rapor standartlara uygunluk belgesi değildir."
 AUTO = "program seçer"
