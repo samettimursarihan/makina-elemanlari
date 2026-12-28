@@ -55,7 +55,8 @@ def test_every_input_field_is_described():
 
 
 def test_examples():
-    assert re.findall(r"examples/kayis/(\w+)\.yaml", DOC) == ["v", "v_secili", "duz", "disli_kayis", "govdeli"]
+    assert re.findall(r"examples/kayis/(\w+)\.yaml", DOC) == ["v", "v_secili", "duz", "disli_kayis", "govdeli",
+                                                             "konveyor_kayis"]
     assert set(EXAMPLE_NAMES) == {"v", "v_secili", "duz", "disli_kayis", "govdeli"}
 
 

@@ -35,6 +35,7 @@ python -m gear_sizing examples/disli/duz.yaml      # modülü verilmiş düz di�
 python -m gear_sizing examples/disli/helis.yaml    # eksen aralığı verilmiş helis dişli çifti
 python -m gear_sizing examples/disli/modul.yaml    # modülü program seçer
 python -m gear_sizing examples/disli/delikli.yaml  # delikli, feder yuvalı; pinyonun gövdesi ince
+python -m gear_sizing examples/disli/konveyor_disli.yaml  # konveyör tahriki: redüktörün helis dişli çifti
 
 python -m gear_sizing examples/disli/delikli.yaml --pdf --step   # çizimler, STEP ve PDF de üretilir
 ```

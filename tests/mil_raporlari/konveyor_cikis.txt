@@ -1,0 +1,598 @@
+================================================================
+MİL BOYUTLANDIRMA – 1. AŞAMA (statik, von Mises)
+================================================================
+Güç P = 4000 W, devir n = 145,0 d/dk, dönüş: saat yönünün tersi (sol uçtan bakınca)
+Yataklar: A x = 0,0 mm, B x = 90,0 mm; sabit yatak: B
+Dişli: x = 45,0 mm, d = 200,0 mm, α_n = 22,3°, β = 15,2° (sağ helis), kavrama yeri 270°; gücü mile verir
+Kaplin: x = 154,0 mm; milden güç alır
+Re = 335,0 MPa, S = 2,00
+
+1. Tork
+-------
+ω = 2π·n/60
+  = 2π·145,0/60 = 15,184 rad/s
+T = P/ω
+  = 4000 / 15,184 = 263,429 N·m
+
+2. Eleman kuvvetleri
+--------------------
+Yönler mile sol uçtan bakınca: 0° yukarı, 90° sağa, 180° aşağı, 270° sola.
+Bileşenlerde artı yönler: düşey yukarı, yatay sağa (sol uçtan bakınca), eksenel mil boyunca sağ uca doğru.
+
+■ Dişli (gücü mile verir)
+  Ft = 2T/d
+     = 2·263,429 / 0,200 = 2634,29 N, yönü 180° (aşağı)
+  Fr = Ft·tan(α_n)/cos(β)
+     = 2634,29·tan(22,3°)/cos(15,2°) = 1119,48 N, yönü 90° (sağa)
+  Fa = Ft·tan(β)
+     = 2634,29·tan(15,2°) → Fa = 717,69 N, sağa
+  ΔM = (d/2)·Fa, Fa eksenden d/2 kaçık etkidiği için eğilme momenti burada sıçrar
+     = 0,1000·717,69 = 71,769 N·m, (düşey, yatay) = (0,000; -71,769) N·m
+  (düşey, yatay, eksenel) = (-2634,29; 1119,48; 717,69) N
+
+■ Kaplin (milden güç alır)
+  Yalnız tork iletir; kuvveti yok.
+
+3. Yatak tepkileri
+------------------
+Kuvvetler N, konumlar mm, ΔM N·mm.
+ΣM_A = 0 → R_B = −[Σ F_i·(x_i − x_A) − Σ ΔM_i]/(x_B − x_A)
+ΣF   = 0 → R_A = −Σ F_i − R_B
+Düşey düzlem:
+  R_By = −[(-2634,29)·(45,0 − 0,0)] / (90,0 − 0,0) = 1317,14 N
+  R_Ay = −[(-2634,29)] − 1317,14 = 1317,14 N
+  Kontrol: ΣF = 0,000000 N, ΣM_A = 0,000000 N·m
+Yatay düzlem:
+  R_Bz = −[1119,48·(45,0 − 0,0) − (-71769)] / (90,0 − 0,0) = -1357,17 N
+  R_Az = −[1119,48] − (-1357,17) = 237,69 N
+  Kontrol: ΣF = 0,000000 N, ΣM_A = 0,000000 N·m
+Bileşke tepkiler: R = √(R_y² + R_z²)
+  R_A = √(1317,14² + 237,69²) = 1338,42 N
+  R_B = √(1317,14² + (-1357,17)²) = 1891,24 N
+Eksenel tepki (sabit yatak B): R_x = −Σ Fx = −[717,69] = -717,69 N (sola)
+
+4. Kesme, eğilme momenti, tork ve eksenel kuvvet dağılımı
+---------------------------------------------------------
+V(x) = Σ F_i (x_i < x; x⁺ için x_i ≤ x),  M(x) = Σ [F_i·(x − x_i) + ΔM_i],  M = √(M_y² + M_z²)
+T(x) = kesitin sağındaki dış torkların toplamı
+N(x) = −Σ Fx (kesitin solundakiler, sabit yatağın tepkisi dahil); çekme artı
+    x [mm]    V_y [N]    V_z [N]  M_y [N·m]  M_z [N·m]   M [N·m]   T [N·m]      N [N]
+      0,0⁻       0,00       0,00       0,00       0,00      0,00      0,00       0,00
+      0,0⁺    1317,14     237,69       0,00       0,00      0,00      0,00       0,00
+     45,0⁻    1317,14     237,69      59,27      10,70     60,23      0,00       0,00
+     45,0⁺   -1317,14    1357,17      59,27     -61,07     85,11   -263,43    -717,69
+     90,0⁻   -1317,14    1357,17       0,00       0,00      0,00   -263,43    -717,69
+     90,0⁺       0,00       0,00       0,00       0,00      0,00   -263,43       0,00
+    154,0⁻       0,00       0,00       0,00       0,00      0,00   -263,43       0,00
+    154,0⁺       0,00       0,00       0,00       0,00      0,00      0,00       0,00
+M_max = √(M_y² + M_z²) = √(59,27² + (-61,07)²) = 85,11 N·m  (x = 45,0 mm)
+Eksenel kuvvet bölgeleri:
+  45,0…90,0 mm: N = -717,69 N (basma)
+
+5. Kritik kesit ve minimum dolu mil çapı (von Mises)
+----------------------------------------------------
+σ = 32M/(πd³) + 4|N|/(πd²), τ = 16T/(πd³), σ_eş = √(σ² + 3τ²) ≤ Re/S
+Aday kesitler (x⁻ ve x⁺ ayrı ayrı):
+  x =     0,0⁻ mm: M = 0,00 N·m, T = 0,00 N·m, N = 0,00 N → d = 0,00 mm
+  x =     0,0⁺ mm: M = 0,00 N·m, T = 0,00 N·m, N = 0,00 N → d = 0,00 mm
+  x =    45,0⁻ mm: M = 60,23 N·m, T = 0,00 N·m, N = 0,00 N → d = 15,41 mm
+  x =    45,0⁺ mm: M = 85,11 N·m, T = -263,43 N·m, N = -717,69 N → d = 24,58 mm
+  x =    90,0⁻ mm: M = 0,00 N·m, T = -263,43 N·m, N = -717,69 N → d = 24,03 mm
+  x =    90,0⁺ mm: M = 0,00 N·m, T = -263,43 N·m, N = 0,00 N → d = 24,03 mm
+  x =   154,0⁻ mm: M = 0,00 N·m, T = -263,43 N·m, N = 0,00 N → d = 24,03 mm
+  x =   154,0⁺ mm: M = 0,00 N·m, T = 0,00 N·m, N = 0,00 N → d = 0,00 mm
+Kritik kesit: x = 45,0⁺ mm, M = 85,11 N·m, T = -263,43 N·m, N = -717,69 N
+d = [16·S/(π·Re) · √(4·(M + |N|·d/8)² + 3T²)]^(1/3), d iki tarafta da olduğu için yinelemeyle
+  = [16·2,00/(π·335,0·10⁶) · √(4·(85,11 + 717,69·0,02458/8)² + 3·(-263,43)²)]^(1/3)
+  = [3,0406e-08 · 488,55]^(1/3)
+  = 0,02458 m = 24,58 mm
+
+SONUÇ: d_min = 24,58 mm
+
+================================================================
+2. AŞAMA – KADEMELİ MİL, YORULMA VE AKMA KONTROLÜ
+================================================================
+σ_eD = 280,0 MPa, σ_eAk = 470,0 MPa, Rm = 600,0 MPa, Re = 335,0 MPa, τ_em = 32,0 MPa
+Yüzey: ince talaş, hedef S = 2,00
+Burulma: sabit; R = Tmin/Tmax = 1
+Kademeler: -10…24 mm Ø40; 24…68 mm Ø50; 68…79 mm Ø58; 79…106 mm Ø40; 106…198 mm Ø35
+
+1. Ön çap (yalnız burulma)
+--------------------------
+d = [16T/(π·τ_em)]^(1/3)
+  = [16·263,429/(π·32,0·10⁶)]^(1/3)
+  = 0,03474 m = 34,74 mm
+
+2. Yüzey faktörü
+----------------
+b1(ince talaş, Rm = 600 MPa) = 0,9000
+
+3. Kritik kesitler
+------------------
+N₁: tam torktaki, N_R: r = R iken eksenel kuvvet (çekme artı).
+βk'si otomatik kesitlerde gerekli çap aranırken βk'ler mevcut ölçülerdeki değerinde kalır.
+
+■ Kademe 1 – x = 24,0 mm, çentik: kademe
+  d = 40,0 mm (kademe geçişi: küçük çap)
+  βk otomatik (DIN 743-2):
+    D = 50 mm, r = 2 mm, t = (D − d)/2 = (50 − 40)/2 = 5 mm
+    αk_e = 1 + 1/√(0,62·r/t + 11,6·(r/d)·(1 + 2r/d)² + 0,2·(r/t)³·d/D)
+         = 1 + 1/√(0,62·2/5 + 11,6·(2/40)·(1 + 2·2/40)² + 0,2·(2/5)³·40/50) = 2,021
+    αk_b = 1 + 1/√(3,4·r/t + 38·(r/d)·(1 + 2r/d)² + (r/t)²·d/D)
+         = 1 + 1/√(3,4·2/5 + 38·(2/40)·(1 + 2·2/40)² + (2/5)²·40/50) = 1,514
+    d/D = 40/50 = 0,800 > 0,67 → φ = 1/(4·√(t/r) + 2) = 1/(4·√(5/2) + 2) = 0,1201
+    G'_e = 2,3·(1 + φ)/r = 2,3·(1 + 0,1201)/2 = 1,2881 1/mm
+    G'_b = 1,15/r = 1,15/2 = 0,5750 1/mm
+    n_e = 1 + √G'_e·10^−(0,33 + Re/712) = 1 + √1,2881·10^−(0,33 + 335,0/712) = 1,180
+    n_b = 1 + √G'_b·10^−(0,33 + Re/712) = 1 + √0,5750·10^−(0,33 + 335,0/712) = 1,120
+    βk_e = αk_e/n_e = 2,021/1,180 = 1,713
+    βk_b = αk_b/n_b = 1,514/1,120 = 1,352
+  [x]  M = 32,122 N·m, T = 0,000 N·m, N = 0,00 N
+    σ_eg = 32M/(πd³)
+         = 32·32,122/(π·0,0400³) = 5,11 MPa
+    τ = 16T/(πd³)
+      = 16·0,000/(π·0,0400³) = 0,00 MPa
+    τ_bd = τ·(1 + R)/2 = 0,00·(1 + 1)/2 = 0,00 MPa
+    τ_bg = τ·(1 − R)/2 = 0,00·(1 − 1)/2 = 0,00 MPa
+    σ_çd = 4·|N₁ + N_R|/(2πd²) = 4·|0,00 + 0,00|/(2π·0,0400²) = 0,00 MPa
+    σ_çg = 4·|N₁ − N_R|/(2πd²) = 4·|0,00 − 0,00|/(2π·0,0400²) = 0,00 MPa
+    σ_vm = √(σ_çd² + 3τ_bd²) = √(0,00² + 3·0,00²) = 0,00 MPa
+    σ_vg = √((σ_eg + σ_çg)² + 3τ_bg²) = √((5,11 + 0,00)² + 3·0,00²) = 5,11 MPa
+    σ_vg,k = √((βk_e·σ_eg)² + 3·(βk_b·τ_bg)²)
+           = √((1,713·5,11)² + 3·(1,352·0,00)²) = 8,76 MPa
+    σ_ed' = min[σ_eD − σ_vm·(1 − tan36°), σ_eAk − σ_vm]
+          = min[280,0 − 0,00·(1 − 0,7265), 470,0 − 0,00]
+          = min[280,00, 470,00] = 280,00 MPa
+    b0(d = 40,0 mm) = 0,8500
+    S_yorulma = σ_ed'·b0·b1/σ_vg,k
+              = 280,00·0,8500·0,9000/8,76 = 24,461
+    S_akma = Re/√((σ_e + σ_ç)² + 3τ²), tam torkla
+           = 335,0/√((5,11 + 0,00)² + 3·0,00²) = 65,527
+    Gerekli çap (S_yorulma ≥ 2,00 ve S_akma ≥ 2,00): 16,61 mm
+  Sonuç: gerekli d = 16,61 mm, mevcut d = 40,0 mm → UYGUN
+
+■ Çark feder yuvası – x = 45,0 mm, çentik: feder yuvası
+  d = 50,0 mm
+  βk otomatik (DIN 743-2):
+    βk_e = 3·(Rm/1000)^0,38 = 3·(600,0/1000)^0,38 = 2,471
+    βk_b = 0,56·βk_e + 0,1 = 0,56·2,471 + 0,1 = 1,484
+  Eğilme momenti, tork ve eksenel kuvvet bu kesitte sıçrama yapıyor; x⁻ ve x⁺ ayrı hesaplanıyor.
+  [x⁻ (sol)]  M = 60,229 N·m, T = 0,000 N·m, N = 0,00 N
+    σ_eg = 32M/(πd³)
+         = 32·60,229/(π·0,0500³) = 4,91 MPa
+    τ = 16T/(πd³)
+      = 16·0,000/(π·0,0500³) = 0,00 MPa
+    τ_bd = τ·(1 + R)/2 = 0,00·(1 + 1)/2 = 0,00 MPa
+    τ_bg = τ·(1 − R)/2 = 0,00·(1 − 1)/2 = 0,00 MPa
+    σ_çd = 4·|N₁ + N_R|/(2πd²) = 4·|0,00 + 0,00|/(2π·0,0500²) = 0,00 MPa
+    σ_çg = 4·|N₁ − N_R|/(2πd²) = 4·|0,00 − 0,00|/(2π·0,0500²) = 0,00 MPa
+    σ_vm = √(σ_çd² + 3τ_bd²) = √(0,00² + 3·0,00²) = 0,00 MPa
+    σ_vg = √((σ_eg + σ_çg)² + 3τ_bg²) = √((4,91 + 0,00)² + 3·0,00²) = 4,91 MPa
+    σ_vg,k = √((βk_e·σ_eg)² + 3·(βk_b·τ_bg)²)
+           = √((2,471·4,91)² + 3·(1,484·0,00)²) = 12,13 MPa
+    σ_ed' = min[σ_eD − σ_vm·(1 − tan36°), σ_eAk − σ_vm]
+          = min[280,0 − 0,00·(1 − 0,7265), 470,0 − 0,00]
+          = min[280,00, 470,00] = 280,00 MPa
+    b0(d = 50,0 mm) = 0,8250
+    S_yorulma = σ_ed'·b0·b1/σ_vg,k
+              = 280,00·0,8250·0,9000/12,13 = 17,145
+    S_akma = Re/√((σ_e + σ_ç)² + 3τ²), tam torkla
+           = 335,0/√((4,91 + 0,00)² + 3·0,00²) = 68,257
+    Gerekli çap (S_yorulma ≥ 2,00 ve S_akma ≥ 2,00): 23,45 mm
+  [x⁺ (sağ)]  M = 85,106 N·m, T = -263,429 N·m, N = -717,69 N
+    σ_eg = 32M/(πd³)
+         = 32·85,106/(π·0,0500³) = 6,94 MPa
+    τ = 16T/(πd³)
+      = 16·263,429/(π·0,0500³) = 10,73 MPa
+    τ_bd = τ·(1 + R)/2 = 10,73·(1 + 1)/2 = 10,73 MPa
+    τ_bg = τ·(1 − R)/2 = 10,73·(1 − 1)/2 = 0,00 MPa
+    σ_çd = 4·|N₁ + N_R|/(2πd²) = 4·|(-717,69) + (-717,69)|/(2π·0,0500²) = 0,37 MPa
+    σ_çg = 4·|N₁ − N_R|/(2πd²) = 4·|(-717,69) − (-717,69)|/(2π·0,0500²) = 0,00 MPa
+    σ_vm = √(σ_çd² + 3τ_bd²) = √(0,37² + 3·10,73²) = 18,59 MPa
+    σ_vg = √((σ_eg + σ_çg)² + 3τ_bg²) = √((6,94 + 0,00)² + 3·0,00²) = 6,94 MPa
+    σ_vg,k = √((βk_e·σ_eg)² + 3·(βk_b·τ_bg)²)
+           = √((2,471·6,94)² + 3·(1,484·0,00)²) = 17,13 MPa
+    σ_ed' = min[σ_eD − σ_vm·(1 − tan36°), σ_eAk − σ_vm]
+          = min[280,0 − 18,59·(1 − 0,7265), 470,0 − 18,59]
+          = min[274,92, 451,41] = 274,92 MPa
+    b0(d = 50,0 mm) = 0,8250
+    S_yorulma = σ_ed'·b0·b1/σ_vg,k
+              = 274,92·0,8250·0,9000/17,13 = 11,913
+    S_akma = Re/√((σ_e + σ_ç)² + 3τ²), tam torkla
+           = 335,0/√((6,94 + 0,37)² + 3·10,73²) = 16,773
+    Gerekli çap (S_yorulma ≥ 2,00 ve S_akma ≥ 2,00): 27,55 mm
+  Elverişsiz taraf: x⁺ (sağ) (min S = 11,913); gerekli çap iki tarafın büyüğü.
+  Sonuç: gerekli d = 27,55 mm, mevcut d = 50,0 mm → UYGUN
+
+■ Kademe 2 – x = 68,0 mm, çentik: kademe
+  d = 50,0 mm (kademe geçişi: küçük çap)
+  βk otomatik (DIN 743-2):
+    D = 58 mm, r = 2,5 mm, t = (D − d)/2 = (58 − 50)/2 = 4 mm
+    αk_e = 1 + 1/√(0,62·r/t + 11,6·(r/d)·(1 + 2r/d)² + 0,2·(r/t)³·d/D)
+         = 1 + 1/√(0,62·2,5/4 + 11,6·(2,5/50)·(1 + 2·2,5/50)² + 0,2·(2,5/4)³·50/58) = 1,940
+    αk_b = 1 + 1/√(3,4·r/t + 38·(r/d)·(1 + 2r/d)² + (r/t)²·d/D)
+         = 1 + 1/√(3,4·2,5/4 + 38·(2,5/50)·(1 + 2·2,5/50)² + (2,5/4)²·50/58) = 1,458
+    d/D = 50/58 = 0,862 > 0,67 → φ = 1/(4·√(t/r) + 2) = 1/(4·√(4/2,5) + 2) = 0,1417
+    G'_e = 2,3·(1 + φ)/r = 2,3·(1 + 0,1417)/2,5 = 1,0503 1/mm
+    G'_b = 1,15/r = 1,15/2,5 = 0,4600 1/mm
+    n_e = 1 + √G'_e·10^−(0,33 + Re/712) = 1 + √1,0503·10^−(0,33 + 335,0/712) = 1,162
+    n_b = 1 + √G'_b·10^−(0,33 + Re/712) = 1 + √0,4600·10^−(0,33 + 335,0/712) = 1,107
+    βk_e = αk_e/n_e = 1,940/1,162 = 1,669
+    βk_b = αk_b/n_b = 1,458/1,107 = 1,317
+  [x]  M = 41,607 N·m, T = -263,429 N·m, N = -717,69 N
+    σ_eg = 32M/(πd³)
+         = 32·41,607/(π·0,0500³) = 3,39 MPa
+    τ = 16T/(πd³)
+      = 16·263,429/(π·0,0500³) = 10,73 MPa
+    τ_bd = τ·(1 + R)/2 = 10,73·(1 + 1)/2 = 10,73 MPa
+    τ_bg = τ·(1 − R)/2 = 10,73·(1 − 1)/2 = 0,00 MPa
+    σ_çd = 4·|N₁ + N_R|/(2πd²) = 4·|(-717,69) + (-717,69)|/(2π·0,0500²) = 0,37 MPa
+    σ_çg = 4·|N₁ − N_R|/(2πd²) = 4·|(-717,69) − (-717,69)|/(2π·0,0500²) = 0,00 MPa
+    σ_vm = √(σ_çd² + 3τ_bd²) = √(0,37² + 3·10,73²) = 18,59 MPa
+    σ_vg = √((σ_eg + σ_çg)² + 3τ_bg²) = √((3,39 + 0,00)² + 3·0,00²) = 3,39 MPa
+    σ_vg,k = √((βk_e·σ_eg)² + 3·(βk_b·τ_bg)²)
+           = √((1,669·3,39)² + 3·(1,317·0,00)²) = 5,66 MPa
+    σ_ed' = min[σ_eD − σ_vm·(1 − tan36°), σ_eAk − σ_vm]
+          = min[280,0 − 18,59·(1 − 0,7265), 470,0 − 18,59]
+          = min[274,92, 451,41] = 274,92 MPa
+    b0(d = 50,0 mm) = 0,8250
+    S_yorulma = σ_ed'·b0·b1/σ_vg,k
+              = 274,92·0,8250·0,9000/5,66 = 36,066
+    S_akma = Re/√((σ_e + σ_ç)² + 3τ²), tam torkla
+           = 335,0/√((3,39 + 0,37)² + 3·10,73²) = 17,663
+    Gerekli çap (S_yorulma ≥ 2,00 ve S_akma ≥ 2,00): 24,17 mm
+  Sonuç: gerekli d = 24,17 mm, mevcut d = 50,0 mm → UYGUN
+
+■ Kademe 3 – x = 79,0 mm, çentik: kademe
+  d = 40,0 mm (kademe geçişi: küçük çap)
+  βk otomatik (DIN 743-2):
+    D = 58 mm, r = 2 mm, t = (D − d)/2 = (58 − 40)/2 = 9 mm
+    αk_e = 1 + 1/√(0,62·r/t + 11,6·(r/d)·(1 + 2r/d)² + 0,2·(r/t)³·d/D)
+         = 1 + 1/√(0,62·2/9 + 11,6·(2/40)·(1 + 2·2/40)² + 0,2·(2/9)³·40/58) = 2,090
+    αk_b = 1 + 1/√(3,4·r/t + 38·(r/d)·(1 + 2r/d)² + (r/t)²·d/D)
+         = 1 + 1/√(3,4·2/9 + 38·(2/40)·(1 + 2·2/40)² + (2/9)²·40/58) = 1,569
+    d/D = 40/58 = 0,690 > 0,67 → φ = 1/(4·√(t/r) + 2) = 1/(4·√(9/2) + 2) = 0,0954
+    G'_e = 2,3·(1 + φ)/r = 2,3·(1 + 0,0954)/2 = 1,2597 1/mm
+    G'_b = 1,15/r = 1,15/2 = 0,5750 1/mm
+    n_e = 1 + √G'_e·10^−(0,33 + Re/712) = 1 + √1,2597·10^−(0,33 + 335,0/712) = 1,178
+    n_b = 1 + √G'_b·10^−(0,33 + Re/712) = 1 + √0,5750·10^−(0,33 + 335,0/712) = 1,120
+    βk_e = αk_e/n_e = 2,090/1,178 = 1,775
+    βk_b = αk_b/n_b = 1,569/1,120 = 1,401
+  [x]  M = 20,804 N·m, T = -263,429 N·m, N = -717,69 N
+    σ_eg = 32M/(πd³)
+         = 32·20,804/(π·0,0400³) = 3,31 MPa
+    τ = 16T/(πd³)
+      = 16·263,429/(π·0,0400³) = 20,96 MPa
+    τ_bd = τ·(1 + R)/2 = 20,96·(1 + 1)/2 = 20,96 MPa
+    τ_bg = τ·(1 − R)/2 = 20,96·(1 − 1)/2 = 0,00 MPa
+    σ_çd = 4·|N₁ + N_R|/(2πd²) = 4·|(-717,69) + (-717,69)|/(2π·0,0400²) = 0,57 MPa
+    σ_çg = 4·|N₁ − N_R|/(2πd²) = 4·|(-717,69) − (-717,69)|/(2π·0,0400²) = 0,00 MPa
+    σ_vm = √(σ_çd² + 3τ_bd²) = √(0,57² + 3·20,96²) = 36,31 MPa
+    σ_vg = √((σ_eg + σ_çg)² + 3τ_bg²) = √((3,31 + 0,00)² + 3·0,00²) = 3,31 MPa
+    σ_vg,k = √((βk_e·σ_eg)² + 3·(βk_b·τ_bg)²)
+           = √((1,775·3,31)² + 3·(1,401·0,00)²) = 5,88 MPa
+    σ_ed' = min[σ_eD − σ_vm·(1 − tan36°), σ_eAk − σ_vm]
+          = min[280,0 − 36,31·(1 − 0,7265), 470,0 − 36,31]
+          = min[270,07, 433,69] = 270,07 MPa
+    b0(d = 40,0 mm) = 0,8500
+    S_yorulma = σ_ed'·b0·b1/σ_vg,k
+              = 270,07·0,8500·0,9000/5,88 = 35,154
+    S_akma = Re/√((σ_e + σ_ç)² + 3τ²), tam torkla
+           = 335,0/√((3,31 + 0,57)² + 3·20,96²) = 9,174
+    Gerekli çap (S_yorulma ≥ 2,00 ve S_akma ≥ 2,00): 24,07 mm
+  Sonuç: gerekli d = 24,07 mm, mevcut d = 40,0 mm → UYGUN
+
+■ Kademe 4 – x = 106,0 mm, çentik: kademe
+  d = 35,0 mm (kademe geçişi: küçük çap)
+  βk otomatik (DIN 743-2):
+    D = 40 mm, r = 1,8 mm, t = (D − d)/2 = (40 − 35)/2 = 2,5 mm
+    αk_e = 1 + 1/√(0,62·r/t + 11,6·(r/d)·(1 + 2r/d)² + 0,2·(r/t)³·d/D)
+         = 1 + 1/√(0,62·1,8/2,5 + 11,6·(1,8/35)·(1 + 2·1,8/35)² + 0,2·(1,8/2,5)³·35/40) = 1,899
+    αk_b = 1 + 1/√(3,4·r/t + 38·(r/d)·(1 + 2r/d)² + (r/t)²·d/D)
+         = 1 + 1/√(3,4·1,8/2,5 + 38·(1,8/35)·(1 + 2·1,8/35)² + (1,8/2,5)²·35/40) = 1,435
+    d/D = 35/40 = 0,875 > 0,67 → φ = 1/(4·√(t/r) + 2) = 1/(4·√(2,5/1,8) + 2) = 0,1489
+    G'_e = 2,3·(1 + φ)/r = 2,3·(1 + 0,1489)/1,8 = 1,4681 1/mm
+    G'_b = 1,15/r = 1,15/1,8 = 0,6389 1/mm
+    n_e = 1 + √G'_e·10^−(0,33 + Re/712) = 1 + √1,4681·10^−(0,33 + 335,0/712) = 1,192
+    n_b = 1 + √G'_b·10^−(0,33 + Re/712) = 1 + √0,6389·10^−(0,33 + 335,0/712) = 1,127
+    βk_e = αk_e/n_e = 1,899/1,192 = 1,593
+    βk_b = αk_b/n_b = 1,435/1,127 = 1,274
+  [x]  M = 0,000 N·m, T = -263,429 N·m, N = 0,00 N
+    σ_eg = 32M/(πd³)
+         = 32·0,000/(π·0,0350³) = 0,00 MPa
+    τ = 16T/(πd³)
+      = 16·263,429/(π·0,0350³) = 31,29 MPa
+    τ_bd = τ·(1 + R)/2 = 31,29·(1 + 1)/2 = 31,29 MPa
+    τ_bg = τ·(1 − R)/2 = 31,29·(1 − 1)/2 = 0,00 MPa
+    σ_çd = 4·|N₁ + N_R|/(2πd²) = 4·|0,00 + 0,00|/(2π·0,0350²) = 0,00 MPa
+    σ_çg = 4·|N₁ − N_R|/(2πd²) = 4·|0,00 − 0,00|/(2π·0,0350²) = 0,00 MPa
+    σ_vm = √(σ_çd² + 3τ_bd²) = √(0,00² + 3·31,29²) = 54,20 MPa
+    σ_vg = √((σ_eg + σ_çg)² + 3τ_bg²) = √((0,00 + 0,00)² + 3·0,00²) = 0,00 MPa
+    σ_vg,k = √((βk_e·σ_eg)² + 3·(βk_b·τ_bg)²)
+           = √((1,593·0,00)² + 3·(1,274·0,00)²) = 0,00 MPa
+    σ_ed' = min[σ_eD − σ_vm·(1 − tan36°), σ_eAk − σ_vm]
+          = min[280,0 − 54,20·(1 − 0,7265), 470,0 − 54,20]
+          = min[265,18, 415,80] = 265,18 MPa
+    b0(d = 35,0 mm) = 0,8750
+    S_yorulma: σ_vg = 0 → yorulma yok (S = ∞)
+    S_akma = Re/√((σ_e + σ_ç)² + 3τ²), tam torkla
+           = 335,0/√((0,00 + 0,00)² + 3·31,29²) = 6,181
+    Gerekli çap (S_yorulma ≥ 2,00 ve S_akma ≥ 2,00): 24,03 mm
+  Sonuç: gerekli d = 24,03 mm, mevcut d = 35,0 mm → UYGUN
+
+■ Kaplin feder yuvası – x = 154,0 mm, çentik: feder yuvası
+  d = 35,0 mm
+  βk otomatik (DIN 743-2):
+    βk_e = 3·(Rm/1000)^0,38 = 3·(600,0/1000)^0,38 = 2,471
+    βk_b = 0,56·βk_e + 0,1 = 0,56·2,471 + 0,1 = 1,484
+  Tork bu kesitte sıçrama yapıyor; x⁻ ve x⁺ ayrı hesaplanıyor.
+  [x⁻ (sol)]  M = 0,000 N·m, T = -263,429 N·m, N = 0,00 N
+    σ_eg = 32M/(πd³)
+         = 32·0,000/(π·0,0350³) = 0,00 MPa
+    τ = 16T/(πd³)
+      = 16·263,429/(π·0,0350³) = 31,29 MPa
+    τ_bd = τ·(1 + R)/2 = 31,29·(1 + 1)/2 = 31,29 MPa
+    τ_bg = τ·(1 − R)/2 = 31,29·(1 − 1)/2 = 0,00 MPa
+    σ_çd = 4·|N₁ + N_R|/(2πd²) = 4·|0,00 + 0,00|/(2π·0,0350²) = 0,00 MPa
+    σ_çg = 4·|N₁ − N_R|/(2πd²) = 4·|0,00 − 0,00|/(2π·0,0350²) = 0,00 MPa
+    σ_vm = √(σ_çd² + 3τ_bd²) = √(0,00² + 3·31,29²) = 54,20 MPa
+    σ_vg = √((σ_eg + σ_çg)² + 3τ_bg²) = √((0,00 + 0,00)² + 3·0,00²) = 0,00 MPa
+    σ_vg,k = √((βk_e·σ_eg)² + 3·(βk_b·τ_bg)²)
+           = √((2,471·0,00)² + 3·(1,484·0,00)²) = 0,00 MPa
+    σ_ed' = min[σ_eD − σ_vm·(1 − tan36°), σ_eAk − σ_vm]
+          = min[280,0 − 54,20·(1 − 0,7265), 470,0 − 54,20]
+          = min[265,18, 415,80] = 265,18 MPa
+    b0(d = 35,0 mm) = 0,8750
+    S_yorulma: σ_vg = 0 → yorulma yok (S = ∞)
+    S_akma = Re/√((σ_e + σ_ç)² + 3τ²), tam torkla
+           = 335,0/√((0,00 + 0,00)² + 3·31,29²) = 6,181
+    Gerekli çap (S_yorulma ≥ 2,00 ve S_akma ≥ 2,00): 24,03 mm
+  [x⁺ (sağ)]  M = 0,000 N·m, T = 0,000 N·m, N = 0,00 N
+    M = 0, T = 0 ve N = 0 → kesit yüksüz, hesap yapılmadı.
+  Elverişsiz taraf: x⁻ (sol) (min S = 6,181); gerekli çap iki tarafın büyüğü.
+  Sonuç: gerekli d = 24,03 mm, mevcut d = 35,0 mm → UYGUN
+
+4. Özet
+-------
+  x [mm] Kesit               d [mm]        βk    σ_vg    σ_vm   σ_ed′     b0    b1       S_yor.  S_akma d_ger [mm]  Durum
+                                                [MPa]   [MPa]   [MPa]
+    24,0 Kademe 1              40,0 1,71/1,35    5,11    0,00  280,00  0,850  0,90       24,461  65,527      16,61  UYGUN
+   45,0⁺ Çark feder yuvası     50,0 2,47/1,48    6,94   18,59  274,92  0,825  0,90       11,913  16,773      27,55  UYGUN
+    68,0 Kademe 2              50,0 1,67/1,32    3,39   18,59  274,92  0,825  0,90       36,066  17,663      24,17  UYGUN
+    79,0 Kademe 3              40,0 1,78/1,40    3,31   36,31  270,07  0,850  0,90       35,154   9,174      24,07  UYGUN
+   106,0 Kademe 4              35,0 1,59/1,27    0,00   54,20  265,18  0,875  0,90  yorulma yok   6,181      24,03  UYGUN
+  154,0⁻ Kaplin feder yuvası   35,0 2,47/1,48    0,00   54,20  265,18  0,875  0,90  yorulma yok   6,181      24,03  UYGUN
+
+GENEL SONUÇ: UYGUN
+Not: Burulma sabit kabul edildi. Mil sık ters dönüyor ya da dur-kalk çalışıyorsa burulma türünü değiştirin; gerçek emniyet hesaplanandan düşük olur.
+
+================================================================
+3. AŞAMA – RULMAN VE FEDER SEÇİMİ
+================================================================
+
+1. Rulmanlar (sabit bilyalı)
+----------------------------
+Hedef ömür Lh = 20.000 saat, n = 145,0 d/dk, katalog: paketteki katalog (bearing_catalog.yaml)
+
+■ Yatak A – x = 0,0 mm, kademe -10…24 mm, iç çap d = 40 mm
+  F = bileşke tepki = 1338,42 N
+  L = 60·n·Lh/10⁶
+    = 60·145,0·20.000/10⁶ = 174,0 milyon devir
+  C_gerekli = F·L^(1/3)
+            = 1338,42·174,0^(1/3) = 7472 N
+  Adaylar (iç çap uyan, dış çapa göre):
+    6008   40×68×15 mm, C = 17,80 kN, C0 = 11,00 kN → sığar, C yeter
+    6208   40×80×18 mm, C = 32,50 kN, C0 = 19,00 kN → sığar, C yeter
+    6308   40×90×23 mm, C = 42,30 kN, C0 = 24,00 kN → sığmaz, C yeter
+  Seçilen: 6008 (dış çapı en küçük uygun rulman)
+  Lh = (C/F)³·10⁶/(60n)
+     = (17800/1338,42)³·10⁶/(60·145,0) = 270.373 saat
+  s0 = C0/F
+     = 11000/1338,42 = 8,22
+  Montaj: sol
+  Sonuç: UYGUN
+
+■ Yatak B – x = 90,0 mm, kademe 79…106 mm, iç çap d = 40 mm
+  L = 60·n·Lh/10⁶
+    = 60·145,0·20.000/10⁶ = 174,0 milyon devir
+  Sabit yatak: eksenel kuvvetin tamamını bu yatak alır.
+  Fr = bileşke tepki = 1891,24 N, Fa = |Σ Fx| = 717,69 N
+  Adaylar (iç çap uyan, dış çapa göre):
+    6008   40×68×15 mm, C = 17,80 kN, C0 = 11,00 kN, f0 = 15 → sığar, C yeter
+           q = f0·Fa/C0 = 15·717,69/11000 = 0,9787 → e = 0,2845
+           Fa/Fr = 0,3795 > e → X = 0,56, Y = 1,5775
+           P = max(Fr, X·Fr + Y·Fa) = max(1891,24; 0,56·1891,24 + 1,5775·717,69) = 2191,27 N
+           C_gerekli = P·L^(1/3) = 2191,27·174,0^(1/3) = 12233 N
+    6208   40×80×18 mm, C = 32,50 kN, C0 = 19,00 kN, f0 = 14 → sığar, C yeter
+           q = f0·Fa/C0 = 14·717,69/19000 = 0,5288 → e = 0,2429
+           Fa/Fr = 0,3795 > e → X = 0,56, Y = 1,7856
+           P = max(Fr, X·Fr + Y·Fa) = max(1891,24; 0,56·1891,24 + 1,7856·717,69) = 2340,59 N
+           C_gerekli = P·L^(1/3) = 2340,59·174,0^(1/3) = 13067 N
+    6308   40×90×23 mm, C = 42,30 kN, C0 = 24,00 kN, f0 = 13 → sığmaz, C yeter
+           q = f0·Fa/C0 = 13·717,69/24000 = 0,3887 → e = 0,2289
+           Fa/Fr = 0,3795 > e → X = 0,56, Y = 1,9113
+           P = max(Fr, X·Fr + Y·Fa) = max(1891,24; 0,56·1891,24 + 1,9113·717,69) = 2430,78 N
+           C_gerekli = P·L^(1/3) = 2430,78·174,0^(1/3) = 13570 N
+  Seçilen: 6008 (dış çapı en küçük uygun rulman)
+  Lh = (C/P)³·10⁶/(60n)
+     = (17800/2191,27)³·10⁶/(60·145,0) = 61.610 saat
+  P0 = max(Fr, 0,6·Fr + 0,5·Fa) = max(1891,24; 0,6·1891,24 + 0,5·717,69) = 1891,24 N
+  s0 = C0/P0 = 11000/1891,24 = 5,82
+  Montaj: sağ
+  Sonuç: UYGUN
+
+2. Federler
+-----------
+Not: Feder eksenel kuvvet taşımaz; eksenel kuvvet omuz, burç ya da segmanla karşılanmalı.
+
+■ Çark federi – dişli, x = 45,0 mm, d = 50 mm, form B, göbek 40 mm (25,0…65,0 mm)
+  Tablo (44 < d ≤ 50): b×h = 14×9, t1 = 5,5, t2 = 3,8, L = 36–160 mm
+  2T = 526,858 N·m
+  l_mil   = 2T/(d·t1·p_mil)   = 526,858/(0,050·0,0055·100·10⁶) = 19,16 mm
+  l_göbek = 2T/(d·t2·p_göbek) = 526,858/(0,050·0,0038·100·10⁶) = 27,73 mm
+  l_kesme = 2T/(d·b·τ)        = 526,858/(0,050·0,0140·60·10⁶) = 12,54 mm
+  l = max = 27,73 mm
+  L = l = 27,73 mm (form B)
+  L < Lmin → L = Lmin = 36 mm
+  Standart boy: L = 36 mm (Lmax = 160 mm, göbek = 40 mm)
+  Gerçek değerler (taşıyıcı boy l = 36 mm):
+    p_mil   = 2T/(d·t1·l) = 53,22 MPa ≤ 100 MPa
+    p_göbek = 2T/(d·t2·l) = 77,03 MPa ≤ 100 MPa
+    τ       = 2T/(d·b·l)  = 20,91 MPa ≤ 60 MPa
+  Sonuç: UYGUN
+
+■ Kaplin federi – kaplin, x = 154,0 mm, d = 35 mm, form A, göbek 82 mm (113,0…195,0 mm)
+  Tablo (30 < d ≤ 38): b×h = 10×8, t1 = 5,0, t2 = 3,3, L = 22–110 mm
+  2T = 526,858 N·m
+  l_mil   = 2T/(d·t1·p_mil)   = 526,858/(0,035·0,0050·100·10⁶) = 30,11 mm
+  l_göbek = 2T/(d·t2·p_göbek) = 526,858/(0,035·0,0033·80·10⁶) = 57,02 mm
+  l_kesme = 2T/(d·b·τ)        = 526,858/(0,035·0,0100·60·10⁶) = 25,09 mm
+  l = max = 57,02 mm
+  L = l + b = 57,02 + 10 = 67,02 mm (form A)
+  Standart boy: L = 70 mm (Lmax = 110 mm, göbek = 82 mm)
+  Gerçek değerler (taşıyıcı boy l = 60 mm):
+    p_mil   = 2T/(d·t1·l) = 50,18 MPa ≤ 100 MPa
+    p_göbek = 2T/(d·t2·l) = 76,03 MPa ≤ 80 MPa
+    τ       = 2T/(d·b·l)  = 25,09 MPa ≤ 60 MPa
+  Sonuç: UYGUN
+
+3. Montaj kontrolü
+------------------
+Koşul: oturma kademesinden mil ucuna kadar o taraftaki hiçbir kademe çapı oturma çapından büyük olmamalı.
+  Yatak A  x =    0,0 mm, Ø40: sol uygun, sağ engel var → sol uçtan takılır
+  Dişli    x =   45,0 mm, Ø50: sol uygun, sağ engel var → sol uçtan takılır
+  Yatak B  x =   90,0 mm, Ø40: sol engel var, sağ uygun → sağ uçtan takılır
+  Kaplin   x =  154,0 mm, Ø35: sol engel var, sağ uygun → sağ uçtan takılır
+
+4. Çakışma kontrolü (rulman ve göbek genişlikleri)
+--------------------------------------------------
+  Yatak A rulmanı (6008)          -7,5 …     7,5 mm
+  Dişli göbeği                    25,0 …    65,0 mm
+  Yatak B rulmanı (6008)          82,5 …    97,5 mm
+  Kaplin göbeği                  113,0 …   195,0 mm
+  Çakışma yok.
+
+5. Eksenel kuvvetin dayandığı yüzeyler
+--------------------------------------
+Boşluk varsa araya burç konur ya da kademe sınırı kaydırılır.
+  Dişli, Ø50: 717,69 N sağa → sağ yüz, omuz x = 68 mm, Ø58, boşluk 3 mm
+  B yatağı, Ø40: 717,69 N sağa → sol yüz, omuz x = 79 mm, Ø58, boşluk 3,5 mm
+
+6. Parça listesi
+----------------
+Konum          Parça      Ölçü [mm]    Değerler                                     Montaj          Durum
+Yatak A        6008       40×68×15     C=17,80 kN, Lh=270.373 sa, s0=8,22           sol             UYGUN
+Yatak B        6008       40×68×15     C=17,80 kN, Lh=61.610 sa, s0=5,82            sağ             UYGUN
+Dişli          Feder B    14×9×36      p_mil=53,2, p_göbek=77,0, τ=20,9 MPa         sol             UYGUN
+Kaplin         Feder A    10×8×70      p_mil=50,2, p_göbek=76,0, τ=25,1 MPa         sağ             UYGUN
+
+GENEL SONUÇ (TÜM AŞAMALAR): UYGUN
+
+================================================================
+4. AŞAMA – MİL GEOMETRİSİ
+================================================================
+
+1. Yuvarlatmalar (d: küçük çap)
+-------------------------------
+x = 24 mm (Ø40/Ø50): r = 2 mm
+  yarıçap farkı = (50 − 40)/2 = 5 mm > r
+  d/20…d/10 = 2…4 mm → aralıkta
+  r/d = 2/40 = 0,050
+x = 68 mm (Ø50/Ø58): r = 2,5 mm
+  yarıçap farkı = (58 − 50)/2 = 4 mm > r
+  d/20…d/10 = 2,5…5 mm → aralıkta
+  r/d = 2,5/50 = 0,050
+x = 79 mm (Ø40/Ø58): r = 2 mm
+  yarıçap farkı = (58 − 40)/2 = 9 mm > r
+  d/20…d/10 = 2…4 mm → aralıkta
+  r/d = 2/40 = 0,050
+x = 106 mm (Ø35/Ø40): r = 1,8 mm
+  yarıçap farkı = (40 − 35)/2 = 2,5 mm > r
+  d/20…d/10 = 1,75…3,5 mm → aralıkta
+  r/d = 1,8/35 = 0,051
+
+================================================================
+5. AŞAMA – RİJİTLİK (SEHİM, EĞİM, KRİTİK DEVİR, BURULMA)
+================================================================
+E = 210 GPa, G = 81 GPa, ρ = 7850 kg/m³ (cad bloğundan)
+Dişli kütlesi = 9,068 kg, kaplin kütlesi = 3 kg
+
+1. Kiriş modeli
+---------------
+Timoshenko kiriş elemanları (kayma etkisi hesaba katıldı): 125 eleman, 126 düğüm. Yataklar rijit basit mesnet (y = 0).
+ν = E/(2G) − 1 = 210/(2·81) − 1 = 0,2963
+κ = 6(1 + ν)/(7 + 6ν) = 0,8861 (dolu dairesel kesit)
+Elemanın kayma sayısı = 12·E·I/(κ·G·A·L²), L: eleman boyu. Eğim θ, kesitin dönmesidir.
+I = πd⁴/64, A = πd²/4, kütle/boy = ρ·A
+  -10…24 mm, Ø40: I = 125664 mm⁴, E·I = 26389,4 N·m², kütle/boy = 9,865 kg/m
+  24…68 mm, Ø50: I = 306796 mm⁴, E·I = 64427,2 N·m², kütle/boy = 15,413 kg/m
+  68…79 mm, Ø58: I = 555497 mm⁴, E·I = 116654,4 N·m², kütle/boy = 20,740 kg/m
+  79…106 mm, Ø40: I = 125664 mm⁴, E·I = 26389,4 N·m², kütle/boy = 9,865 kg/m
+  106…198 mm, Ø35: I = 73662 mm⁴, E·I = 15469,0 N·m², kütle/boy = 7,553 kg/m
+
+2. Sehim ve eğim
+----------------
+Düşey ve yatay düzlem ayrı çözülür: K·u = F, u = (δ, θ).
+Kuvvetler δ serbestliğine, −ΔM dönme serbestliğine etkir.
+|δ| = √(δ_y² + δ_z²), |θ| = √(θ_y² + θ_z²); y düşey, z yatay düzlem.
+  Dişli: δ = √((−1,18)² + (0,43)²) = 1,26 µm
+  Kaplin: δ = √((1,51)² + (−0,43)²) = 1,57 µm
+  yataklar arası en büyük: 1,26 µm, dişli (x = 45,0 mm)
+  A yatağının solunda en büyük: 0,28 µm, sol uç (x = −10,0 mm)
+  B yatağının sağında en büyük: 2,65 µm, sağ uç (x = 198,0 mm)
+  θ_A = √((−0,2645)² + (0,0946)²)·10⁻⁴ = 0,2809·10⁻⁴ rad
+  θ_B = √((0,2355)² + (−0,0673)²)·10⁻⁴ = 0,2450·10⁻⁴ rad
+  |θ|max = 2,809·10⁻⁵ rad, A yatağı (x = 0,0 mm)
+Sehim sınırı = 0,0005·l = 0,0005·90 mm = 45,00 µm
+  |δ|max = 2,65 µm ≤ 45,00 µm → UYGUN
+  |θ|max = 2,809·10⁻⁵ rad (A yatağı (x = 0,0 mm)) ≤ 0,001 rad → UYGUN
+Kayma etkisi olmasaydı: dişlide sehim 0,72 µm, en büyük sehim 2,81 µm, n_kr1 57.729 d/dk
+
+3. Kritik devirler
+------------------
+det(K − ω²·M) = 0, n_kr = 60·ω/(2π)
+M: milin yayılı kütlesi (tutarlı kütle matrisi) ve kesitlerin dönme eylemsizliği + dişli ve kaplinin noktasal kütleleri
+  n_kr1 = 53.430 d/dk, n/n_kr1 = 145,0/53.430 = 0,0027 → bölge dışında
+  n_kr2 = 152.527 d/dk, n/n_kr2 = 145,0/152.527 = 0,0010 → bölge dışında
+  n_kr3 = 410.557 d/dk, n/n_kr3 = 145,0/410.557 = 0,0004 → bölge dışında
+Yasak bölge: n/n_kr = 0,85–1,25 (sınırlar dahil) → UYGUN
+El kontrolü (yalnız dişli kütlesi; karara katılmaz):
+  δ₁₁: elemanın yerindeki birim kuvvetin aynı yerdeki sehmi
+  c = 1/δ₁₁ = 1/(4,482·10⁻¹⁰) = 2,231·10⁹ N/m
+  ω = √(c/m) = √(2,231·10⁹/9,068) = 15686,5 rad/s → n = 149.795 d/dk
+
+4. Burulma açısı (dişli–kaplin arası)
+-------------------------------------
+φ = Σ T·L/(G·Ip), Ip = πd⁴/32, yerel değer = T/(G·Ip)
+  45…68 mm, Ø50: T/(G·Ip) = 263,429/(81·10⁹·6,136·10⁻⁷) = 0,00530 rad/m, φ = 1,219·10⁻⁴ rad
+  68…79 mm, Ø58: T/(G·Ip) = 263,429/(81·10⁹·1,111·10⁻⁶) = 0,00293 rad/m, φ = 3,220·10⁻⁵ rad
+  79…106 mm, Ø40: T/(G·Ip) = 263,429/(81·10⁹·2,513·10⁻⁷) = 0,01294 rad/m, φ = 3,494·10⁻⁴ rad
+  106…154 mm, Ø35: T/(G·Ip) = 263,429/(81·10⁹·1,473·10⁻⁷) = 0,02208 rad/m, φ = 1,060·10⁻³ rad
+  φ = 1,563·10⁻³ rad, ortalama = φ/L = 1,563·10⁻³/0,109 = 0,01434 rad/m
+  en büyük yerel = 0,02208 rad/m (Ø35 kademesi) > 0,005 rad/m → UYARI
+  Sınırı sağlayan düz mil çapı: d = [32T/(π·G·φ')]^(1/4) = 50,73 mm
+  Burulma sınırı öneridir; aşılması genel sonucu değiştirmez.
+
+5. Rijitlik özeti
+-----------------
+Büyüklük                        Değer            Konum                    Sınır         Durum
+Dişlide sehim                   1,26 µm          x = 45,0 mm              –             –
+Kaplinde sehim                  1,57 µm          x = 154,0 mm             –             –
+Yataklar arası en büyük sehim   1,26 µm          dişli (x = 45,0 mm)      –             –
+En büyük |sehim|, tüm mil       2,65 µm          sağ uç (x = 198,0 mm)    45,00 µm      UYGUN
+A yatağında eğim                2,809·10⁻⁵ rad   x = 0,0 mm               –             –
+B yatağında eğim                2,450·10⁻⁵ rad   x = 90,0 mm              –             –
+En büyük |eğim|, tüm mil        2,809·10⁻⁵ rad   A yatağı (x = 0,0 mm)    0,001 rad     UYGUN
+Burulma, ortalama               0,01434 rad/m    dişli–kaplin arası       –             –
+Burulma, en büyük yerel         0,02208 rad/m    Ø35 kademesi             0,005 rad/m   UYARI
+
+Kritik devir  n_kr [d/dk]  n/n_kr   Yasak bölge  Durum
+1.            53.430       0,0027   0,85–1,25    UYGUN
+2.            152.527      0,0010   0,85–1,25    UYGUN
+3.            410.557      0,0004   0,85–1,25    UYGUN
+
+Rijitlik uyarıları:
+  • UYARI: Burulma: ortalama 0,0143, en büyük 0,0221 rad/m (Ø35 kademesi); önerilen sınır 0,005 rad/m.
+
+5. AŞAMA SONUCU: UYGUN
+GENEL SONUÇ (TÜM AŞAMALAR): UYGUN

@@ -38,6 +38,7 @@ python -m belt_sizing examples/kayis/v_secili.yaml     # kesiti, çapları ve ek
 python -m belt_sizing examples/kayis/duz.yaml          # düz kayış: genişliği program seçer
 python -m belt_sizing examples/kayis/disli_kayis.yaml  # dişli kayış: hatveyi, diş sayılarını ve genişliği program seçer
 python -m belt_sizing examples/kayis/govdeli.yaml      # v.yaml'daki tahrik, kasnakları delikli ve feder yuvalı
+python -m belt_sizing examples/kayis/konveyor_kayis.yaml  # konveyör tahriki: motor ile redüktör arasındaki dar V kayışı
 
 python -m belt_sizing <dosya> --pdf --step   # çizimler, STEP ve PDF de üretilir
 ```

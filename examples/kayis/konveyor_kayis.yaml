@@ -1,0 +1,14 @@
+# Konveyör tahriki, 1. adım: motor ile redüktörün giriş mili arasındaki dar V kayışı
+belt_drive:
+  type: v
+  power_kw: 4
+  speed_rpm: 1450
+  ratio: 2.5
+  max_belts: 2
+  service: {driver: normal kalkış, machine: ağır, hours_per_day: 16}
+  pulleys:
+    bore_mm: [28, 25]              # motor mili Ø28, redüktörün giriş mili Ø25
+    keyway: true
+report:
+  project: Konveyör tahriki
+  author: Samet Timur Sarıhan

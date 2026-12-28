@@ -1,0 +1,18 @@
+# Konveyör tahriki, 2. adım: redüktörün helis dişli çifti
+gear_pair:
+  power_kw: 4
+  speed_rpm: 580
+  teeth: [19, 76]
+  module_mm: 2.5
+  width_mm: 40
+  helix_angle_deg: 15
+  pinion_hand: left
+  center_distance_mm: 125
+  quality: 7
+  materials: [16MnCr5, 16MnCr5]
+  application: {driver: elektrik motoru, machine: orta darbeli}
+  bore_mm: [25, 50]
+  keyway: true
+report:
+  project: Konveyör tahriki
+  author: Samet Timur Sarıhan

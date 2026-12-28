@@ -188,7 +188,8 @@ def test_top_level(data, message):
 
 
 def test_files(tmp_path):
-    assert sorted(p.stem for p in EXAMPLES.iterdir()) == ["disli_kayis", "duz", "govdeli", "v", "v_secili"]
+    assert sorted(p.stem for p in EXAMPLES.iterdir()) == ["disli_kayis", "duz", "govdeli", "konveyor_kayis", "v",
+                                                          "v_secili"]
     assert load_belt_input(EXAMPLES / "duz.yaml") == parse(FLAT)
     path = tmp_path / "kayis.yaml"
     for content, message in ((None, "bulunamadı"), (b"", "boş"), (b"belt_drive: [1", "biçim hatası")):
