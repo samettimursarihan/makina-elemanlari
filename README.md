@@ -1,49 +1,61 @@
-# Mil Boyutlandırma Aracı
+# Makina Elemanları Hesap Aracı
 
-[![Testler](https://github.com/samettimursarihan/mil-tasarim/actions/workflows/testler.yml/badge.svg)](https://github.com/samettimursarihan/mil-tasarim/actions/workflows/testler.yml)
+[![Testler](https://github.com/samettimursarihan/makina-elemanlari/actions/workflows/testler.yml/badge.svg)](https://github.com/samettimursarihan/makina-elemanlari/actions/workflows/testler.yml)
 
-Üzerinde iki eleman (düz ya da helis dişli, kasnak, kaplin) taşıyan, iki yataklı kademeli
-milleri boyutlandıran Python programı. Statik ve yorulma hesabını yapar, rulmanları ve mil-göbek
-bağlantısını (feder, sıkı geçme, kamalı mil) seçer, montajı kontrol eder, sehim ve kritik devri
-hesaplar; sonucu adım adım gösterir, PDF rapor ve STEP modeli üretir.
+Kayış-kasnak, dişli çifti ve mil hesaplayan Python programı. Üç hesap birbirine bağlıdır: kasnağın ya da
+dişlinin çapı, kuvveti, devri ve kütlesi tek düğmeyle mil hesabına aktarılır. Hesaplar adım adım
+gösterilir; her birinin PDF raporu ve STEP modeli üretilir. Tarayıcıda Türkçe arayüzü, ayrıca komut satırı vardır.
 
-![Arayüz, iki helis dişlili ara mil: girdiler solda; genel sonuç, kuvvetler ve kritik kesit tablosu sağda](docs/arayuz_ozet.png)
+![Konveyör tahriki: iki kasnak, iki V kayışı, helis dişli çifti, giriş ve çıkış milleri](docs/konveyor_montaj.png)
+
+*Aşağıdaki [konveyör tahriki](#uçtan-uca-örnek-konveyör-tahriki): kasnaklar mavi, dişliler turuncu, miller gri; hepsi
+programın ürettiği STEP modelleri. Kayışlar gösterim için eklendi; rulmanlar ve federler çizilmedi.*
 
 > **Uyarı:** Eğitim amaçlıdır; gerçek tasarımda yetkili mühendis kontrolü gerekir.
 
-## Özellikler
+## Üç hesap
 
-- **Yükler:** iki eleman (her biri düz ya da helis dişli, kasnak veya kaplin) ve ek kuvvetler; kavrama
-  yeri, kayış yönü, dönüş yönü ve güç girişi seçilir, kuvvet şeması çizilir
-- **Statik hesap:** iki düzlemde yatak tepkileri; kesme, moment, tork ve eksenel kuvvet diyagramları;
-  von Mises'e göre minimum çap
-- **Yorulma:** kritik kesitlerde Smith diyagramıyla emniyet katsayısı ve gerekli çap; sabit,
-  dur-kalk ya da ters dönen burulma. βk elle girilir ya da DIN 743-2'ye göre hesaplanır (kademe,
-  feder yuvası, sıkı geçme, kamalı mil)
-- **Rulman seçimi:** hedef ömre ve statik emniyete göre katalogdan sabit bilyalı rulman; eksenel kuvveti
-  sabit yatak alır. Serbest yatakta istenirse silindirik makaralı rulman (NU)
-- **Mil-göbek bağlantısı:**
-  - feder: standart kesit ve boy, ezilme ve kesme kontrolü
-  - sıkı geçme: H7/r6 … H7/z6 arasından seçim; kayma ve akma emniyeti, takma sıcaklığı, presleme kuvveti
-  - kamalı mil: çapa göre ISO 14 profili, yan yüzey basıncı
-- **Montaj ve çakışma kontrolü:** her parçanın hangi uçtan takılabildiği
-- **Omuz kontrolü:** eksenel kuvvetin dayandığı yüzde omuz var mı, arada ne kadar boşluk var
-- **Rijitlik (isteğe bağlı):** kayma etkisi dahil sehim ve eğim, ilk üç kritik devir, burulma açısı
-- **Çıktılar:** adım adım hesap, grafikler, PDF hesap raporu, STEP katı modeli
-- **İki kullanım yolu:** tarayıcıda Türkçe arayüz ya da komut satırı
+| | Kayış-kasnak | Dişli çifti | Mil |
+|---|---|---|---|
+| Kapsam | düz kayış, dar V kayışı (SPZ, SPA, SPB, SPC), dişli kayış (XL, L, H, XH, XXH) | düz ve helis alın dişlisi, profil kaydırmalı | iki yataklı kademeli mil; iki eleman (dişli, kasnak, kaplin) ve ek kuvvetler |
+| Programın seçtikleri | kesit ya da hatve, kasnaklar, kayış sayısı ya da genişlik, standart boy | modül, profil kaydırmanın iki dişliye dağılımı | rulmanlar, feder boyu, sıkı geçme, kamalı mil profili |
+| Denetlenenler | güç, hız, gerilme, eğilme frekansı, kasnağın cidarı | diş dibi ve yüzey basıncı emniyeti (DIN 3990), alttan kesme, girişim, kavrama oranı, delikli gövde | statik ve yorulma emniyeti, rulman ömrü, montaj, omuzlar, sehim, kritik devir, burulma |
+| STEP modeli | delikli, feder yuvalı iki kasnak | gerçek diş profilli iki dişli | yuvarlatma, pah, feder yuvası ve kamalarıyla mil |
+| Yöntem ve varsayımlar | [docs/yontem_kayis.md](docs/yontem_kayis.md) | [docs/yontem_disli.md](docs/yontem_disli.md) | [docs/yontem.md](docs/yontem.md) |
+
+## Uçtan uca örnek: konveyör tahriki
+
+1450 d/dk ile dönen 4 kW'lık motor, V kayışı ve tek kademeli bir redüktörle konveyörün milini 145 d/dk ile döndürür.
+Her adımın sonucu sonrakinin girdisidir; dört tasarım arayüzdeki örnek listelerinde de vardır.
+
+| Adım | Girilen | Sonuç |
+|---|---|---|
+| 1. [Kayış-kasnak](examples/kayis/konveyor_kayis.yaml) | 4 kW, 1450 d/dk, oran 2,5; ağır iş makinesi, günde 16 saat | 2 adet SPZ 1400 kayış; kasnaklar Ø112 / Ø280 mm, a = 382,9 mm; kapasite 5,81 kW, gereken 5,20 kW; mil kuvveti 1005,2 N |
+| 2. [Dişli çifti](examples/disli/konveyor_disli.yaml) | 580 d/dk, z = 19 / 76, mn = 2,5 mm, β = 15°, a = 125 mm, 16MnCr5 | profil kaydırma 0,4666 / 0,4039; diş dibinde SF = 4,225 / 4,184 (en az 1,4), yüzeyde SH = 1,861 (en az 1,2) |
+| 3. [Giriş mili](examples/konveyor_giris.yaml) | büyük kasnak ve pinyon aktarılır; Re = 335 MPa, hedef emniyet 2, hedef ömür 20.000 saat | d_min = 17,22 mm; en düşük S_yorulma 2,320 (pinyon feder yuvası, Ø25); rulmanlar 6306 / 6005, ömür 35.972 / 20.638 saat; sehim 24,07 µm (sınır 45); birinci kritik devir 34.185 d/dk |
+| 4. [Çıkış mili](examples/konveyor_cikis.yaml) | çark aktarılır, sağ uçta kaplin; malzeme ve hedefler aynı | d_min = 24,58 mm; en düşük S_yorulma 11,913 (çark feder yuvası, Ø50), S_akma 6,181 (Ø35); rulmanlar 6008 / 6008, ömür 270.373 / 61.610 saat; sehim 2,65 µm (sınır 45); birinci kritik devir 53.430 d/dk |
+
+Devir 1450 → 580 → 145 d/dk, tork 26,34 → 65,86 → 263,43 N·m olur. Dört sonuç da **UYGUN**. İki milde birer uyarı
+vardır: en büyük burulma (0,0212 ve 0,0221 rad/m) önerilen 0,005 rad/m sınırını aşar.
+
+| Kayış düzeni | Dişli çifti |
+|---|---|
+| ![Kayış düzeni: iki kasnak, sarılma açıları, eksen aralığı ve mil kuvvetleri](docs/konveyor_kayis_duzen.png) | ![Kavrama konumunda pinyon ve çark](docs/konveyor_disli_cift.png) |
+
+PDF raporları: [kayış-kasnak](docs/konveyor_kayis_rapor.pdf) · [dişli çifti](docs/konveyor_disli_rapor.pdf)
 
 ## Kurulum
 
 Python 3.13 ile test edilir.
 
 ```bash
-git clone https://github.com/samettimursarihan/mil-tasarim.git
-cd mil-tasarim
+git clone https://github.com/samettimursarihan/makina-elemanlari.git
+cd makina-elemanlari
 pip install -r requirements-app.txt      # arayüz, hesap ve PDF
 pip install -r requirements-cad.txt      # isteğe bağlı: STEP modeli
 ```
 
-## Hızlı başlangıç
+## Kullanım
 
 **Arayüz:** Windows'ta `arayuz.bat` dosyasına çift tıklayın ya da şunu çalıştırın:
 
@@ -51,17 +63,48 @@ pip install -r requirements-cad.txt      # isteğe bağlı: STEP modeli
 python -m streamlit run app.py
 ```
 
-Örnek tasarım hazır açılır. Soldaki değerleri değiştirince sonuç yenilenir.
-Tasarımınızı "Tasarımı kaydet" ile saklayıp "Kayıtlı tasarımı aç (.yaml)" ile
-geri yükleyebilirsiniz.
+Üst menüde üç sayfa vardır: Mil, Dişli çifti, Kayış-kasnak. Örnek tasarım hazır açılır; soldaki değerleri
+değiştirince sonuç yenilenir. Dişli ve kayış sayfasındaki "Mile aktar", sonucu mil sayfasında seçtiğiniz elemana
+yazar. Tasarımınızı "Tasarımı kaydet" ile saklayıp "Kayıtlı tasarımı aç (.yaml)" ile geri yükleyebilirsiniz.
 
-**Komut satırı:** Sonuçlar `cikti/` klasörüne yazılır.
+![Mil sayfası, konveyörün giriş mili: girdiler solda; genel sonuç, kuvvetler ve kritik kesitler sağda](docs/arayuz_ozet.png)
+
+**Komut satırı:** Dosyalar `cikti/` klasörüne yazılır.
 
 ```bash
-python -m shaft_sizing examples/tasarim_rijitlik.yaml --pdf --step
+python -m belt_sizing examples/kayis/konveyor_kayis.yaml --pdf --step
+python -m gear_sizing examples/disli/konveyor_disli.yaml --pdf --step
+python -m shaft_sizing examples/konveyor_giris.yaml --pdf --step
 ```
 
-## Örnek sonuç
+<details>
+<summary>Diğer ekran görüntüleri</summary>
+
+| Kayış-kasnak sayfası | Dişli çifti sayfası |
+|---|---|
+| ![Kayış-kasnak sayfası: sonuç, Mile aktar kutusu ve özet](docs/arayuz_kayis.png) | ![Dişli çifti sayfası: sonuç, Mile aktar kutusu ve özet](docs/arayuz_disli.png) |
+
+| Kasnak mile aktarılınca | PDF ve STEP üretimi |
+|---|---|
+| ![Mil sayfasında aktarılan değerleri yazan bilgi kutusu ve geri alma düğmesi](docs/arayuz_aktarma.png) | ![Parça listesi ve indirme düğmeleri](docs/arayuz_pdf_step.png) |
+
+| Hesap adımları | Uyarılar |
+|---|---|
+| ![Hesap adımları sekmesi](docs/arayuz_hesap.png) | ![Uyarılar sekmesi](docs/arayuz_uyarilar.png) |
+
+| YETERSİZ sonuç | Hatalı girdi |
+|---|---|
+| ![Monte edilemeyen rulman](docs/arayuz_yetersiz.png) | ![Girdi hatası mesajı](docs/arayuz_hata.png) |
+
+</details>
+
+## Mil örnekleri
+
+`examples/` klasöründe on bir mil, `examples/disli/` ve `examples/kayis/` klasörlerinde beş dişli ve altı kayış tasarımı vardır.
+Aşağıda dört milin sonucu yazılıdır.
+
+<details>
+<summary>Düz dişli ve kaplin · ara mil · sıkı geçme · kamalı mil</summary>
 
 ### Düz dişli ve kaplin
 
@@ -78,7 +121,6 @@ saat, 2,0 kg dişli ve 1,5 kg kaplin.
 | En büyük sehim | 22,48 µm (sağ uç), sınır 100 µm |
 | Birinci kritik devir | 29.181 d/dk, n/n_kr = 0,0343 |
 | Burulma | **Uyarı:** ortalama 0,0126, en büyük 0,0256 rad/m (Ø22 kademesi); önerilen sınır 0,005 rad/m |
-| Milin hacmi / kütlesi | 191.154,0 mm³ / 1,5006 kg |
 | Genel sonuç | **UYGUN** (2 uyarı, 4 not) |
 
 Üretilen dosyalar: [PDF rapor](docs/ornek_rapor.pdf) · [STEP modeli](docs/ornek_mil.step)
@@ -147,24 +189,15 @@ düz dişli kamalı mile, kaplin federle bağlanır.
 
 Üretilen dosya: [STEP modeli](docs/kamali_mil.step)
 
-<details>
-<summary>Diğer ekran görüntüleri</summary>
-
-| Hesap adımları | PDF ve STEP üretimi |
-|---|---|
-| ![Hesap adımları sekmesi](docs/arayuz_hesap.png) | ![Parça listesi ve indirme düğmeleri](docs/arayuz_pdf_step.png) |
-
-| Uyarılar | YETERSİZ sonuç | Hatalı girdi |
-|---|---|---|
-| ![Uyarılar sekmesi](docs/arayuz_uyarilar.png) | ![Monte edilemeyen rulman](docs/arayuz_yetersiz.png) | ![Girdi hatası mesajı](docs/arayuz_hata.png) |
-
-Grafikler sekmesi, ara mil:
-
-![Ara milin kuvvet şeması; kesme, moment, tork ve eksenel kuvvet diyagramları; mil profili, Smith diyagramı ve sehim eğrileri](docs/arayuz_grafikler.png)
-
 </details>
 
 ## Doğrulama
+
+- 51 ders ve sınav sorusundaki 193 değer, kaynaktaki cevaplardan en çok %0,92 farklı çıktı.
+- Aynı yöntemler ayrı bir programda ikinci kez yazıldı; 57.000 rastgele kayış, 22.500 dişli çifti ve 8.956 milde kararlar
+  ve seçilen parçalar hep aynı çıktı.
+- Milin sehmi ve kritik devri üç boyutlu bir hesapla karşılaştırıldı.
+- Testler GitHub Actions ile çalışır (Python 3.13, Ubuntu).
 
 ### Ders ve sınav sorularıyla karşılaştırma
 
@@ -237,10 +270,26 @@ Testlerde izin verilen sınır %1'dir ([tests/test_ders_sorulari.py](tests/test_
 Kaynaklar: Gediktaş ve diğ., *Makina Elemanları Problemleri*; İTÜ Makina Elemanları I
 ve Mekanik Titreşimler sınavları; Mukavemet 2 ders örnekleri.
 
-Kaynaklar basit kiriş formülünü kullandığı için rijitlik soruları kayma etkisi kapalıyken
-çözülür. Yorulma emniyet katsayısı, feder boyu ve eğim bu karşılaştırmada yoktur; onlar
-aşağıdaki testlerle denetlenir. Değişken burulma için kaynaklarda çözülmüş soru
-bulunamadı; formül bağımsız bir hesapla denetlendi.
+- Kaynaklar basit kiriş formülünü kullandığı için rijitlik soruları kayma etkisi kapalıyken çözülür. Kitabın santrifüj
+  kuvvetini ihmal ettiği kayış sorularında program da ihmal eder.
+- Kitabın kayış bölümündeki 22 sorudan 13'ü tablodadır. Gergi kasnaklı dördünde (7.14, 7.15, 7.21, 7.22) sarılma açısı
+  kitaptan alınır, gergi kasnağı hesaplanmaz. Tabloda olmayanlardan dördünün konusu programın kapsamında değildir; beşinde
+  kitap ara değerleri iki haneye yuvarladığı için fark %1'i aşar.
+- Bu karşılaştırmada olmayanlar: milde yorulma emniyeti, feder boyu ve eğim; dişlide diş dibi ve yüzey emniyeti; dar V ve
+  dişli kayış. Onlar ikinci programla ve testlerle denetlenir. Değişken burulma için kaynaklarda çözülmüş soru bulunamadı.
+
+### İkinci programla karşılaştırma
+
+Üç hesabın yöntemi ayrı bir programda ikinci kez yazıldı, rastgele üretilen tasarımlarda sonuçlar karşılaştırıldı
+(sayılara iki programın da hesaplanamaz bulduğu tasarımlar dahildir):
+
+| Hesap | Tasarım | Karşılaştırılanlar | Sayılardaki fark |
+|---|---|---|---|
+| Kayış-kasnak | 57.000 | seçim denemeleri, güç, kuvvetler, gerilmeler, kasnak gövdesi, kütle, uyarılar, karar | milyonda birin altında |
+| Dişli çifti | 22.500 | geometri, kuvvetler, faktörler, SF ve SH, modül seçimi, gövde, kütle, uyarılar, karar | milyonda birin altında |
+| Mil | 8.956 | kuvvetler, çap, βk, yorulma, rulman, feder, sıkı geçme, kamalı mil, montaj, omuzlar, sehim, kritik devir, burulma, karar | %0,1'in altında |
+
+Kararlar ve seçilen parçalar hep aynı çıktı. İkinci program bu depoda yoktur.
 
 ### Üç boyutlu hesapla karşılaştırma
 
@@ -258,42 +307,39 @@ Hesapta geometri eksenel simetrik, yük birinci harmonik olarak alındı; çöz�
 Kayma etkisi açıkken fark sehimde %1'den, birinci kritik devirde %0,5'ten azdır. Basit kiriş
 teorisi l/d = 3 için sehmi %19 düşük, kritik devri %11 yüksek verir.
 
-### İkinci programla karşılaştırma
-
-Aynı yöntem ayrı bir programda ikinci kez yazıldı ve rastgele üretilen 8.956 milde sonuçlar
-karşılaştırıldı: kuvvetler, iç kuvvetler, çap, otomatik βk, yorulma emniyeti, rulman ve feder seçimi,
-sıkı geçme, kamalı mil, montaj, omuz kontrolü, sehim, eğim, ilk üç kritik devir, burulma ve genel
-sonuç. Kararlar ve seçilen parçalar hep aynı çıktı, sayılardaki fark %0,1'in altında kaldı. İkinci
-program bu depoda yoktur.
-
 ### Testler
 
-- Tepkiler, gerilmeler, emniyet katsayıları, rulman ömrü, feder boyları ve eğim,
-  önceden belirlenmiş beklenen değerlerle %0,1 bağıl toleransla karşılaştırılır.
-- Sehim ve kritik devir, düz mil için kitap formülleriyle ayrıca karşılaştırılır;
-  eleman boyu yarıya indirildiğinde sonuç %0,01'den az değişir.
-- Kuvvet ve moment dengesi iki düzlemde ayrıca denetlenir. Mil aynalanınca ya da uçtan uca
-  çevrilince sonuçlar da aynı biçimde değişir; yükler ayrı ayrı çözülüp toplanınca aynı sonuç çıkar.
-- Rapordaki sayısal hesap satırları ayrıştırılıp yeniden hesaplanır; fark, yazılan sayıların
-  yuvarlanmasını aşamaz. Sonuç tabloları hücre hücre denetlenir.
-- Grafiklerdeki okların yönü hesaplanan kuvvetlerle karşılaştırılır, yazıların üst üste binmediği
+- Beklenen değerler programdan bağımsız hesaplanmıştır; sonuçlar bunlarla karşılaştırılır.
+- Raporlardaki sayısal hesap satırları ayrıştırılıp yazılan sayılardan yeniden hesaplanır; sonuç tabloları hücre hücre
   denetlenir.
-- Sıkı geçmedeki yüzey basıncı, göbek ile milin yer değiştirmelerinden ayrıca denetlenir.
-- STEP modelinin hacmi analitik hesapla karşılaştırılır; dosya yeniden okunarak kontrol edilir.
-- Hatalı girdi, YETERSİZ sonuç, PDF içeriği ve arayüz davranışı da test edilir.
-- Testler her yüklemede GitHub Actions ile çalışır (Python 3.13, Ubuntu).
+- Kuvvet ve moment dengesi ayrıca denetlenir. Mil aynalanınca ya da uçtan uca çevrilince sonuçlar da aynı biçimde değişir.
+  Bir kayış ya da dişli çiftinin iki parçası iki ayrı mile aktarılınca kuvvetler birbirini götürür.
+- Diş dibi eğrisi, dişi açan takımın hareketi benzetilerek denetlenir; kayış kuvvetleri sürtünme denkleminin sayısal
+  çözümüyle karşılaştırılır.
+- STEP modellerinin hacmi analitik hesapla karşılaştırılır; dosya yeniden okunarak kontrol edilir.
+- Çizimlerdeki yazıların üst üste binmediği, hatalı girdi, YETERSİZ sonuç, PDF içeriği ve arayüz davranışı da test edilir.
+- Bu sayfadaki örnek tablolarının ve soru tablosunun sayıları da programın sonuçlarıyla karşılaştırılır.
 
 ```bash
 python -m pytest
 ```
 
-Testler hesapların seçilen yönteme uyduğunu gösterir; sonuçlar deneyle
-karşılaştırılmamıştır. Üç boyutlu karşılaştırma yalnız düz milin sehmi ve birinci kritik
-devri için yapılmıştır; kademeli mil, eğim ve gerilmeler için yapılmamıştır.
+Testler hesapların seçilen yönteme uyduğunu gösterir; sonuçlar deneyle karşılaştırılmamıştır. Üç boyutlu karşılaştırma
+yalnız düz milin sehmi ve birinci kritik devri için yapılmıştır.
 
 ## Sınırlar
 
-**Hesap**
+**Kayış-kasnak**
+- İki kasnak vardır; gergi kasnağı, klasik V kayışı (A, B, C) ve poli-V yoktur.
+- Kayış ömrü hesaplanmaz. V kayışında güç değerleri üreticiye göre değişir; sipariş öncesi kayışın kataloğuna bakılmalıdır.
+- Kasnağın cidar, perde ve göbek ölçüleri tasarım kurallarıdır, gerilme hesabı değildir.
+
+**Dişli çifti**
+- Yalnız dıştan çalışan alın dişlisi; iç, konik, planet dişli ve sonsuz vida yoktur.
+- Sürekli çalışma ve sabit yük kabul edilir; yenme, aşınma ve ısınma hesaplanmaz.
+- Ölçüler boşluksuz anma ölçüleridir; diş kalınlığı payı ve yan boşluk yoktur.
+
+**Mil**
 - Milde tam iki eleman vardır; öbür yükler ek kuvvet olarak girilir.
 - Burkulma kontrol edilmez, eksenel kuvvetin sehme etkisi hesaba katılmaz.
 - Burulma türü seçilmezse burulma sabit kabul edilir. Değişken burulmada eğilme ve burulma
@@ -317,41 +363,43 @@ devri için yapılmıştır; kademeli mil, eğim ve gerilmeler için yapılmamı
 - Sıkı geçme dışındaki geçme toleransları kontrol edilmez.
 
 **Arayüz**
-- Ondalık ayırıcı virgül ya da nokta olabilir (7,5 = 7.5); binlik ayırıcı
-  kullanılmaz. "20.000" yazılırsa 20 okunur ve hemen altında uyarı çıkar.
+- Ondalık ayırıcı virgül ya da nokta olabilir (7,5 = 7.5); binlik ayırıcı kullanılmaz. "20.000" yazılırsa 20 okunur ve
+  hemen altında uyarı çıkar.
 - Özel rulman kataloğu yalnızca komut satırında kullanılabilir.
 
-## Yöntem ve varsayımlar
-
-Formüller, girdi alanları, kontroller ve tüm varsayımlar:
-**[docs/yontem.md](docs/yontem.md)**
+## Dosyalar
 
 | Konum | İçerik |
 |---|---|
-| `shaft_sizing/` | Hesap, girdi okuma, rapor, çizim ve STEP modülleri |
-| `app.py` | Streamlit arayüzü; hesap yapmaz |
-| `examples/` | Örnek tasarım dosyaları |
+| `belt_sizing/` | Kayış-kasnak: hesap, girdi okuma, rapor, çizim, STEP |
+| `gear_sizing/` | Dişli çifti: hesap, girdi okuma, rapor, çizim, STEP |
+| `shaft_sizing/` | Mil: hesap, girdi okuma, rapor, çizim, STEP; üç hesabın ortak parçaları |
+| `app.py`, `ui/` | Streamlit arayüzü ve üç sayfası; hesap yapmaz |
+| `examples/` | Mil tasarımları; `disli/` ve `kayis/` içinde ötekiler |
+| `docs/` | Yöntem belgeleri, örnek raporlar ve görüntüler |
 | `tests/` | Testler |
 
 ## English summary
 
-A Python tool for sizing two-bearing stepped shafts that carry exactly two elements (spur or helical
-gears, belt pulleys, couplings) plus optional extra forces. It resolves the loads in two planes,
-including the axial force and its moment, and covers static (von Mises) and fatigue (Smith diagram)
-checks with constant, pulsating or reversing torque; notch factors are entered by hand or calculated
-per DIN 743-2. It selects deep groove ball bearings (optionally an NU cylindrical roller bearing at
-the floating end) and sizes the shaft-hub connections: parallel keys, interference fits (H7/r6 to
-H7/z6) and straight-sided splines per ISO 14. It checks assembly and whether each axial force has a
-shaft shoulder to rest on, and optionally checks stiffness (deflection, slope, first three critical
-speeds, twist) using Timoshenko beam elements. For plain shafts with l/d from 3 to 10, the results
-agree with a separate 3D linear elasticity calculation within 1% for deflection and 0.5% for the
-first critical speed. A separately written second program gave the same decisions, and values within
-0.1%, on 8,956 random shafts. The tool has a Streamlit interface and a command line, and exports a
-PDF calculation report and a STEP model. The interface and reports are in Turkish. Bearings are
-treated as rigid; gyroscopic effects, buckling and the effect of the axial force on deflection are
-ignored; shoulder height, retaining rings and nuts are not sized. For educational use only: real
-designs must be checked by a qualified engineer.
-Developed with the help of AI (Claude).
+A Python tool for three linked machine element calculations: belt drives, gear pairs and shafts. The diameter,
+force, speed and mass of a pulley or gear are transferred to the shaft calculation with one button.
+
+- **Belt drives:** flat, narrow V (SPZ to SPC) and timing belts (XL to XXH). The tool selects the section or pitch, the
+  pulleys, the number of belts or the width, and a standard length, and sizes the pulley bodies.
+- **Gear pairs:** external spur and helical gears with profile shift. Root and flank safety follow DIN 3990; the tool can
+  select the module and checks undercut, interference, contact ratio and the rim around the bore.
+- **Shafts:** stepped shafts on two bearings with two elements (gears, pulleys, couplings) and extra forces. Static and
+  fatigue safety (Smith diagram, notch factors per DIN 743-2), bearing selection, keys, interference fits and splines,
+  assembly checks, deflection, critical speeds and twist (Timoshenko beam elements).
+
+Each calculation shows its steps and exports a PDF report and a STEP model. The interface and the reports are in Turkish.
+
+The results were compared with 193 values from 51 textbook and exam problems (largest difference 0.92%). A separately
+written second program gave the same decisions on 57,000 random belt drives, 22,500 gear pairs and 8,956 shafts. For plain
+shafts with l/d from 3 to 10, deflection and the first critical speed agree with a separate 3D linear elasticity
+calculation within 1% and 0.5%.
+
+For educational use only: real designs must be checked by a qualified engineer. Developed with the help of AI (Claude).
 
 ## Hazırlayan ve lisans
 
