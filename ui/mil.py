@@ -68,7 +68,7 @@ CATALOG_WARNING = ("Tasarım dosyasındaki rulman kataloğu yolu ('bearings_desi
                    "yazan yolları açmaz; hesap paketteki katalogla yapıldı.")
 
 ANGLE_HELP = "Mile sol uçtan bakın: 0° üst, 90° sağ, 180° alt, 270° sol."
-PART_WIDTHS = (60, 78, 76, 271, 60)      # [px] 1366 px genişlikte de hiçbir hücre kesilmez; "Durum" kalan yeri alır
+PART_WIDTHS = (60, 72, 74, 270, 64)      # [px] 1366 px genişlikte YETERSİZ de sığar; "Durum" kalan yeri alır
 BELT_HELP = "k = (S1 + S2)/(S1 − S2). Kol kuvvetleri oranı 3 ise k = 2; zincirde yaklaşık 1."
 
 

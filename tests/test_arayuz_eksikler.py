@@ -198,4 +198,4 @@ def test_part_list_columns(quick):  # noqa: F811
     frame = tab(at, "Parça listesi").dataframe[0]
     columns = json.loads(frame.proto.columns)
     assert {name: spec["width"] for name, spec in columns.items() if spec.get("width")} == {
-        "Konum": 60, "Parça": 78, "Ölçü [mm]": 76, "Değerler": 271, "Montaj": 60}
+        "Konum": 60, "Parça": 72, "Ölçü [mm]": 74, "Değerler": 270, "Montaj": 64}
