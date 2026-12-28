@@ -44,7 +44,7 @@ def message(page, form):
     try:
         run(module.form_to_data(form))
     except ValueError as exc:
-        return str(exc), module.form_words(str(exc))
+        return str(exc), module.form_words(str(exc), form) if module is fd else module.form_words(str(exc))
     return None
 
 
@@ -85,6 +85,14 @@ def loads(*rows):
     return [{"name": None, "x_mm": None, "fy_n": None, "fz_n": None, "fa_n": None} | row for row in rows]
 
 
+def after_blank_row(field, index, **cells):
+    """Tablonun başında boş bırakılmış satır varken index. satırın (0'dan) değişmişi."""
+    def change(form):
+        filled = rows(field, index, **cells)(form)[field]
+        return {field: [dict.fromkeys(filled[0]), *filled]}
+    return change
+
+
 def rows(field, index, **cells):
     return lambda form: {field: [row | cells if i == index else row for i, row in enumerate(form[field])]}
 
@@ -102,6 +110,11 @@ MESSAGES = [
     ("mil", "kamali_mil", {"gear_spline_p_allow_mpa": "0"}, "İzin verilen yan yüzey basıncı p_em (1. kamalı mil) sıfırdan büyük"),
     ("mil", "tasarim", rows("steps", 1, diameter_mm="0"), "Kademe çapı (2. satır) sıfırdan büyük olmalı (girilen: 0)."),
     ("mil", "tasarim_cad", rows("fillets", 2, r_mm="0"), "Yuvarlatma yarıçapı (3. satır) sıfırdan büyük olmalı (girilen: 0)."),
+    # yer, dosyadaki listede değil formda sayılır: başta boş satır; bağlantısı ötekinden farklı olan 2. eleman
+    ("mil", "tasarim", after_blank_row("steps", 1, diameter_mm="0"), "Kademe çapı (3. satır) sıfırdan büyük olmalı (girilen: 0)."),
+    ("mil", "tasarim_cad", after_blank_row("fillets", 0, r_mm="0"), "Yuvarlatma yarıçapı (2. satır) sıfırdan büyük olmalı"),
+    ("mil", "tasarim_cad", {"extra_loads": loads({}, {"x_mm": "10"})}, "Ek kuvvetin (2. satır) üç bileşeni de 0."),
+    ("mil", "siki_gecme", {"coupling_key_hub_width_mm": "0"}, "Göbek genişliği (2. feder) sıfırdan büyük olmalı (girilen: 0)."),
     ("mil", "tasarim_rijitlik", {"coupling_mass_kg": "-5", "locating": "B"},
      "2. elemanın kütlesi negatif olamaz (girilen: -5)."),
     ("mil", "tasarim_cad", {"extra_loads": loads({"name": "K", "x_mm": "1000", "fy_n": "5"})},

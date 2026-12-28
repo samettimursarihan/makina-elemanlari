@@ -191,6 +191,14 @@ def test_opened_file_keeps_the_field_names(quick, page, data, wanted):  # noqa: 
     assert at.error[0].value == f"Tasarım dosyası açılamadı. {wanted}"
 
 
+def test_message_names_the_element_on_the_page(quick):  # noqa: F811
+    """Dosyadaki tek feder 2. elemanındır."""
+    example = yaml.safe_load((EXAMPLES / "siki_gecme.yaml").read_text(encoding="utf-8"))
+    example["keys"][0]["hub_width_mm"] = 0
+    at = upload(start(), dump(example))
+    assert [e.value for e in at.error] == ["Girdi hatası: Göbek genişliği (2. feder) sıfırdan büyük olmalı (girilen: 0)."]
+
+
 def test_message_of_the_library_is_not_shown(quick, monkeypatch):  # noqa: F811
     """Matris kütüphanesinin İngilizce iletisi girdi hatası diye yazılmaz."""
     def broken(self):

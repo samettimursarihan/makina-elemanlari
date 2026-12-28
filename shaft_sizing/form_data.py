@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 import math
 import re
+from collections.abc import Iterable, Mapping
 from decimal import Decimal
 from typing import Any
 
@@ -109,6 +110,7 @@ STEP_COLUMNS = {"start_mm": "başlangıç", "end_mm": "bitiş", "diameter_mm": "
 SECTION_COLUMNS = {"name": "ad", "x_mm": "x", "notch": "çentik türü", "beta_k": "βk", "alpha_k": "αk", "eta_k": "ηk"}
 FILLET_COLUMNS = {"x_mm": "x", "r_mm": "r"}
 LOAD_COLUMNS = {"name": "ad", "x_mm": "x", "fy_n": "düşey", "fz_n": "yatay", "fa_n": "eksenel"}
+TABLES = {"steps": STEP_COLUMNS, "sections": SECTION_COLUMNS, "fillets": FILLET_COLUMNS, "extra_loads": LOAD_COLUMNS}
 TEXT_COLUMNS = ("name", "notch")
 AUTO_TEXT = "otomatik"                   # βk hücresinde; dosyada 'auto'
 
@@ -126,12 +128,27 @@ FORM_WORDS = {
 }
 # Dosyadaki liste → iletide sıranın formdaki yeri; burada olmayan listede (masses_kg) yer yazılmaz
 FORM_PLACES = {"elements": "eleman", "keys": "feder", "press_fits": "sıkı geçme", "splines": "kamalı mil",
-               **dict.fromkeys(("steps", "sections", "fillets", "extra_loads"), "satır")}
+               **dict.fromkeys(TABLES, "satır")}
+JOINT_LISTS = {"keys": KEY_JOINT, "press_fits": PRESS_JOINT, "splines": SPLINE_JOINT}      # her elemanın en çok bir bağlantısı var
 
 
-def form_words(text: str) -> str:
-    """Hesabın iletisi, dosyadaki alan adları yerine formdaki karşılıklarıyla."""
-    return in_form_words(text, FORM_WORDS, lambda name, i: f"{i}. {FORM_PLACES[name]}" if name in FORM_PLACES else None)
+def form_words(text: str, form: Mapping[str, Any] | None = None) -> str:
+    """Hesabın iletisi, dosyadaki alan adları yerine formdaki karşılıklarıyla. form verilirse yer de formdakidir."""
+    def place(name: str, i: int) -> str | None:
+        return f"{_form_number(form, name, i) if form else i}. {FORM_PLACES[name]}" if name in FORM_PLACES else None
+    return in_form_words(text, FORM_WORDS, place)
+
+
+def _form_number(form: Mapping[str, Any], name: str, i: int) -> int:
+    """Listenin i. öğesinin formdaki sırası: tabloda boş satırlar, göbek bağlantısında başka
+    türlü bağlanan eleman da sayılır."""
+    if name in TABLES:
+        used = [number for number, row in enumerate(form[name], start=1) if _filled(row, TABLES[name])]
+    elif name in JOINT_LISTS:
+        used = [number for number, loc in enumerate(KEY_LOCATIONS, start=1) if form[f"{loc}_joint"] == JOINT_LISTS[name]]
+    else:
+        return i
+    return used[i - 1] if i <= len(used) else i
 
 
 def element_field(slot: int, name: str) -> str:
@@ -573,12 +590,17 @@ def _table_value(column: str, value: Any, label: str) -> str | int | float:
     return _required(value, label)
 
 
+def _filled(row: Mapping[str, Any], columns: Iterable[str]) -> dict[str, Any]:
+    """Satırın dolu hücreleri."""
+    return {c: row.get(c) for c in columns if not is_blank(row.get(c))}
+
+
 def _table(rows: list[dict[str, Any]], title: str, columns: dict[str, str],
            optional: tuple[str, ...] = ()) -> list[dict[str, Any]]:
     """Tamamen boş satırları atlar; yarım kalan satırı satır numarasıyla bildirir."""
     result = []
     for number, row in enumerate(rows, start=1):
-        filled = {c: row.get(c) for c in columns if not is_blank(row.get(c))}
+        filled = _filled(row, columns)
         if not filled:
             continue
         missing = [columns[c] for c in columns if c not in filled and c not in optional]

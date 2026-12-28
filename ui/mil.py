@@ -420,7 +420,7 @@ def main() -> None:
     try:
         result = compute(form)
     except Exception as exc:
-        show_failure(SHAFT, exc, fd.form_words)
+        show_failure(SHAFT, exc, lambda text: fd.form_words(text, form))
         return
 
     save_button(SHAFT, save_slot, fd.dump_yaml(result["data"]))
