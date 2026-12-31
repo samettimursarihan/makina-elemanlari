@@ -1,4 +1,4 @@
-"""Cıvata bağlantısı hesabının terminal raporu: formül, sayıların yerine konması, sonuç."""
+"""Cıvata bağlantısı hesabının raporu, terminal ve PDF için: formül, sayıların yerine konması, sonuç."""
 
 from __future__ import annotations
 
@@ -41,7 +41,8 @@ from .models import (
 from .stiffness import bearing_diameter, hole_diameter, segment_diameters, settling_counts
 from .tables import COARSE_SIZES, LENGTHS, THREAD_LENGTHS, TRIED_GRADES, settling_parts
 
-NO_SELECTION = "Denenen ölçü ve kalitelerin hiçbiri uygun değil. Ne yapılabilir:"
+NO_SELECTION = "Denenen ölçü ve kalitelerin hiçbiri uygun değil."
+TableWriter = Callable[[Out, Sequence[Sequence[str]], int], None]      # tabloyu yazan; PDF'te yerini tutan
 # Denemenin sağlamadığı koşul → yapılabilecek; akmanınki tasarıma bağlıdır (advice)
 ADVICE = {
     "yorulma": "cıvata sayısını artırın ya da daha kalın parçalar ve ince şaftlı cıvatayla Φ'yi küçültün",
@@ -65,7 +66,7 @@ ASSUMPTIONS = (
 )
 
 
-def _source(inp: JointInput, name: str) -> str:
+def source_of(inp: JointInput, name: str) -> str:
     return GIVEN if name in inp.given else ASSUMED
 
 
@@ -133,11 +134,11 @@ def _print_load_inputs(inp: JointInput, out: Out) -> None:
     if not (inp.has_axial or inp.has_shear):
         out("Yük yok; yalnız sıkma hesaplanır")
         return
-    out(f"Yük oranı R = {plain(inp.load_ratio)} ({_source(inp, 'load_ratio')}): "
+    out(f"Yük oranı R = {plain(inp.load_ratio)} ({source_of(inp, 'load_ratio')}): "
         f"{LEVELS.get(inp.load_ratio, 'en küçük yük en büyüğün R katıdır')}")
 
 
-def _segment(diameter: float | None) -> str:
+def segment_text(diameter: float | None) -> str:
     return "dişli kısım (d3)" if diameter is None else f"Ø{plain(diameter)}"
 
 
@@ -156,9 +157,9 @@ def _print_grip_inputs(inp: JointInput, out: Out) -> None:
     else:
         out(f"Parçaların dış çapı: geniş kabul edilir ({ASSUMED})" if grip.outer_diameter is None else
             f"Parçaların dış çapı DA = {plain(grip.outer_diameter)} mm ({GIVEN})")
-    body, modulus = inp.bolt, f"E = {plain(inp.bolt.modulus)} MPa ({_source(inp, 'bolt.modulus_mpa')})"
+    body, modulus = inp.bolt, f"E = {plain(inp.bolt.modulus)} MPa ({source_of(inp, 'bolt.modulus_mpa')})"
     if body.segments is not None:
-        out(f"Şaft: {'; '.join(f'{_segment(d)} × {plain(length)} mm' for d, length in body.segments)} ({GIVEN}); {modulus}")
+        out(f"Şaft: {'; '.join(f'{segment_text(d)} × {plain(length)} mm' for d, length in body.segments)} ({GIVEN}); {modulus}")
     else:
         length = "program seçer" if body.length is None else f"l = {plain(body.length)} mm ({GIVEN})"
         out(f"Cıvata boyu: {length}; {modulus}")
@@ -170,10 +171,10 @@ def _print_grip_inputs(inp: JointInput, out: Out) -> None:
         out(f"Yüzey pürüzlülüğü Rz = {plain(inp.settling.roughness)} µm ({GIVEN}); oturma tablodan")
 
 
-def _preload_text(inp: JointInput) -> str:
+def preload_text(inp: JointInput) -> str:
     kind, value = inp.preload.kind, inp.preload.value
     if kind == AUTO:
-        return f"yükten bulunur ({_source(inp, 'preload')})"
+        return f"yükten bulunur ({source_of(inp, 'preload')})"
     if kind == LOAD_MULTIPLE:
         return f"eksenel yükün {plain(value)} katı ({GIVEN})"
     if kind == FORCE:
@@ -186,7 +187,7 @@ def _preload_text(inp: JointInput) -> str:
 def _print_inputs(inp: JointInput, out: Out) -> None:
     size = "ölçüyü program seçer" if inp.size is None else f"{size_text(inp.size)} ({GIVEN})"
     grade = "kaliteyi program seçer" if inp.grade is None else f"kalite {inp.grade} ({GIVEN})"
-    count = f"{inp.count} cıvata ({GIVEN if inp.group else _source(inp, 'count')})"
+    count = f"{inp.count} cıvata ({GIVEN if inp.group else source_of(inp, 'count')})"
     out(f"Cıvata: {size}, {grade}; {count}")
     _print_load_inputs(inp, out)
     if inp.grip is not None:
@@ -194,7 +195,7 @@ def _print_inputs(inp: JointInput, out: Out) -> None:
     elif inp.has_axial:
         out(f"Rijitlik oranı CD/Cz = {plain(inp.stiffness_ratio)} ({GIVEN})")
     if inp.has_axial:
-        out(f"Yükün etkidiği düzlemlerin faktörü n = {plain(inp.load_plane_factor)} ({_source(inp, 'load_plane_factor')})")
+        out(f"Yükün etkidiği düzlemlerin faktörü n = {plain(inp.load_plane_factor)} ({source_of(inp, 'load_plane_factor')})")
     if inp.tapped is None:
         out(f"Karşı diş: somun ({ASSUMED})")
     else:
@@ -203,19 +204,19 @@ def _print_inputs(inp: JointInput, out: Out) -> None:
     diameter = (f"DK = {plain(FRICTION_DIAMETER)}·d ({ASSUMED})" if inp.bearing_friction_diameter is None else
                 f"DK = {plain(inp.bearing_friction_diameter)} mm ({GIVEN})")
     out(f"Sürtünme: dişte μ = {plain(inp.thread_friction)}, baş altında μ = {plain(inp.head_friction)} "
-        f"({_source(inp, 'friction')}); {diameter}")
+        f"({source_of(inp, 'friction')}); {diameter}")
     if inp.has_shear:
-        out(f"Parçalar arasında μT = {plain(inp.joint_friction)} ({_source(inp, 'joint.friction')}), sürtünen yüzey sayısı "
-            f"i = {inp.surfaces} ({_source(inp, 'joint.surfaces')})")
-    out(f"Ön gerilme: {_preload_text(inp)}")
+        out(f"Parçalar arasında μT = {plain(inp.joint_friction)} ({source_of(inp, 'joint.friction')}), sürtünen yüzey sayısı "
+            f"i = {inp.surfaces} ({source_of(inp, 'joint.surfaces')})")
+    out(f"Ön gerilme: {preload_text(inp)}")
     if inp.has_axial or inp.min_clamp:
-        out(f"Bir cıvatada kalması istenen sıkma kuvveti Fmin = {plain(inp.min_clamp)} N ({_source(inp, 'min_clamp_n')})")
+        out(f"Bir cıvatada kalması istenen sıkma kuvveti Fmin = {plain(inp.min_clamp)} N ({source_of(inp, 'min_clamp_n')})")
     wanted = [("akma", inp.yield_safety, "yield")]
     if inp.has_axial and inp.load_ratio != 1:
         wanted.append(("yorulma", inp.fatigue_safety, "fatigue"))
     if inp.has_shear:
         wanted.append(("kayma", inp.slip_safety, "slip"))
-    out("İstenen emniyetler: " + ", ".join(f"{name} {plain(value)} ({_source(inp, f'safety.{key}')})" for name, value, key in wanted))
+    out("İstenen emniyetler: " + ", ".join(f"{name} {plain(value)} ({source_of(inp, f'safety.{key}')})" for name, value, key in wanted))
     if inp.fatigue_limit is not None and inp.has_axial and inp.load_ratio != 1:
         out(f"Yorulma dayanımı σA = {plain(inp.fatigue_limit)} MPa ({GIVEN})")
     if inp.thread_pressure is not None:
@@ -279,19 +280,24 @@ def _wanted_text(inp: JointInput) -> str:
     return ", ".join(wanted)
 
 
-def _print_selection(design: JointDesign, out: Out) -> None:
+def advice_lines(design: JointDesign) -> list[str]:
+    """Seçim yoksa, denemelerin sağlamadığı her koşul için yapılabilecek."""
+    reasons = dict.fromkeys(reason for c in design.candidates for reason in c.reason.split(", "))
+    return [f"{reason}: {advice(design.inp, reason)}" for reason in reasons]
+
+
+def _print_selection(design: JointDesign, out: Out, table: TableWriter) -> None:
     inp = design.inp
     if inp.size is None:
         out(f"Kaba dişli ölçüler ({COARSE_SIZES[0]}…{COARSE_SIZES[-1]}) küçükten büyüğe denenir, ilk uygun ölçüde durulur.")
     if inp.grade is None:
         out(f"Kaliteler sırayla denenir: {', '.join(TRIED_GRADES)}. Seçilen, uygun çıkan ilk kalitedir.")
     out(f"Aranan: {_wanted_text(inp)}.")
-    _table(out, [candidate_columns(inp), *candidate_rows(design)], left=2)
+    table(out, [candidate_columns(inp), *candidate_rows(design)], 2)
     if design.result is None:
-        out(NO_SELECTION)
-        reasons = dict.fromkeys(reason for c in design.candidates for reason in c.reason.split(", "))
-        for reason in reasons:
-            out(f"  • {reason}: {advice(inp, reason)}")
+        out(f"{NO_SELECTION} Ne yapılabilir:")
+        for line in advice_lines(design):
+            out(f"  • {line}")
     else:
         r = design.result
         out(f"Seçilen: {size_text(r.thread.name)}, kalite {r.grade}. Bundan sonraki bölümler bu seçimle.")
@@ -299,7 +305,7 @@ def _print_selection(design: JointDesign, out: Out) -> None:
 
 # ------------------------------------------------------------------ cıvata başına yük
 
-def _print_group(inp: JointInput, loads: Sequence[BoltLoad], g: GroupResult, out: Out) -> None:
+def _print_group(inp: JointInput, loads: Sequence[BoltLoad], g: GroupResult, out: Out, table: TableWriter) -> None:
     count, (fx, fy, fz), (px, py, pz) = inp.count, inp.group.force, inp.group.point
     (rx, ry), (mx, my, mz), (sxx, syy, sxy) = g.arm, g.moment, g.sums
     out("Koordinatlar cıvataların ağırlık merkezinden ölçülür: x' = x − xs, y' = y − ys")
@@ -321,9 +327,9 @@ def _print_group(inp: JointInput, loads: Sequence[BoltLoad], g: GroupResult, out
         out("Qx = Fx/z − Mz·y'/J, Qy = Fy/z + Mz·x'/J, Q = √(Qx² + Qy²)")
     columns = ("Cıvata", "x' [mm]", "y' [mm]", *(("Fiş [N]",) if inp.has_axial else ()),
                *(("Qx [N]", "Qy [N]", "Q [N]") if inp.has_shear else ()))
-    _table(out, [columns, *([str(i), fmt(b.x), fmt(b.y), *([fmt(b.axial, 1)] if inp.has_axial else []),
-                             *([fmt(v, 1) for v in (b.shear_x, b.shear_y, b.shear)] if inp.has_shear else [])]
-                            for i, b in enumerate(loads, start=1))], left=0)
+    table(out, [columns, *([str(i), fmt(b.x), fmt(b.y), *([fmt(b.axial, 1)] if inp.has_axial else []),
+                            *([fmt(v, 1) for v in (b.shear_x, b.shear_y, b.shear)] if inp.has_shear else [])]
+                           for i, b in enumerate(loads, start=1))], 0)
 
 
 def _print_slope(g: GroupResult, out: Out) -> None:
@@ -343,9 +349,9 @@ def _print_slope(g: GroupResult, out: Out) -> None:
              f"({_long(mx)}·{_long(sxx)} + {_p(my, _long)}·{_p(sxy, _long)})/{below} = {_n(b)} N/mm")
 
 
-def _print_loads(inp: JointInput, loads: Sequence[BoltLoad], group: GroupResult | None, out: Out) -> None:
+def _print_loads(inp: JointInput, loads: Sequence[BoltLoad], group: GroupResult | None, out: Out, table: TableWriter) -> None:
     if group is not None:
-        _print_group(inp, loads, group, out)
+        _print_group(inp, loads, group, out, table)
         _print_hardest(inp, loads, group, out)
     else:
         if inp.pressure is not None:
@@ -591,7 +597,7 @@ def _print_torque(inp: JointInput, r: JointResult, out: Out) -> None:
 
 # ------------------------------------------------------------------ işletmede kuvvetler
 
-def _print_working(inp: JointInput, r: JointResult, out: Out) -> None:
+def _print_working(inp: JointInput, r: JointResult, out: Out, table: TableWriter) -> None:
     fm, fv, phi = _n(r.mounting), _n(r.preload), _n(r.phi_e)
     if inp.has_axial:
         peak = r.maximum
@@ -613,11 +619,12 @@ def _print_working(inp: JointInput, r: JointResult, out: Out) -> None:
         out(f"Eksenel yük yok; cıvatanın kuvveti değişmez: Fmaks = FM = {fm} N, Fkal = Fön = {fv} N")
         _print_slip(inp, r, out)
     if r.group is not None:
-        _print_bolts(inp, r, out)
+        out("Cıvata cıvata (Fiş ve Q en büyük yükte, Fkal ve SK en elverişsiz yükte):" if inp.load_ratio != 1 else "Cıvata cıvata:")
+        table(out, bolt_rows(inp, r), 0)
 
 
-def _print_bolts(inp: JointInput, r: JointResult, out: Out) -> None:
-    """Grubun cıvataları tek tek."""
+def bolt_rows(inp: JointInput, r: JointResult) -> list[Sequence[str]]:
+    """Grubun cıvataları tek tek; ilk satır başlıklar."""
     columns = ("Cıvata", "x' [mm]", "y' [mm]", *(("Fiş [N]",) if inp.has_axial else ()), *(("Q [N]",) if inp.has_shear else ()),
                "Fkal [N]", *(("SK",) if inp.has_shear else ()))
     worst = hardest(inp, r.loads)
@@ -626,8 +633,7 @@ def _print_bolts(inp: JointInput, r: JointResult, out: Out) -> None:
              *(["–" if slip is None else fmt(slip, 3)] if inp.has_shear else []),
              "← en çok zorlanan" if i == worst else ""]
             for i, (b, clamp, slip) in enumerate(zip(r.loads, r.clamps, r.slips))]
-    out("Cıvata cıvata (Fiş ve Q en büyük yükte, Fkal ve SK en elverişsiz yükte):" if inp.load_ratio != 1 else "Cıvata cıvata:")
-    _table(out, [(*columns, ""), *rows], left=0)
+    return [(*columns, ""), *rows]
 
 
 def _print_slip(inp: JointInput, r: JointResult, out: Out) -> None:
@@ -723,8 +729,25 @@ def bolt_text(r: JointResult) -> str:
     return f"{r.count} × {size_text(r.thread.name)}, kalite {r.grade}" + ("" if length is None else f", l = {_n(length)} mm")
 
 
+def tightening_text(r: JointResult) -> str:
+    """'Ms = 38,4 N·m, FM = 18,4 kN'"""
+    return f"Ms = {short_number(r.tightening_torque / 1e3)} N·m, FM = {short_number(r.mounting / 1e3)} kN"
+
+
 def summary_text(r: JointResult) -> str:
-    return f"{bolt_text(r)}; Ms = {short_number(r.tightening_torque / 1e3)} N·m, FM = {short_number(r.mounting / 1e3)} kN"
+    return f"{bolt_text(r)}; {tightening_text(r)}"
+
+
+def summary_rows(inp: JointInput, r: JointResult) -> list[list[str]]:
+    """PDF ve arayüzdeki özet tablosu: (büyüklük, değer); kuvvetler bir cıvatada."""
+    rows = [["Sıkma momenti Ms", f"{_sig(r.tightening_torque / 1e3)} N·m"], ["Çözme momenti Mç", f"{_sig(r.loosening_torque / 1e3)} N·m"],
+            ["Montajda ön gerilme FM", f"{_sig(r.mounting / 1e3)} kN"]]
+    if r.settling_loss:
+        rows.append(["Oturmadan sonra kalan ön gerilme Fön", f"{_sig(r.preload / 1e3)} kN"])
+    if inp.has_axial:
+        rows += [["Cıvatadaki en büyük kuvvet Fmaks", f"{_sig(r.maximum.value / 1e3)} kN"],
+                 ["Kalan ön gerilme Fkal", f"{_sig(r.clamp.value / 1e3)} kN"]]
+    return rows
 
 
 def _print_summary(inp: JointInput, r: JointResult, out: Out) -> None:
@@ -748,13 +771,13 @@ def assumption_lines(inp: JointInput) -> tuple[str, ...]:
             *ASSUMPTIONS)
 
 
-def calculation_sections(design: JointDesign) -> list[Section]:
-    """Seçimden kontrollere kadar bölümler; olmayan yükün bölümü yazılmaz."""
+def calculation_sections(design: JointDesign, table: TableWriter = _table) -> list[Section]:
+    """Seçimden kontrollere kadar bölümler; olmayan yükün bölümü yazılmaz. table: tabloları yazan işlev."""
     inp, r = design.inp, design.result
     loaded = inp.has_axial or inp.has_shear
-    sections: list[Section] = [("Seçim", lambda out: _print_selection(design, out))] if design.candidates else []
+    sections: list[Section] = [("Seçim", lambda out: _print_selection(design, out, table))] if design.candidates else []
     if loaded:
-        sections.append(("Cıvata başına yük", lambda out: _print_loads(inp, *joint_loads(inp), out)))
+        sections.append(("Cıvata başına yük", lambda out: _print_loads(inp, *joint_loads(inp), out, table)))
     if r is None:
         return sections
     sections.append(("Cıvata ve diş", lambda out: _print_thread(inp, r, out)))
@@ -763,7 +786,7 @@ def calculation_sections(design: JointDesign) -> list[Section]:
     sections += [("Ön gerilme", lambda out: _print_preload(inp, r, out)),
                  ("Sıkma ve çözme momenti", lambda out: _print_torque(inp, r, out))]
     if loaded:
-        sections.append(("İşletmede kuvvetler", lambda out: _print_working(inp, r, out)))
+        sections.append(("İşletmede kuvvetler", lambda out: _print_working(inp, r, out, table)))
     return [*sections, ("Gerilmeler", lambda out: _print_stresses(inp, r, out)),
             ("Kontroller", lambda out: [out(line) for line in check_lines(inp, r)])]
 

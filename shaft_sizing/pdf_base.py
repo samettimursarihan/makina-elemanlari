@@ -1,6 +1,6 @@
 """PDF raporlarının ortak parçaları (reportlab, A4): yazı tipi, stiller, tablolar, hesap blokları, sayfa numarası.
 
-Mil, dişli ve kayış raporları (shaft_sizing, gear_sizing, belt_sizing: pdf_report) bunları kullanır.
+Mil, dişli, kayış ve cıvata raporları (shaft_sizing, gear_sizing, belt_sizing, bolt_sizing: pdf_report) bunları kullanır.
 """
 
 from __future__ import annotations

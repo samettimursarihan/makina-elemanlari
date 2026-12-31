@@ -1,12 +1,14 @@
-"""Üç programın aynı adlı tasarımları aynı klasöre yazıldığında hiçbir dosya ötekinin üstüne yazılmaz."""
+"""Dört programın aynı adlı tasarımları aynı klasöre yazıldığında hiçbir dosya ötekinin üstüne yazılmaz."""
 import pytest
 import yaml
 
 import belt_sizing.__main__ as belt_main
+import bolt_sizing.__main__ as bolt_main
 import gear_sizing.__main__ as gear_main
 import shaft_sizing.__main__ as shaft_main
 from belt_sizing import cad_model as belt_cad
 from belt_sizing.pipeline import FILES
+from bolt_sizing.pipeline import FILES as BOLT_FILES
 from gear_sizing import cad_model as gear_cad
 from shaft_sizing.cad_model import write_step
 from shaft_sizing.pipeline import PDF_ENDINGS, pdf_path
@@ -16,7 +18,8 @@ ROOT = EXAMPLES.parent
 DESIGNS = (("mil", shaft_main.main, ROOT / "tasarim_cad.yaml"), ("mil", shaft_main.main, ROOT / "kasnak_disli.yaml"),
            ("dişli", gear_main.main, ROOT / "disli" / "delikli.yaml"),
            ("kayış", belt_main.main, ROOT / "kayis" / "govdeli.yaml"), ("kayış", belt_main.main, ROOT / "kayis" / "duz.yaml"),
-           ("kayış", belt_main.main, ROOT / "kayis" / "disli_kayis.yaml"))
+           ("kayış", belt_main.main, ROOT / "kayis" / "disli_kayis.yaml"),
+           ("cıvata", bolt_main.main, ROOT / "civata" / "konsol.yaml"), ("cıvata", bolt_main.main, ROOT / "civata" / "sac.yaml"))
 
 
 @pytest.fixture(autouse=True)
@@ -37,15 +40,18 @@ def test_designs_with_the_same_name_do_not_overwrite_each_other(tmp_path, capsys
         folder, design = tmp_path / str(number), tmp_path / f"girdi{number}" / "ayni.yaml"
         design.parent.mkdir()
         design.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
-        assert main([str(design), "--output-dir", str(folder), "--pdf", "--step"]) == 1
+        step = program != "cıvata"                    # cıvatanın STEP modeli yok
+        assert main([str(design), "--output-dir", str(folder), "--pdf", *(["--step"] if step else [])]) == step
         assert "PDF raporu: " in capsys.readouterr().out
         names = {p.name for p in folder.iterdir()}
-        assert {p.rpartition(".")[2] for p in names} == {"png", "pdf", "step"}
+        assert {p.rpartition(".")[2] for p in names} == {"png", "pdf"} | ({"step"} if step else set())
         written.setdefault(program, set()).update(names)
     written["kayış"] |= {f"ayni_{name}.png" for name in FILES}        # başka bir türün eski çizimleri silinir
+    assert written["cıvata"] == {*(f"ayni_{name}.png" for name in BOLT_FILES), "ayni_civata_rapor.pdf"}
     everything = [name for names in written.values() for name in names]
     assert len(everything) == len(set(everything)) and len(everything) >= 18
-    assert {n for n in everything if n.endswith(".pdf")} == {"ayni_rapor.pdf", "ayni_disli_rapor.pdf", "ayni_kayis_rapor.pdf"}
+    assert {n for n in everything if n.endswith(".pdf")} == {"ayni_rapor.pdf", "ayni_disli_rapor.pdf", "ayni_kayis_rapor.pdf",
+                                                              "ayni_civata_rapor.pdf"}
 
 
 def test_every_program_has_its_own_report_name(tmp_path):

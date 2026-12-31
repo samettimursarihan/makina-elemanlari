@@ -13,7 +13,7 @@ GIVEN, FROM_TABLE, ASSUMED = "girildi", "tablodan", "varsayılan"      # değeri
 
 
 def unwritable(exc: OSError) -> str:
-    """Yazılamayan dosyanın iletisi; üç programın komut satırında aynıdır."""
+    """Yazılamayan dosyanın iletisi; dört programın komut satırında aynıdır."""
     return f"Dosya yazılamadı: {exc.filename or exc}. Dosya başka bir programda açıksa kapatın, klasörü denetleyin."
 
 

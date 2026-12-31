@@ -309,12 +309,5 @@ def test_locked_design_file_is_reported(tmp_path, capsys, monkeypatch, program):
     assert "HATA: Tasarım dosyası açılamadı" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("option", ["--pdf", "--step", "--output-dir=x"])
-def test_only_the_terminal_report_is_offered(option, capsys):
-    with pytest.raises(SystemExit) as info:
-        cli.main([str(EXAMPLES / "kapak.yaml"), option])
-    assert info.value.code == 2
-
-
 def test_examples_are_all_approved():
     assert set(EXPECTED_EXAMPLES) < set(APPROVED)

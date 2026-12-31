@@ -100,7 +100,8 @@ class Analysis:
 
 
 # PDF raporunun adı, programa göre; aynı adlı tasarımların raporları aynı klasörde birbirinin üstüne yazılmaz
-PDF_ENDINGS = {"shaft_sizing": "rapor", "gear_sizing": "disli_rapor", "belt_sizing": "kayis_rapor"}
+PDF_ENDINGS = {"shaft_sizing": "rapor", "gear_sizing": "disli_rapor", "belt_sizing": "kayis_rapor",
+               "bolt_sizing": "civata_rapor"}
 
 
 def pdf_path(program: str, folder: str | Path, stem: str) -> Path:
