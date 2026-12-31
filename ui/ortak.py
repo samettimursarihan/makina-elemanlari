@@ -1,6 +1,6 @@
 """Sayfaların ortak parçaları: oturumda saklananlar, form alanları, hesabın saklanması, dosya düğmeleri, sonucun mile aktarılması.
 
-Bu modül bir kez yüklenir; sayfa dosyaları (mil.py, disli.py, kayis.py) ise her çalıştırmada yeniden yürütülür. Çizim, PDF ve STEP
+Bu modül bir kez yüklenir; sayfa dosyaları (mil.py, disli.py, kayis.py, civata.py) ise her çalıştırmada yeniden yürütülür. Çizim, PDF ve STEP
 işlevlerini bu yüzden sayfalar verir.
 """
 
@@ -22,6 +22,7 @@ import streamlit as st
 from numpy.linalg import LinAlgError
 
 from belt_sizing import form_data as kfd
+from bolt_sizing import form_data as bfd
 from gear_sizing import form_data as gfd
 from shaft_sizing import form_data as fd
 from shaft_sizing import step_worker
@@ -31,10 +32,10 @@ from shaft_sizing.input_loader import InputError
 
 STATE = st.session_state
 EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
-SHAFT_PAGE, GEAR_PAGE, BELT_PAGE = "ui/mil.py", "ui/disli.py", "ui/kayis.py"
+SHAFT_PAGE, GEAR_PAGE, BELT_PAGE, BOLT_PAGE = "ui/mil.py", "ui/disli.py", "ui/kayis.py", "ui/civata.py"
 TMP_PREFIX = "mil_arayuz_"
 LEFTOVER_AGE_S = 2 * 24 * 3600
-WARNING = "UYARI"                      # dişli ve kayış sonuçlarında uyarının türü; öteki "NOT"
+WARNING = "UYARI"                      # dişli, kayış ve cıvata sonuçlarında uyarının türü; öteki "NOT"
 PDF_WITHOUT_MODEL = "Bu PDF'te STEP modelinin hacim ve kütlesi yok. Eklemek için “PDF + STEP üret”i kullanın."
 KEYWAY = "Feder yuvası (DIN 6885)"
 NO_CADQUERY = "STEP üretilemiyor: cadquery kurulu değil. Kurulum: pip install -r requirements-cad.txt"
@@ -152,10 +153,11 @@ class PageState:
         self["load_error"] = self["transfer"] = None
         if (key := self.key(f"{field}_{self['rev']}")) not in STATE:
             return
-        value = STATE[key]
-        if isinstance(value, dict) and "edited_rows" in value:
-            value = edited_rows(self["form"][field], value)
-        self["current"] = self["current"] | {field: value}
+        self["current"] = self["current"] | {field: self.typed(field, STATE[key])}
+
+    def typed(self, field: str, value: Any) -> Any:
+        """Alanın oturumdaki değeri; tabloda, bildirilen değişiklikler uygulanmış satırlar."""
+        return edited_rows(self["form"][field], value) if isinstance(value, dict) and "edited_rows" in value else value
 
     # ------------------------------------------------------------------ sonuç
 
@@ -199,6 +201,7 @@ def _settle_shaft(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
 SHAFT = PageState("mil", "", EXAMPLES, "tasarim_cad", _read_shaft, _settle_shaft)
 GEAR = PageState("disli", "disli_", EXAMPLES / "disli", "delikli", lambda raw: (gfd.form_from_data(fd.read_yaml(raw)), {}))
 BELT = PageState("kayis", "kayis_", EXAMPLES / "kayis", "govdeli", lambda raw: (kfd.form_from_data(fd.read_yaml(raw)), {}))
+BOLT = PageState("civata", "civata_", EXAMPLES / "civata", "kapak", lambda raw: (bfd.form_from_data(fd.read_yaml(raw)), {}))
 
 
 # --------------------------------------------------------------------------- form
@@ -237,7 +240,7 @@ class Form:
         """Bir seçim ya da yazılan bir değer yüzünden gizlenen alanlar: son yazılan, alan geri geldiğinde de durur."""
         for field in fields:
             if (key := self.key(field)) in STATE:        # alan bir önceki çizimde ekrandaydı
-                self.base[field] = STATE[key]
+                self.base[field] = self.page.typed(field, STATE[key])
             self.values[field] = self.base[field]
 
     def number(self, box, field: str, label: str, disabled: bool = False, hint: str | None = None) -> str:
@@ -362,11 +365,12 @@ def overall_box(status: str, warn: bool = False) -> None:
     (st.error if status.startswith(STATUS_FAIL) else st.warning if warn else st.success)(f"### GENEL SONUÇ: {status}")
 
 
-def render_files(page: PageState, write_step: Callable[[], Any], write_pdf: Callable[[Any], Path], reason: str | None,
-                 step_text: Callable[[Any], str], pdf_text: str) -> None:
+def render_files(page: PageState, write_step: Callable[[], Any] | None, write_pdf: Callable[[Any], Path], reason: str | None = None,
+                 step_text: Callable[[Any], str] = str, pdf_text: str = "") -> None:
     """PDF ve STEP düğmeleri. write_step() modeli, write_pdf(model ya da None) dosya yolunu döndürür; step_text(model)
-    indirme düğmesinin, pdf_text modelsiz PDF'in altındaki yazıdır. reason: STEP'in üretilememe nedeni."""
-    if not step_worker.cadquery_available():
+    indirme düğmesinin, pdf_text modelsiz PDF'in altındaki yazıdır. reason: STEP'in üretilememe nedeni.
+    write_step None: sayfanın STEP modeli yoktur, yalnız PDF düğmeleri çizilir."""
+    if write_step is not None and not step_worker.cadquery_available():
         reason = NO_CADQUERY
 
     def make_step() -> None:
@@ -379,14 +383,19 @@ def render_files(page: PageState, write_step: Callable[[], Any], write_pdf: Call
         model = page.model()
         page["files"]["pdf"] = {"digest": page["result"]["digest"], "path": write_pdf(model), "model": model}
 
-    both, pdf, step = st.columns(3)
     jobs: list = []
-    if both.button("PDF + STEP üret", key=page.key("make_both"), type="primary", disabled=reason is not None, width="stretch"):
-        jobs = [make_step, make_pdf]
-    if pdf.button("PDF üret", key=page.key("make_pdf"), width="stretch"):
-        jobs = [make_pdf]
-    if step.button("STEP üret", key=page.key("make_step"), disabled=reason is not None, width="stretch"):
-        jobs = [make_step]
+    if write_step is None:
+        pdf, download = st.columns(2)
+        if pdf.button("PDF üret", key=page.key("make_pdf"), type="primary", width="stretch"):
+            jobs = [make_pdf]
+    else:
+        both, pdf, step = st.columns(3)
+        if both.button("PDF + STEP üret", key=page.key("make_both"), type="primary", disabled=reason is not None, width="stretch"):
+            jobs = [make_step, make_pdf]
+        if pdf.button("PDF üret", key=page.key("make_pdf"), width="stretch"):
+            jobs = [make_pdf]
+        if step.button("STEP üret", key=page.key("make_step"), disabled=reason is not None, width="stretch"):
+            jobs = [make_step]
     if reason is not None:
         st.caption(reason)
 
@@ -403,13 +412,15 @@ def render_files(page: PageState, write_step: Callable[[], Any], write_pdf: Call
 
     pdf_file, step_file = page.current_file("pdf"), page.current_file("step")
     if page["outdated"]:
-        st.info("Girdi değişti; önceki PDF ve STEP dosyaları geçersiz. Dosyaları yeniden üretin.")
-    _, pdf, step = st.columns(3)
+        st.info("Girdi değişti; önceki PDF dosyası geçersiz. Dosyayı yeniden üretin." if write_step is None else
+                "Girdi değişti; önceki PDF ve STEP dosyaları geçersiz. Dosyaları yeniden üretin.")
+    if write_step is not None:
+        _, download, step = st.columns(3)
     if pdf_file:
-        pdf.download_button("PDF indir", pdf_file["path"].read_bytes(), pdf_file["path"].name, "application/pdf",
+        download.download_button("PDF indir", pdf_file["path"].read_bytes(), pdf_file["path"].name, "application/pdf",
                             key=page.key("get_pdf"), width="stretch", on_click="ignore")
-        if pdf_file["model"] is None:
-            pdf.caption(pdf_text)
+        if pdf_file["model"] is None and pdf_text:
+            download.caption(pdf_text)
     if step_file:
         step.download_button("STEP indir", step_file["path"].read_bytes(), step_file["path"].name, "model/step",
                              key=page.key("get_step"), width="stretch", on_click="ignore")

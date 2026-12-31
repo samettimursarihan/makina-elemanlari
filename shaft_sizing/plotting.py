@@ -27,7 +27,7 @@ GRID = "#e6e6e6"
 
 
 def new_figure(**options) -> Figure:
-    """Üç paketin bütün şekilleri buradan. pyplot'a kaydedilmez: Streamlit her sayfa çalışmasının sonunda, başka bir iş
+    """Bütün paketlerin şekilleri buradan. pyplot'a kaydedilmez: Streamlit her sayfa çalışmasının sonunda, başka bir iş
     parçacığı çizerken de plt.close("all") çağırır; kayıtlı şekil o anda tuvalini yitirir."""
     fig = Figure(**options)
     FigureCanvasAgg(fig)

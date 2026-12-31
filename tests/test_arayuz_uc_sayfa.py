@@ -1,4 +1,4 @@
-"""Üç sayfa arasında geçiş ve kayış sonucunun mile aktarılması."""
+"""Dört sayfa arasında geçiş ve kayış sonucunun mile aktarılması."""
 from pathlib import Path
 
 import pytest
@@ -6,6 +6,7 @@ import yaml
 
 from tests.arayuz_ornekleri import (
     BELT,
+    BOLT,
     GEAR,
     PREFIX,
     SHAFT,
@@ -29,9 +30,11 @@ from tests.kayis_ornekleri import EXAMPLES, case
 from tests.test_arayuz_sayfalar import UNDO, has_undo, notes, shaft_metrics
 from tests.test_arayuz_sayfalar import send as send_gear
 
-FILES = {SHAFT: EXAMPLES.parent / "tasarim_cad.yaml", GEAR: EXAMPLES.parent / "disli" / "duz.yaml", BELT: EXAMPLES / "duz.yaml"}
+FILES = {SHAFT: EXAMPLES.parent / "tasarim_cad.yaml", GEAR: EXAMPLES.parent / "disli" / "duz.yaml", BELT: EXAMPLES / "duz.yaml",
+         BOLT: EXAMPLES.parent / "civata" / "konsol.yaml"}
 MESSAGES = {SHAFT: "Bu bir mil tasarımı; Mil sayfasında açın.", GEAR: "Bu bir dişli tasarımı; Dişli çifti sayfasında açın.",
-            BELT: "Bu bir kayış-kasnak tasarımı; Kayış-kasnak sayfasında açın."}
+            BELT: "Bu bir kayış-kasnak tasarımı; Kayış-kasnak sayfasında açın.",
+            BOLT: "Bu bir cıvata bağlantısı tasarımı; Cıvata bağlantısı sayfasında açın."}
 START = ("16,54 mm", "6,295", "6005 / 6005", "UYGUN")
 
 
@@ -58,7 +61,8 @@ def test_every_page_keeps_what_was_typed(quick):  # noqa: F811
     at.selectbox(key="kayis_transfer_slot").set_value("2. eleman")
     ok(at.run())
     put(at, BELT, power_kw="8o")
-    for page in (SHAFT, GEAR, BELT):
+    put(go(at, BOLT), BOLT, size="M12", hole_mm="13", grade="10.9", axial="Kuvvet", axial_n="9o", author="Ben")
+    for page in (SHAFT, GEAR, BOLT, BELT):
         go(at, page)
     wanted = {"kind": "Düz kayış", "material": "Pamuk", "thickness_mm": "5", "crossed": True, "small_bore_mm": "30", "power_kw": "8o"}
     assert {f: widget(at, f, BELT).value for f in wanted} == wanted and "“8o” bir sayı değil" in at.error[0].value
@@ -69,6 +73,11 @@ def test_every_page_keeps_what_was_typed(quick):  # noqa: F811
     assert widget(at, "profile", BELT).value == "Program seçsin" and widget(at, "small_diameter_mm", BELT).value == "160"
     assert fields_of(go(at, SHAFT), "project", "locating") == ["Mil 7", "B"]
     assert [widget(go(at, GEAR), f).value for f in ("author", "pinion_hand")] == ["Ad", "Sol"]
+    go(at, BOLT)
+    wanted = {"size": "M12", "hole_mm": "13", "grade": "10.9", "axial": "Kuvvet", "axial_n": "9o", "author": "Ben"}
+    assert {f: widget(at, f, BOLT).value for f in wanted} == wanted and "“9o” bir sayı değil" in at.error[0].value
+    put(at, BOLT, axial="Basınç ve çap")                            # gizliyken de saklandı
+    assert widget(at, "pressure_bar", BOLT).value == "10" and not at.error
 
 
 def test_text_typed_just_before_leaving(quick):  # noqa: F811
@@ -76,24 +85,34 @@ def test_text_typed_just_before_leaving(quick):  # noqa: F811
     widget(at, "power_kw", BELT).set_value("7,5")
     go(at, SHAFT)
     assert widget(go(at, BELT), "power_kw", BELT).value == "7,5"
+    widget(go(at, BOLT), "count", BOLT).set_value("9")
+    go(at, BELT)
+    assert widget(go(at, BOLT), "count", BOLT).value == "9"
 
 
 def test_results_and_files_stay(quick, fake_files):  # noqa: F811
     at, before = start(), {}
     for page in (SHAFT, GEAR, BELT):
         press(go(at, page), f"{PREFIX[page]}make_both")
+    press(go(at, BOLT), "civata_make_pdf")
     before = {page: file_names(at, page) for page in PREFIX}
     assert before[BELT] == ["govdeli_kasnak.step", "govdeli_kayis_rapor.pdf", "govdeli_sehim.png"] and all(map(len, before.values()))
-    for page in (SHAFT, BELT, GEAR, BELT):
+    assert before[BOLT] == ["kapak_civata_rapor.pdf", "kapak_sehim.png"]
+    for page in (SHAFT, BELT, BOLT, GEAR, BELT, BOLT):
         go(at, page)
-        assert len(at.get("download_button")) == 3 and at.session_state[f"{PREFIX[page]}files"].keys() == {"step", "pdf"}
-    assert quick == ["mil", "disli", "kayis"] and {page: file_names(at, page) for page in PREFIX} == before
+        kinds = {"pdf"} if page == BOLT else {"step", "pdf"}
+        assert len(at.get("download_button")) == 1 + len(kinds) and at.session_state[f"{PREFIX[page]}files"].keys() == kinds
+    go(at, BELT)
+    assert quick == ["mil", "disli", "kayis", "civata"] and {page: file_names(at, page) for page in PREFIX} == before
     # Bir sayfanın girdisi değişince yalnız onun dosyaları silinir
     put(at, BELT, power_kw="12")
     assert file_names(at, BELT) == ["govdeli_sehim.png"] and [file_names(at, p) for p in (SHAFT, GEAR)] == [before[SHAFT], before[GEAR]]
     put(go(at, SHAFT), SHAFT, power_kw="8o")
     assert file_names(at, SHAFT) == [] and file_names(at, GEAR) == before[GEAR] and file_names(at, BELT) == ["govdeli_sehim.png"]
-    assert {p.name for p in Path(at.session_state["tmp"].name).iterdir()} <= {"mil", "disli", "kayis"}
+    assert file_names(at, BOLT) == before[BOLT]
+    put(go(at, BOLT), BOLT, count="9")
+    assert file_names(at, BOLT) == ["kapak_sehim.png"] and file_names(at, GEAR) == before[GEAR]
+    assert {p.name for p in Path(at.session_state["tmp"].name).iterdir()} <= {"mil", "disli", "kayis", "civata"}
 
 
 @pytest.mark.parametrize("page, other", [(page, other) for page in PREFIX for other in PREFIX if page != other])

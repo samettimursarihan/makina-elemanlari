@@ -1,4 +1,4 @@
-"""Dişli ve kayış sayfası ile sayfa geçişi testlerinin ortak parçaları (streamlit AppTest)."""
+"""Dişli, kayış ve cıvata sayfası ile sayfa geçişi testlerinin ortak parçaları (streamlit AppTest)."""
 import base64
 from pathlib import Path
 
@@ -11,6 +11,7 @@ from streamlit.testing.v1 import AppTest  # noqa: E402
 
 import belt_sizing.pipeline  # noqa: E402
 import belt_sizing.step_worker  # noqa: E402
+import bolt_sizing.pipeline  # noqa: E402
 import gear_sizing.pipeline  # noqa: E402
 import gear_sizing.step_worker  # noqa: E402
 import shaft_sizing.pipeline  # noqa: E402
@@ -21,11 +22,12 @@ from shaft_sizing.cad_model import ModelResult  # noqa: E402
 from tests.disli_ornekleri import EXAMPLES  # noqa: E402
 
 APP = str(EXAMPLES.parents[1] / "app.py")
-SHAFT, GEAR, BELT = "ui/mil.py", "ui/disli.py", "ui/kayis.py"
-PREFIX = {SHAFT: "", GEAR: "disli_", BELT: "kayis_"}
+SHAFT, GEAR, BELT, BOLT = "ui/mil.py", "ui/disli.py", "ui/kayis.py", "ui/civata.py"
+PREFIX = {SHAFT: "", GEAR: "disli_", BELT: "kayis_", BOLT: "civata_"}
 PIXEL = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 GEAR_PLOTS = ("Dişli çifti (enine kesit)", "Kavrama ayrıntısı", "Diş dibi kesiti")
 BELT_PLOTS = ("Kayış düzeni", "Kasnak kesitleri")
+BOLT_PLOTS = ("Bağlantı kesiti", "Emniyetler")
 
 
 @pytest.fixture
@@ -46,6 +48,7 @@ def quick(monkeypatch):
     monkeypatch.setattr(shaft_sizing.pipeline, "create_plots", fake("mil", ("Grafik",)))
     monkeypatch.setattr(gear_sizing.pipeline, "create_plots", fake("disli", GEAR_PLOTS))
     monkeypatch.setattr(belt_sizing.pipeline, "create_plots", fake("kayis", BELT_PLOTS))
+    monkeypatch.setattr(bolt_sizing.pipeline, "create_plots", fake("civata", BOLT_PLOTS))
     return calls
 
 
@@ -90,7 +93,7 @@ def fake_files(monkeypatch):
     monkeypatch.setattr(shaft_sizing.step_worker, "generate_step", shaft_step)
     monkeypatch.setattr(gear_sizing.step_worker, "generate_gear_step", gear_step)
     monkeypatch.setattr(belt_sizing.step_worker, "generate_belt_step", belt_step)
-    for package in (shaft_sizing.pipeline, gear_sizing.pipeline, belt_sizing.pipeline):
+    for package in (shaft_sizing.pipeline, gear_sizing.pipeline, belt_sizing.pipeline, bolt_sizing.pipeline):
         monkeypatch.setattr(package, "write_pdf", pdf)
     return seen
 
@@ -164,5 +167,5 @@ def tabs(at):
 
 
 def file_names(at, page):
-    folder = Path(at.session_state["tmp"].name) / {SHAFT: "mil", GEAR: "disli", BELT: "kayis"}[page]
+    folder = Path(at.session_state["tmp"].name) / {SHAFT: "mil", GEAR: "disli", BELT: "kayis", BOLT: "civata"}[page]
     return sorted(p.name for p in folder.rglob("*") if p.is_file())

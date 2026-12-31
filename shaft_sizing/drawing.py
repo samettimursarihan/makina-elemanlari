@@ -1,4 +1,4 @@
-"""Dişli ve kayış çizimlerinin (PNG) ortak parçaları: renkler, dosyaya kaydetme, boş eksen, başlık, ölçü oku."""
+"""Dişli, kayış ve cıvata çizimlerinin (PNG) ortak parçaları: renkler, dosyaya kaydetme, boş eksen, başlık, ölçü oku."""
 
 from __future__ import annotations
 

@@ -1,9 +1,10 @@
-"""Çıktı dosyası başka bir programda açıkken üç komut satırı: Türkçe ileti, çıkış kodu 1, istenen PDF yine yazılır.
+"""Çıktı dosyası başka bir programda açıkken dört komut satırı: Türkçe ileti, çıkış kodu 1, istenen PDF yine yazılır.
 
 Yazılamayan dosyanın yerine aynı adda bir klasör konur."""
 import pytest
 
 import belt_sizing.__main__ as belt_main
+import bolt_sizing.__main__ as bolt_main
 import gear_sizing.__main__ as gear_main
 import shaft_sizing.__main__ as shaft_main
 from belt_sizing import cad_model as belt_cad
@@ -16,7 +17,8 @@ ROOT = EXAMPLES.parent
 # program → (main, tasarım, STEP dosyasının, bir çizimin ve PDF'in sonu)
 PROGRAMS = {"mil": (shaft_main.main, ROOT / "tasarim_cad.yaml", "_mil.step", "_profil.png", "_rapor.pdf"),
             "dişli": (gear_main.main, ROOT / "disli" / "delikli.yaml", "_disli.step", "_cift.png", "_disli_rapor.pdf"),
-            "kayış": (belt_main.main, ROOT / "kayis" / "govdeli.yaml", "_kasnak.step", "_duzen.png", "_kayis_rapor.pdf")}
+            "kayış": (belt_main.main, ROOT / "kayis" / "govdeli.yaml", "_kasnak.step", "_duzen.png", "_kayis_rapor.pdf"),
+            "cıvata": (bolt_main.main, ROOT / "civata" / "kapak.yaml", None, "_kesit.png", "_civata_rapor.pdf")}
 
 
 @pytest.fixture(autouse=True)
@@ -38,7 +40,7 @@ def run(name, folder, blocked, *options):
     return main([str(source), "--output-dir", str(folder), *options]), target
 
 
-@pytest.mark.parametrize("name", PROGRAMS)
+@pytest.mark.parametrize("name", [name for name, (_, _, step, *_) in PROGRAMS.items() if step])
 def test_only_the_model_cannot_be_written(name, tmp_path, capsys):
     pytest.importorskip("reportlab")
     code, target = run(name, tmp_path, PROGRAMS[name][2], "--step", "--pdf")
