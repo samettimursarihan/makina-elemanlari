@@ -17,10 +17,11 @@ from bolt_sizing.report import (  # noqa: E402
     summary_rows,
     summary_text,
 )
-from shaft_sizing.text_report import JoinedLine, print_sections  # noqa: E402
+from shaft_sizing.text_report import JoinedLine, plain, print_sections  # noqa: E402
 from tests.civata_ornekleri import NAMES as EVERY  # noqa: E402
 from tests.civata_ornekleri import joint_design  # noqa: E402
 from tests.test_civata_belge import DOC  # noqa: E402
+from tests.test_civata_girdi import parse  # noqa: E402
 from tests.test_kayis_pdf import norm, spans, squeeze  # noqa: E402
 
 NAMES = ("kapak", "konsol", "contali", "B7", "S1", "60 cıvata")
@@ -130,6 +131,19 @@ def test_long_tables_are_split_with_their_header(reports):
     assert seen == 120
     lines = [ln.strip() for ln in body(doc).splitlines()]
     assert lines.count("Qx [N]") == 2 and lines.count("Fkal [N]") == 2 and lines.count("← en çok zorlanan") == 1
+
+
+def test_longest_lists_fit_the_pages(tmp_path):
+    """200 cıvatanın yerleri ve sınırsız şaft tablosu: tablo satırı sayfada bölünemez, liste satırlara ayrılır."""
+    places = [[-1000.123 - 7.001 * i, -2000.457 - 3.003 * (i % 13)] for i in range(200)]
+    shank = [[round(11 - 0.001 * i, 3), 0.1] for i in range(400)]
+    design = design_joint(parse(size="M12", grade="8.8", group={"positions_mm": places, "force_n": [0, 0, 9000], "point_mm": [-1700, -2018, 0]},
+                                grip={"layers": [20, 20]}, bolt={"segments_mm": shank}))
+    with fitz.open(write_pdf(design, [], tmp_path / "r.pdf")) as doc:
+        text = norm(" ".join(page.get_text() for page in doc))
+    inputs = text.split("B. Hesaplar")[0]
+    assert all(f"{i}: ({plain(x)}; {plain(y)})" in inputs for i, (x, y) in enumerate(places, start=1))
+    assert inputs.count("× 0,1 mm") == 400 and inputs.count("Cıvata grubu, yerler") == inputs.count("Cıvatanın şaftı") == 1
 
 
 @pytest.mark.parametrize("name", ["kapak", "konsol", "contali", "B7", "S1"])

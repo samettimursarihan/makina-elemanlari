@@ -153,11 +153,10 @@ class PageState:
         self["load_error"] = self["transfer"] = None
         if (key := self.key(f"{field}_{self['rev']}")) not in STATE:
             return
-        self["current"] = self["current"] | {field: self.typed(field, STATE[key])}
-
-    def typed(self, field: str, value: Any) -> Any:
-        """Alanın oturumdaki değeri; tabloda, bildirilen değişiklikler uygulanmış satırlar."""
-        return edited_rows(self["form"][field], value) if isinstance(value, dict) and "edited_rows" in value else value
+        value = STATE[key]
+        if isinstance(value, dict) and "edited_rows" in value:
+            value = edited_rows(self["form"][field], value)
+        self["current"] = self["current"] | {field: value}
 
     # ------------------------------------------------------------------ sonuç
 
@@ -240,7 +239,10 @@ class Form:
         """Bir seçim ya da yazılan bir değer yüzünden gizlenen alanlar: son yazılan, alan geri geldiğinde de durur."""
         for field in fields:
             if (key := self.key(field)) in STATE:        # alan bir önceki çizimde ekrandaydı
-                self.base[field] = self.page.typed(field, STATE[key])
+                # Tablo yalnız değişikliklerini bildirir; satırları on_edit'in sakladığıdır. Değişiklikler burada uygulansaydı,
+                # yarıda kesilen bir çizimden sonra aynı satırlar ikinci kez eklenir ya da silinirdi.
+                value = STATE[key]
+                self.base[field] = self.page["current"][field] if isinstance(value, dict) else value
             self.values[field] = self.base[field]
 
     def number(self, box, field: str, label: str, disabled: bool = False, hint: str | None = None) -> str:

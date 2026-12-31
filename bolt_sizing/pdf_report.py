@@ -9,12 +9,14 @@ from collections.abc import Iterator, Sequence
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from reportlab.lib.pagesizes import A4
 from reportlab.platypus import CondPageBreak, Paragraph
 
 from shaft_sizing.pdf_base import (
     BODY,
     H2,
     SECTION_ROOM,
+    WIDTH,
     build_pdf,
     bullets,
     calc_flow,
@@ -64,6 +66,7 @@ DISCLAIMER = "Bu rapor standartlara uygunluk belgesi değildir."
 CHOSEN = "program seçer"
 PLACE = "\0"                     # hesap satırları arasında tabloların yeri; ardında tablonun sırası
 SHORT = 25                       # bundan kısa tablo bölünmez
+LISTED = 20                      # girdi tablosunun bir satırına yazılan cıvata ya da şaft parçası; satır sayfada bölünemez
 TABLE_NAME = style("tablename", 9, spaceBefore=6, spaceAfter=3)
 Rows = list[list[str]]
 
@@ -74,11 +77,16 @@ def _given(text: str) -> str:
     return f"{text} ({GIVEN})"
 
 
+def _listed(name: str, items: list[str]) -> Rows:
+    """Girilen liste; uzunsa birkaç satırda."""
+    return [["" if start else name, _given("; ".join(items[start:start + LISTED]))] for start in range(0, len(items), LISTED)]
+
+
 def _load_rows(inp: JointInput) -> Rows:
     rows = []
     if inp.group is not None:
-        places = "; ".join(f"{i}:\u00a0({plain(x)};\u00a0{plain(y)})" for i, (x, y) in enumerate(inp.group.positions, start=1))
-        rows += [["Cıvata grubu, yerler (x; y) [mm]", _given(places)],
+        places = [f"{i}:\u00a0({plain(x)};\u00a0{plain(y)})" for i, (x, y) in enumerate(inp.group.positions, start=1)]
+        rows += [*_listed("Cıvata grubu, yerler (x; y) [mm]", places),
                  ["Kuvvet Fx; Fy; Fz", _given("; ".join(map(plain, inp.group.force)) + " N")],
                  ["Etkidiği nokta X; Y; Z", _given("; ".join(map(plain, inp.group.point)) + " mm")]]
     if inp.pressure is not None:
@@ -144,7 +152,7 @@ def _grip_rows(inp: JointInput) -> Rows:
         rows.append([name, FROM_TABLE if value is None else _given(f"{plain(value)} mm")])
     body = inp.bolt
     if body.segments is not None:
-        rows.append(["Cıvatanın şaftı", _given("; ".join(f"{segment_text(d)} × {plain(length)} mm" for d, length in body.segments))])
+        rows += _listed("Cıvatanın şaftı", [f"{segment_text(d)} × {plain(length)} mm" for d, length in body.segments])
     else:
         rows.append(["Cıvata boyu l", CHOSEN if body.length is None else _given(f"{plain(body.length)} mm")])
     rows.append(["Cıvatanın elastiklik modülü E", f"{plain(body.modulus)} MPa ({source_of(inp, 'bolt.modulus_mpa')})"])
@@ -171,7 +179,8 @@ def _inputs(inp: JointInput) -> list:
     flow, heading = [], section("A. Girdiler")[1:]
     for title, rows in (("Yük", _load_rows(inp)), ("Cıvata", _bolt_rows(inp)), ("Sıkılan parçalar", _grip_rows(inp)),
                         ("Ön gerilme ve istenen emniyetler", _preload_rows(inp))):
-        flow += whole_table([*heading, Paragraph(title, H2)], table(["Büyüklük", "Değer"], rows, [1, 2]))
+        made = table(["Büyüklük", "Değer"], rows, [1, 2])
+        flow += headed_table([*heading, Paragraph(title, H2)], made, whole=made.wrap(WIDTH, A4[1])[1] <= A4[1] / 2)
         heading = []
     return flow
 

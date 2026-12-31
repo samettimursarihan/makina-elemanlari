@@ -227,6 +227,18 @@ def test_rows_of_a_hidden_table_stay(at, downloads):  # noqa: F811
     assert rows(at, "segments") == [["9", "40"], ["d3", "18"], ["d3", "12"]] and rows(at, "layers") == [["70", ""]]
 
 
+def test_rows_are_not_applied_twice(at, downloads):  # noqa: F811
+    """Tablonun gizlendiği çizim yarıda kesilirse Streamlit tablonun bildirdiklerini saklar; sonraki çizimde yinelenmezler."""
+    choose(at, "uzar", BOLT)
+    key, edits = f"civata_segments_{at.session_state['civata_rev']}", ({}, [{"diameter_mm": "d3", "length_mm": "12"}], [0])
+    change_table(at, "segments", *edits)
+    edit(at, body="Boy l", length_mm="90")
+    at.session_state[key] = dict(zip(("edited_rows", "added_rows", "deleted_rows"), edits))
+    edit(at, count="2")
+    edit(at, body="Şaft parçaları")
+    assert saved(downloads, "uzar")["bolt"]["segments_mm"] == [["d3", 18], ["d3", 12]]
+
+
 # ------------------------------------------------------------------ dosyalar
 
 def test_only_a_pdf_is_made(at, fake_files, downloads):  # noqa: F811
