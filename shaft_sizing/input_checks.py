@@ -165,6 +165,8 @@ def read_design(path: str | Path) -> Any:
         raise InputError(f"Tasarım dosyası okunamadı, biçim hatası var: {exc}") from exc
     except UnicodeDecodeError as exc:
         raise InputError("Tasarım dosyası UTF-8 olarak okunamadı. Dosyayı UTF-8 kodlamasıyla kaydedin.") from exc
+    except OSError as exc:
+        raise InputError(f"Tasarım dosyası açılamadı: {p}. Dosya başka bir programda açıksa kapatın, okuma iznini denetleyin.") from exc
     if data is None:
         raise InputError("Tasarım dosyası boş.")
     return data

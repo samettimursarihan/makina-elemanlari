@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from fractions import Fraction
 
 from shaft_sizing.input_loader import DesignError
 from shaft_sizing.report import fmt
@@ -19,25 +20,37 @@ def joint_loads(inp: JointInput) -> tuple[tuple[BoltLoad, ...], GroupResult | No
     return (BoltLoad((inp.axial or 0.0) / inp.count, shear, 0.0, shear),), None
 
 
+def _exact(value: float) -> Fraction:
+    return Fraction(repr(value))
+
+
+def _floats(*values: Fraction) -> tuple[float, ...]:
+    return tuple(map(float, values))
+
+
 def group_loads(group: GroupInput) -> tuple[tuple[BoltLoad, ...], GroupResult]:
-    count, (fx, fy, fz), (px, py, pz) = len(group.positions), group.force, group.point
-    center = (math.fsum(x for x, _ in group.positions) / count, math.fsum(y for _, y in group.positions) / count)
-    places = [(x - center[0], y - center[1]) for x, y in group.positions]
-    rx, ry = px - center[0], py - center[1]
-    moment = (ry * fz - pz * fy, pz * fx - rx * fz, rx * fy - ry * fx)
-    sums = (math.fsum(x * x for x, _ in places), math.fsum(y * y for _, y in places), math.fsum(x * y for x, y in places))
-    slope, direction = _slope(places, sums, moment, abs(ry * fz) + abs(pz * fy) + abs(pz * fx) + abs(rx * fz))
+    # Farklar ve momentler girilen ondalık değerlerle tam hesaplanır: 0,3/3 − 0,1 gibi bir farktan artık kalmaz.
+    exact = [(_exact(x), _exact(y)) for x, y in group.positions]
+    count, (fx, fy, fz), (px, py, pz) = len(exact), map(_exact, group.force), map(_exact, group.point)
+    xs, ys = sum(x for x, _ in exact) / count, sum(y for _, y in exact) / count
+    exact, rx, ry = [(x - xs, y - ys) for x, y in exact], px - xs, py - ys
+    moment = _floats(ry * fz - pz * fy, pz * fx - rx * fz, rx * fy - ry * fx)
+    sums = _floats(sum(x * x for x, _ in exact), sum(y * y for _, y in exact), sum(x * y for x, y in exact))
+    places, center, arms = [_floats(*place) for place in exact], _floats(xs, ys), _floats(rx, ry)
+    scale = float((abs(px) + abs(xs) + abs(py) + abs(ys)) * abs(fz) + abs(pz) * (abs(fx) + abs(fy)))
+    slope, direction = _slope(places, sums, moment, scale)
+    fx, fy, fz = group.force
     polar = sums[0] + sums[1]
     loads = []
     for x, y in places:
         shear_x, shear_y = fx / count - moment[2] * y / polar, fy / count + moment[2] * x / polar
         loads.append(BoltLoad(fz / count + slope[0] * x + slope[1] * y, shear_x, shear_y, math.hypot(shear_x, shear_y), x, y))
-    return tuple(loads), GroupResult(center, (rx, ry), moment, sums, slope, direction)
+    return tuple(loads), GroupResult(center, arms, moment, sums, slope, direction)
 
 
 def _slope(places: list[tuple[float, float]], sums: tuple[float, float, float], moment: tuple[float, float, float],
            scale: float) -> tuple[tuple[float, float], tuple[float, float] | None]:
-    """((a, b), cıvatalar bir doğru üzerindeyse doğrunun yönü). scale: momentlerin terimlerinin büyüklüğü."""
+    """((a, b), cıvatalar bir doğru üzerindeyse doğrunun yönü). scale: momentin yanında önemsiz kaldığı büyüklük."""
     (sxx, syy, sxy), (mx, my, _) = sums, moment
     determinant = sxx * syy - sxy * sxy
     if determinant > TOL * (sxx + syy) ** 2:

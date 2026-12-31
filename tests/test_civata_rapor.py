@@ -1,6 +1,7 @@
 """Cıvata raporu ve komut satırı. Satırların aritmetiği dişli raporundaki denetleyiciyle yeniden hesaplanır."""
 import random
 import re
+from importlib import import_module
 from pathlib import Path
 
 import pytest
@@ -280,6 +281,20 @@ def test_missing_and_broken_files(tmp_path, capsys):
     assert cli.main([str(tmp_path / "yok.yaml")]) == 1 and "HATA: Tasarım dosyası bulunamadı" in capsys.readouterr().err
     (tmp_path / "bos.yaml").write_text("", encoding="utf-8")
     assert cli.main([str(tmp_path / "bos.yaml")]) == 1 and capsys.readouterr().err == "HATA: Tasarım dosyası boş.\n"
+
+
+@pytest.mark.parametrize("program", ("gear_sizing", "belt_sizing", "bolt_sizing"))
+def test_locked_design_file_is_reported(tmp_path, capsys, monkeypatch, program):
+    path = tmp_path / "kilitli.yaml"
+    path.write_text("bolted_joint: {}", encoding="utf-8")
+    real = Path.open
+    def locked(self, *args, **kwargs):
+        if self == path:
+            raise PermissionError(13, "Permission denied", str(path))
+        return real(self, *args, **kwargs)
+    monkeypatch.setattr(Path, "open", locked)
+    assert import_module(f"{program}.__main__").main([str(path)]) == 1
+    assert "HATA: Tasarım dosyası açılamadı" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("option", ["--pdf", "--step", "--output-dir=x"])

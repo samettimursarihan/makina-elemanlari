@@ -191,6 +191,17 @@ def test_bolts_on_a_line(load, ok):
         solve(text)
 
 
+def test_rounding_residue_of_the_centre_is_not_a_moment():
+    """0,1 gibi ikili tabanda tam yazılamayan koordinatlarda merkezdeki kuvvet moment doğurmaz; raporda artık yazılmaz."""
+    for tenths in range(1, 400):
+        for count in (3, 5, 6, 7):
+            y, places = tenths / 10, [[50 * i, tenths / 10] for i in range(count)]
+            loads, group = joint_loads(parse_bolt_input({"bolted_joint": {
+                "size": "M10", "grade": "8.8", "stiffness_ratio": 3,
+                "group": {"positions_mm": places, "force_n": [0, 0, 1000 * count], "point_mm": [25 * (count - 1), y, 0]}}}))
+            assert {load.axial for load in loads} == {1000} and group.moment == (0, 0, 0) and group.sums[1:] == (0, 0), (y, count)
+
+
 def test_preload_cannot_be_found_from_a_pressing_load():
     group = "group: {positions_mm: [[0, 0], [60, 0], [0, 50]], force_n: [0, 0, -900], point_mm: [20, 16.7, 0]}, stiffness_ratio: 2"
     for more in ("", ", preload: {load_multiple: 3}", ", load_ratio: 0", ", size: M10, grade: 8.8"):
