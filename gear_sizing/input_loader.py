@@ -155,7 +155,7 @@ def _parse_factors(gear: dict[str, Any]) -> GearFactors:
 def parse_gear_input(data: Any) -> GearPairInput:
     """Tasarım dosyasından okunmuş sözlüğü (gear_pair dahil, dosyanın tamamı) doğrular."""
     if isinstance(data, dict) and ROOT not in data:
-        refuse_other_design(data, "bearings", "elements", "belt_drive")
+        refuse_other_design(data, "bearings", "elements", "belt_drive", "bolted_joint")
     _check_keys(data, {ROOT: None}, optional={"report"})
     gear = data[ROOT]
     _check_keys(gear, dict.fromkeys(REQUIRED), ROOT, OPTIONAL)

@@ -217,6 +217,7 @@ def _parse_extra_loads(data: Any) -> tuple[ExtraLoadInput, ...]:
 
 # Başka programların dosyaları: üst düzeydeki alan → (tasarımın adı, programı)
 DESIGN_KINDS = {"gear_pair": ("dişli", "gear_sizing"), "belt_drive": ("kayış-kasnak", "belt_sizing"),
+                "bolted_joint": ("cıvata bağlantısı", "bolt_sizing"),
                 "bearings": ("mil", "shaft_sizing"), "elements": ("mil", "shaft_sizing")}
 
 
@@ -234,7 +235,7 @@ def parse_input(data: Any, base_dir: str | Path | None = None) -> ShaftInput:
     Elemanlar 'elements' listesiyle ya da eski biçimde 'gear' ve 'coupling' ile verilir; ikisi de aynı
     modele çevrilir. base_dir: göreli katalog yolları bu klasöre göre çözülür (varsayılan: çalışma klasörü).
     """
-    refuse_other_design(data, "gear_pair", "belt_drive")
+    refuse_other_design(data, "gear_pair", "belt_drive", "bolted_joint")
     listed = isinstance(data, dict) and "elements" in data
     if listed and (old := [k for k in ("gear", "coupling") if k in data]):
         raise InputError(f"'elements' ile {' ve '.join(repr(k) for k in old)} birlikte kullanılamaz. "

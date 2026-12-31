@@ -1,0 +1,14 @@
+# Contalı kapak, dökme demir gövdeye vidalanıyor; akma sınırının %60'ına kadar sıkılıyor
+bolted_joint:
+  size: M16
+  grade: 8.8
+  count: 12
+  pressure: {pressure_bar: 16, diameter_mm: 300}
+  load_ratio: 0
+  grip:
+    layers: [[24, 110000]]
+    gasket: {thickness_mm: 2, modulus_mpa: 1500, area_mm2: 1800}
+  tapped: {depth_mm: 24, material: GG25}
+  friction: 0.14
+  min_clamp_n: 5000
+  preload: {yield_ratio: 0.6}

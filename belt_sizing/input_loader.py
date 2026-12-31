@@ -283,7 +283,7 @@ PARSERS = {FLAT: _parse_flat, V: _parse_v, TIMING: _parse_timing}
 def parse_belt_input(data: Any) -> BeltInput:
     """Tasarım dosyasından okunmuş sözlüğü (belt_drive dahil, dosyanın tamamı) doğrular."""
     if isinstance(data, dict) and ROOT not in data:
-        refuse_other_design(data, "bearings", "elements", "gear_pair")
+        refuse_other_design(data, "bearings", "elements", "gear_pair", "bolted_joint")
     _check_keys(data, {ROOT: None}, optional={"report"})
     kind = _parse_type(data[ROOT])
     return PARSERS[kind](data[ROOT], _parse_common(data, kind))

@@ -324,7 +324,8 @@ def strip_catalog(data: Any) -> tuple[Any, bool]:
 SHAFT_DESIGN = "Bu bir mil tasarımı; Mil sayfasında açın."
 # Dosyanın kök anahtarı → başka sayfada açılınca verilen ileti
 OTHER_DESIGNS = {"gear_pair": "Bu bir dişli tasarımı; Dişli çifti sayfasında açın.",
-                 "belt_drive": "Bu bir kayış-kasnak tasarımı; Kayış-kasnak sayfasında açın."}
+                 "belt_drive": "Bu bir kayış-kasnak tasarımı; Kayış-kasnak sayfasında açın.",
+                 "bolted_joint": "Bu bir cıvata bağlantısı tasarımı; python -m bolt_sizing ile açın."}
 
 
 def refuse_other_page(data: Any, own: str | None = None) -> None:

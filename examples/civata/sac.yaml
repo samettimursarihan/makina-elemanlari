@@ -1,0 +1,7 @@
+# Bindirme sac bağlantısı: enine kuvvet yalnız sürtünmeyle taşınır; kaliteyi program seçer
+bolted_joint:
+  size: M12
+  grade: auto
+  count: 4
+  shear_n: 18000
+  joint: {friction: 0.2, surfaces: 1}

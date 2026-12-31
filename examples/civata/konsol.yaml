@@ -1,0 +1,8 @@
+# Duvara 4 cıvatayla bağlı konsol: kuvvet yüzeyden 260 mm uzakta; ölçü ve kaliteyi program seçer
+bolted_joint:
+  group:
+    positions_mm: [[-60, 80], [60, 80], [-60, -80], [60, -80]]
+    force_n: [0, -9000, 2000]
+    point_mm: [0, 0, 260]
+  grip: {layers: [16, 20]}
+  joint: {friction: 0.2}

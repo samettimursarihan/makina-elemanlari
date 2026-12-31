@@ -1,0 +1,11 @@
+# Uzar (inceltilmiş şaftlı) cıvata, sıfırla 14 kN arasında değişen yük; belli bir momentle sıkılıyor
+bolted_joint:
+  size: M12
+  grade: 10.9
+  axial_n: 14000
+  load_ratio: 0
+  friction: 0.12
+  grip: {layers: [70], outer_diameter_mm: 36}
+  bolt: {segments_mm: [[9, 52], [9.853, 18]]}
+  preload: {torque_nm: 75}
+  settling: {um: 8}

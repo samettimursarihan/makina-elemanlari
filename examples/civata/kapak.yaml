@@ -1,0 +1,8 @@
+# Basınçlı kabın kapağı: 8 cıvata, basınç sıfırla 10 bar arasında değişiyor; ölçüyü program seçer
+bolted_joint:
+  grade: 8.8
+  count: 8
+  pressure: {pressure_bar: 10, diameter_mm: 250}
+  load_ratio: 0
+  grip: {layers: [20, 25]}
+  settling: {roughness_um: 16}

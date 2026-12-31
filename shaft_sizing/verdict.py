@@ -69,7 +69,8 @@ def _check(name: str, symbol: str, value: float, limit: float | None, unit: str,
     ok = value >= limit * (1 - TOL) if at_least else value <= limit * (1 + TOL)
     shown, limit_text = compare(value, limit, 3)
     sign = ("≥" if ok else "<") if at_least else ("≤" if ok else ">")
-    return f"{name}: {symbol} = {shown} {sign} {bound}{limit_text} {unit} → {'uygun' if ok else 'SAĞLANMIYOR'}"
+    unit = unit and f" {unit}"
+    return f"{name}: {symbol} = {shown} {sign} {bound}{limit_text}{unit} → {'uygun' if ok else 'SAĞLANMIYOR'}"
 
 
 def print_notices(notices: Iterable[Notice], out: Out) -> None:
