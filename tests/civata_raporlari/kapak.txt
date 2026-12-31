@@ -1,0 +1,132 @@
+================================================================
+CIVATA BAĞLANTISI HESABI
+================================================================
+Cıvata: ölçüyü program seçer, kalite 8.8 (girildi); 8 cıvata (girildi)
+Eksenel yük basınçtan: p = 10 bar, D = 250 mm (girildi)
+Yük oranı R = 0 (girildi): yük sıfırla en büyük değeri arasında değişir
+Sıkılan parçalar: 20 mm, E = 210000 MPa (varsayılan); 25 mm, E = 210000 MPa (varsayılan)
+Parçaların dış çapı: geniş kabul edilir (varsayılan)
+Cıvata boyu: program seçer; E = 210000 MPa (varsayılan)
+Yüzey pürüzlülüğü Rz = 16 µm (girildi); oturma tablodan
+Yükün etkidiği düzlemlerin faktörü n = 1 (varsayılan)
+Karşı diş: somun (varsayılan)
+Sürtünme: dişte μ = 0,15, baş altında μ = 0,15 (varsayılan); DK = 1,4·d (varsayılan)
+Ön gerilme: yükten bulunur (varsayılan)
+Bir cıvatada kalması istenen sıkma kuvveti Fmin = 0 N (varsayılan)
+İstenen emniyetler: akma 1,1 (varsayılan), yorulma 1,5 (varsayılan)
+
+1. Seçim
+--------
+Kaba dişli ölçüler (M3…M48) küçükten büyüğe denenir, ilk uygun ölçüde durulur.
+Aranan: SA ≥ 1,1, SD ≥ 1,5, Fkal > 0.
+Kalite  Ölçü  FM [N]  Ms [N·m]    SA    SD  Fkal [N]                                       Durum
+8.8     M3         –         –     –     –         –  hesaplanamaz: yorulma dayanımı tabloda yok
+8.8     M4     15868     13,38  0,26  2,19      9686                           uygun değil: akma
+8.8     M5     16183     16,92  0,42  2,71      9832                           uygun değil: akma
+8.8     M6     16524     20,80  0,58  3,95      9815                           uygun değil: akma
+8.8     M8     17333     28,94  1,01  6,06      9929                           uygun değil: akma
+8.8     M10    18449     38,37  1,51  7,05     10027                                       UYGUN
+Seçilen: M10, kalite 8.8. Bundan sonraki bölümler bu seçimle.
+
+2. Cıvata başına yük
+--------------------
+F = p·π/4·D² = 10·0,1·π/4·250² = 49087,39 N (1 bar = 0,1 MPa)
+Fiş = F/z = 49087,39/8 = 6135,92 N (bir cıvatada, en büyük yükte)
+En küçük yükte bütün kuvvetler R = 0 ile çarpılır (t = R).
+
+3. Cıvata ve diş
+----------------
+M10: d = 10 mm, P = 1,5 mm (tablodan, DIN 13); somun yüksekliği m = 8,4 mm (tablodan, ISO 4032)
+d2 = d − 0,649519·P = 10 − 0,649519·1,5 = 9,02572 → 9,026 mm
+d3 = d − 1,226869·P = 10 − 1,226869·1,5 = 8,15970 → 8,16 mm
+H1 = 0,541266·P = 0,541266·1,5 = 0,81190 → 0,812 mm (taşıyan diş yüksekliği)
+ds = (d2 + d3)/2 = (9,026 + 8,16)/2 = 8,593 mm
+As = π/4·ds² = π/4·8,593² = 57,9935 mm² (gerilme kesiti)
+Amin = As = 57,9935 mm², dT = ds (en ince kesit dişte)
+σAk = 8·8·10 = 640 MPa (kalite 8.8)
+lk = 20 + 25 = 45 mm (sıkma boyu)
+l ≥ lk + m + 2P = 45 + 8,4 + 2·1,5 = 56,4 mm → standart boy l = 60 mm
+b = 2d + 6 = 2·10 + 6 = 26 mm (diş boyu)
+lş = l − b = 60 − 26 = 34 mm (dişsiz şaft)
+
+4. Rijitlikler
+--------------
+Cz = E·π/4/[lş/d² + (lk − lş)/d3²]
+   = 210000·π/4/(34/10² + 11/8,16²) = 326471,35 N/mm
+dw = 14,63 mm (tablodan, ISO 4014), dh = 11 mm (tablodan, ISO 273 orta)
+DA = dw + lk = 14,63 + 45 = 59,63 mm (parça geniş)
+AD = π/4·(dw² − dh²) + π/8·dw·(DA − dw)·{[(lk·dw/DA²)^(1/3) + 1]² − 1}
+   = π/4·(14,63² − 11²) + π/8·14,63·(59,63 − 14,63)·[((45·14,63/59,63²)^(1/3) + 1)² − 1] = 451,762 mm²
+CD = 1/Σ[li/(Ei·AD)]
+   = 1/[20/(210000·451,762) + 25/(210000·451,762)] = 2108223,02 N/mm
+Φ = Cz/(Cz + CD) = 326471,35/(326471,35 + 2108223,02) = 0,134091
+Φe = n·Φ = 1·0,134091 = 0,134091 (eksenel yükün cıvataya giden payı)
+
+5. Ön gerilme
+-------------
+Kuvvetler bir cıvatadadır; FM sıkmadan hemen sonraki (montajdaki) ön gerilmedir.
+δo = diş + k·(baş ya da somun altı) + j·(ara yüzey) = 3 + 2·3 + 1·2 = 11 µm (tablodan: Rz = 16 µm, enine kuvvet yok)
+Fo = δo/(1/Cz + 1/CD) = 11/1000/(1/326471,35 + 1/2108223,02) = 3109,64 N (oturma kaybı)
+FM1 = 2,5·Fiş,maks = 2,5·6135,92 = 15339,81 N (değişken yükte gevşemeye karşı önerilen en az değer)
+FM2 = (1 − Φe)·Fiş
+    = (1 − 0,134091)·6135,92 = 5313,15 N (parçaların ayrılmaması için; en büyük yükte)
+FM = Fo + max(FM1; FM2) = 3109,64 + max(15339,81; 5313,15) = 18449,45 N
+Fön = FM − Fo = 18449,45 − 3109,64 = 15339,81 N (oturmadan sonra kalan)
+
+6. Sıkma ve çözme momenti
+-------------------------
+β = atan[P/(π·d2)] = atan[1,5/(π·9,026)] = 3,0281°, dişin eğimi
+ρ' = atan(μdiş/cos(30°)) = atan(0,15/cos(30°)) = 9,8264°, dişteki sürtünme açısı
+DK = 1,4·d = 1,4·10 = 14 mm (baş altı sürtünme çapı)
+Mdiş = FM·d2/2·tan(β + ρ') = 18449,45·9,026/2·tan(3,0281° + 9,8264°) = 19000,03 N·mm
+Mbaş = FM·μbaş·DK/2 = 18449,45·0,15·14/2 = 19371,92 N·mm
+Ms = Mdiş + Mbaş = 19000,03 + 19371,92 = 38371,95 N·mm = 38,3719 N·m (sıkma momenti)
+Mç = FM·[d2/2·tan(ρ' − β) + μbaş·DK/2]
+   = 18449,45·[9,026/2·tan(9,8264° − 3,0281°) + 0,15·14/2] = 29297,95 N·mm = 29,2980 N·m (çözme momenti)
+
+7. İşletmede kuvvetler
+----------------------
+Fmaks = max(0; FM + Φe·Fiş; Fiş)
+      = max(0; 18449,45 + 0,134091·6135,92; 6135,92) = 19272,22 N (en büyük yükte)
+  Cıvatadaki en büyük kuvvet, oturmadan önceki ön gerilmeyle; son terim parçalar ayrılınca geçerlidir.
+Fkal = Fön − (1 − Φe)·Fiş
+     = 15339,81 − (1 − 0,134091)·6135,92 = 10026,66 N (en büyük yükte)
+  Parçaları bir arada tutan en küçük kuvvet (kalan ön gerilme).
+
+8. Gerilmeler
+-------------
+σM = FM/Amin = 18449,45/57,9935 = 318,129 MPa (montajda çekme)
+τ = Mdiş/(π/16·dT³) = 19000,03/(π/16·8,593³) = 152,507 MPa (dişteki moment)
+σv,M = √(σM² + 3·τ²) = √(318,129² + 3·152,507²) = 413,499 MPa (montajda eşdeğer)
+σ = max(FM; Fmaks)/Amin = max(18449,45; 19272,22)/57,9935 = 332,317 MPa (işletmede çekme)
+σv = √(σ² + 3·τ²) = √(332,317² + 3·152,507²) = 424,511 MPa (işletmede eşdeğer)
+SA = σAk/σv = 640/424,511 = 1,50762 (akmaya karşı emniyet)
+Genlik oturmadan sonraki ön gerilmeyle (Fön) bulunur:
+B1 = max(0; Fön + Φe·Fiş; Fiş) = max(0; 15339,81 + 0,134091·6135,92; 6135,92) = 16162,582 N (en büyük yükte)
+B2 = max(0; Fön + Φe·R·Fiş; R·Fiş) = max(0; 15339,81 + 0,134091·0·6135,92; 0·6135,92) = 15339,808 N (en küçük yükte)
+σg = |B1 − B2|/(2·Amin) = (16162,582 − 15339,808)/(2·57,9935) = 7,09367 MPa (genlik)
+σA = 50 MPa (tablodan: M10, kalite 8.8)
+SD = σA/σg = 50/7,09367 = 7,04854 (yorulmaya karşı emniyet)
+p = max(FM; Fmaks)/[(m/P)·π·d2·H1]
+  = max(18449,45; 19272,22)/[(8,4/1,5)·π·9,026·0,812] = 149,466 MPa (dişteki yüzey basıncı)
+
+9. Kontroller
+-------------
+akma: SA = 1,508 ≥ istenen 1,1 → uygun
+yorulma: SD = 7,049 ≥ istenen 1,5 → uygun
+kalan ön gerilme: Fkal = 10026,659 > 0 N → uygun
+diş basıncı: p = 149,466 MPa; sınır girilmedi, denetlenmez
+
+10. Özet
+--------
+8 × M10, kalite 8.8, l = 60 mm; Ms = 38,4 N·m, FM = 18,4 kN
+SA = 1,51; SD = 7,05; Fkal = 10,0 kN; Mç = 29,3 N·m
+
+Varsayımlar:
+  • Cıvata ve parçalar akma sınırına kadar doğrusal davranır.
+  • Burulma gerilmesi sıkmadan sonra azalmaz (güvenli yan).
+  • Başın ve somunun esnekliği ile rondelalar hesaba katılmaz.
+  • Ön gerilme anlık yüklerden sonra da korunur.
+  • Kapsam dışı: sıkma yöntemindeki dağılım, baş altındaki yüzey basıncı, cıvatada eğilme, sıcaklık farkı, uygun (sıkı geçme) cıvata ve hareket vidası.
+
+SONUÇ: UYGUN

@@ -1,0 +1,80 @@
+================================================================
+CIVATA BAĞLANTISI HESABI
+================================================================
+Cıvata: ölçüyü program seçer, kaliteyi program seçer; 1 cıvata (varsayılan)
+Toplam eksenel yük F = 9000 N (girildi)
+Yük oranı R = 0 (girildi): yük sıfırla en büyük değeri arasında değişir
+Sıkılan parçalar: 30 mm, E = 210000 MPa (varsayılan)
+Parçaların dış çapı DA = 12 mm (girildi)
+Cıvata boyu: program seçer; E = 210000 MPa (varsayılan)
+Oturma: hesaba katılmaz (varsayılan)
+Yükün etkidiği düzlemlerin faktörü n = 1 (varsayılan)
+Karşı diş: somun (varsayılan)
+Sürtünme: dişte μ = 0,15, baş altında μ = 0,15 (varsayılan); DK = 1,4·d (varsayılan)
+Ön gerilme: yükten bulunur (varsayılan)
+Bir cıvatada kalması istenen sıkma kuvveti Fmin = 0 N (varsayılan)
+İstenen emniyetler: akma 1,1 (varsayılan), yorulma 1,5 (varsayılan)
+
+1. Seçim
+--------
+Kaba dişli ölçüler (M3…M48) küçükten büyüğe denenir, ilk uygun ölçüde durulur.
+Kaliteler sırayla denenir: 8.8, 10.9, 12.9. Seçilen, uygun çıkan ilk kalitedir.
+Aranan: SA ≥ 1,1, SD ≥ 1,5, Fkal > 0.
+Kalite  Ölçü  FM [N]  Ms [N·m]    SA    SD  Fkal [N]                                       Durum
+8.8     M3         –         –     –     –         –  hesaplanamaz: yorulma dayanımı tabloda yok
+8.8     M4     22500     18,97  0,18  0,75     14896                  uygun değil: akma, yorulma
+8.8     M5     22500     23,52  0,29  0,85     15493                  uygun değil: akma, yorulma
+8.8     M6     22500     28,33  0,41  1,04     15812                  uygun değil: akma, yorulma
+8.8     M8     22500     37,56  0,72  1,08     17571                  uygun değil: akma, yorulma
+8.8     M10    22500     46,80  1,06  0,82     20574                  uygun değil: akma, yorulma
+8.8     M12        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+8.8     M14        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+8.8     M16        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+8.8     M20        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+8.8     M24        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+8.8     M30        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+8.8     M36        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+8.8     M42        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+8.8     M48        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+10.9    M3         –         –     –     –         –  hesaplanamaz: yorulma dayanımı tabloda yok
+10.9    M4     22500     18,97  0,25  0,88     14896                  uygun değil: akma, yorulma
+10.9    M5     22500     23,52  0,41  1,00     15493                  uygun değil: akma, yorulma
+10.9    M6     22500     28,33  0,58  1,22     15812                  uygun değil: akma, yorulma
+10.9    M8     22500     37,56  1,01  1,26     17571                  uygun değil: akma, yorulma
+10.9    M10    22500     46,80  1,49  0,98     20574                        uygun değil: yorulma
+10.9    M12        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+10.9    M14        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+10.9    M16        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+10.9    M20        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+10.9    M24        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+10.9    M30        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+10.9    M36        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+10.9    M42        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+10.9    M48        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+12.9    M3         –         –     –     –         –  hesaplanamaz: yorulma dayanımı tabloda yok
+12.9    M4     22500     18,97  0,31  0,88     14896                  uygun değil: akma, yorulma
+12.9    M5     22500     23,52  0,49  1,00     15493                  uygun değil: akma, yorulma
+12.9    M6     22500     28,33  0,69  1,22     15812                  uygun değil: akma, yorulma
+12.9    M8     22500     37,56  1,21  1,26     17571                        uygun değil: yorulma
+12.9    M10    22500     46,80  1,79  0,98     20574                        uygun değil: yorulma
+12.9    M12        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+12.9    M14        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+12.9    M16        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+12.9    M20        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+12.9    M24        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+12.9    M30        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+12.9    M36        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+12.9    M42        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+12.9    M48        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
+Denenen ölçü ve kalitelerin hiçbiri uygun değil. Ne yapılabilir:
+  • yorulma dayanımı tabloda yok: 'bolted_joint.fatigue_limit_mpa' ile σA değerini girin
+  • akma: cıvata sayısını artırın
+  • yorulma: cıvata sayısını artırın ya da daha kalın parçalar ve ince şaftlı cıvatayla Φ'yi küçültün
+  • delik parçaya sığmıyor: 'bolted_joint.grip.outer_diameter_mm' değerini büyütün
+
+2. Cıvata başına yük
+--------------------
+Fiş = F/z = 9000/1 = 9000 N (bir cıvatada, en büyük yükte)
+En küçük yükte bütün kuvvetler R = 0 ile çarpılır (t = R).
+
+SONUÇ: YETERSİZ
