@@ -45,6 +45,16 @@ class Thread:
         """d/P ≥ 9: vidalama derinliği tablosunun ikinci sütunu."""
         return self.d / self.pitch >= 9 * (1 - TOL)
 
+    @property
+    def head_height(self) -> float:
+        """k; yalnız çizim için."""
+        return HEADS[self.d][0]
+
+    @property
+    def corners(self) -> float:
+        """e = s/cos 30°, başın ve somunun köşeden köşeye genişliği; yalnız çizim için."""
+        return HEADS[self.d][1] / math.cos(math.radians(30))
+
 
 # d: (P, dw, dh, m)
 COARSE = {
@@ -53,6 +63,9 @@ COARSE = {
     16: (2, 22.49, 17.5, 14.8), 20: (2.5, 28.19, 22, 18), 24: (3, 33.61, 26, 21.5), 30: (3.5, 42.75, 33, 25.6),
     36: (4, 51.11, 39, 31), 42: (4.5, 59.95, 45, 34), 48: (5, 69.45, 52, 38),
 }
+# d: (k, başın yüksekliği; s, anahtar ağzı) (ISO 4014); yalnız çizim için
+HEADS = {3: (2, 5.5), 4: (2.8, 7), 5: (3.5, 8), 6: (4, 10), 8: (5.3, 13), 10: (6.4, 16), 12: (7.5, 18), 14: (8.8, 21), 16: (10, 24),
+         20: (12.5, 30), 24: (15, 36), 30: (18.7, 46), 36: (22.5, 55), 42: (26, 65), 48: (30, 75)}
 FINE = {8: 1, 10: 1.25, 12: 1.25, 16: 1.5, 20: 1.5, 24: 2, 30: 2, 36: 3, 42: 3, 48: 3}      # d: P
 
 COARSE_SIZES = tuple(f"M{d}" for d in COARSE)           # seçimde denenme sırası

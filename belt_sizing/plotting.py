@@ -12,6 +12,7 @@ import numpy as np
 
 from shaft_sizing.drawing import BASE_LINE, EDGES, FACES, PITCH_LINE, figure_title, save_figure
 from shaft_sizing.hub_bore import bore_reach
+from shaft_sizing.labels import Labels, sheet, spread
 from shaft_sizing.plotting import COLOR_RES, TEXT, TEXT_2
 from shaft_sizing.report import fmt
 from shaft_sizing.text_report import plain
@@ -19,7 +20,6 @@ from shaft_sizing.text_report import plain
 from .body import outermost_radius
 from .formatting import NAMES, mass_text
 from .geometry import TOL
-from .labels import Labels, sheet, spread
 from .models import BeltInput, BeltResult, FlatResult, PulleyBody, TimingResult, VResult
 from .profile import (
     belt_path,

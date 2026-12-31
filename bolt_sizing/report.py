@@ -85,7 +85,7 @@ def _p(value: float, text: Callable[[float], str] = _n) -> str:
     return f"({text(value)})" if value < 0 else text(value)
 
 
-def _short(value: float) -> str:
+def short_number(value: float) -> str:
     """Özetteki sayı: üç anlamlı basamak."""
     return "0" if value == 0 else fmt(value, max(0, 2 - math.floor(math.log10(abs(value)))))
 
@@ -724,7 +724,7 @@ def bolt_text(r: JointResult) -> str:
 
 
 def summary_text(r: JointResult) -> str:
-    return f"{bolt_text(r)}; Ms = {_short(r.tightening_torque / 1e3)} N·m, FM = {_short(r.mounting / 1e3)} kN"
+    return f"{bolt_text(r)}; Ms = {short_number(r.tightening_torque / 1e3)} N·m, FM = {short_number(r.mounting / 1e3)} kN"
 
 
 def _print_summary(inp: JointInput, r: JointResult, out: Out) -> None:
@@ -735,8 +735,8 @@ def _print_summary(inp: JointInput, r: JointResult, out: Out) -> None:
     if r.slip_safety is not None:
         values.append(f"SK = {fmt(r.slip_safety.value)}")
     if inp.has_axial:
-        values.append(f"Fkal = {_short(r.clamp.value / 1e3)} kN")
-    values.append(f"Mç = {_short(r.loosening_torque / 1e3)} N·m")
+        values.append(f"Fkal = {short_number(r.clamp.value / 1e3)} kN")
+    values.append(f"Mç = {short_number(r.loosening_torque / 1e3)} N·m")
     out("; ".join(values))
     print_notices(r.notices, out)
 

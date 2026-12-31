@@ -1,4 +1,4 @@
-"""Çizimlerdeki yazıların yeri: her yazı, çizgilere ve öteki yazılara değmeyen ilk yere konur."""
+"""Kayış ve cıvata çizimlerinde yazıların yeri: her yazı, çizgilere ve öteki yazılara değmeyen ilk yere konur."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ import numpy as np
 from matplotlib.path import Path as Curve
 from matplotlib.transforms import Bbox
 
-from shaft_sizing.drawing import DPI, bare_axes
-from shaft_sizing.plotting import TEXT, TEXT_2, new_figure
+from .drawing import DPI, bare_axes
+from .plotting import GRID, TEXT, TEXT_2, new_figure, tick_text
 
 GAP = 0.03                       # [inç] yazının çevresinde boş kalan yer
 Place = tuple[float, float, str, str]        # x, y (eksenin birimiyle), yatay ve düşey hizalama
@@ -21,12 +21,19 @@ class Labels:
     def __init__(self, ax):
         self.ax, self.fig = ax, ax.figure
         self._curves: list[Curve] = []
+        self._areas: list[Curve] = []
         self._boxes: list[Bbox] = []
+        self.clear = True                # son yerleştirilen yazı boş yer buldu mu?
 
     def block(self, x, y) -> None:
         """Üzerine yazı konmayacak çizgi."""
         points = np.column_stack(np.broadcast_arrays(np.asarray(x, float), np.asarray(y, float)))
         self._curves.append(Curve(self.ax.transData.transform(points)))
+
+    def cover(self, x, y, **style) -> None:
+        """İçine de yazı konmayacak dolu alan."""
+        self.fill(x, y, **style)
+        self._areas.append(self._curves[-1])
 
     def line(self, x, y, **style) -> None:
         self.ax.plot(x, y, **style)
@@ -36,8 +43,9 @@ class Labels:
         self.ax.fill(x, y, **style)
         self.block(np.append(x, x[0]), np.append(y, y[0]))
 
-    def arrow(self, start, end, both: bool = False, color: str = TEXT, lw: float = 1.0, scale: float = 11) -> None:
-        self.ax.annotate("", end, xytext=start, zorder=7, arrowprops={
+    def arrow(self, start, end, both: bool = False, color: str = TEXT, lw: float = 1.0, scale: float = 11,
+              zorder: float = 7) -> None:
+        self.ax.annotate("", end, xytext=start, zorder=zorder, arrowprops={
             "arrowstyle": "<|-|>" if both else "-|>", "color": color, "lw": lw, "mutation_scale": scale, "shrinkA": 0, "shrinkB": 0})
         self.block(*zip(start, end))
 
@@ -50,20 +58,32 @@ class Labels:
         self._boxes.append(self._box(text))
         return text
 
+    def reserve(self, text) -> None:
+        """Başka yolla yazılmış yazının yeri de dolu sayılsın."""
+        self._boxes.append(self._box(text))
+
+    def discard(self, text) -> None:
+        """Son konan yazıyı geri alır."""
+        text.remove()
+        self._boxes.pop()
+
     def _free(self, box: Bbox) -> bool:
         return (not any(box.overlaps(other) for other in self._boxes)
-                and not any(curve.intersects_bbox(box, filled=False) for curve in self._curves))
+                and not any(curve.intersects_bbox(box, filled=False) for curve in self._curves)
+                and not any(area.intersects_bbox(box) for area in self._areas))
 
     def place(self, words: str, places: Iterable[Place], inside: bool = False, **style):
         """Yazıyı ilk boş yere koyar; hepsi doluysa sonuncuda kalır. inside: yalnız eksenin içinde ya da sağındaki sayfa
         boşluğunda kalan yerlere."""
         style = {"fontsize": 9.5, "color": TEXT, "zorder": 8, **style}
+        self.clear = False
         text, frame, right = self.ax.text(0, 0, words, **style), self.ax.get_window_extent(), self.fig.bbox.x1
         for x, y, ha, va in places:
             text.set(position=(x, y), ha=ha, va=va)
             box = self._box(text)
             if self._free(box) and (not inside or frame.x0 <= box.x0 and box.x1 <= right and frame.y0 <= box.y0
                                     and box.y1 <= frame.y1):
+                self.clear = True
                 break
         self._boxes.append(box)
         return text
@@ -82,6 +102,25 @@ def sheet(width: float, height: float):
     ax.set_xlim(0, width)
     ax.set_ylim(0, height)
     return fig, Labels(ax)
+
+
+def chart_axes(width: float, height: float, box: tuple[float, float, float, float], xlabel: str, ylabel: str):
+    """Izgaralı grafik: (şekil, eksen). box: eksenin sol, alt, sağ ve üst boşluğu [inç]"""
+    fig = saved_figure(width, height)
+    left, bottom, right, top = box
+    ax = fig.add_axes((left / width, bottom / height, 1 - (left + right) / width, 1 - (bottom + top) / height))
+    ax.grid(True, color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+    for spine in ("top", "right"):
+        ax.spines[spine].set_visible(False)
+    for spine in ("left", "bottom"):
+        ax.spines[spine].set_color(TEXT_2)
+    ax.tick_params(colors=TEXT_2, labelsize=9)
+    ax.set_xlabel(xlabel, color=TEXT)
+    ax.set_ylabel(ylabel, color=TEXT)
+    ax.xaxis.set_major_formatter(tick_text)
+    ax.yaxis.set_major_formatter(tick_text)
+    return fig, ax
 
 
 def spread(values: list[float], gap: float, low: float, high: float) -> list[float]:

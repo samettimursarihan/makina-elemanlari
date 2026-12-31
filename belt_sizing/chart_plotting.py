@@ -9,12 +9,12 @@ import numpy as np
 from matplotlib.ticker import NullLocator
 
 from shaft_sizing.drawing import BASE_LINE, EDGES, FACES, figure_title, save_figure
-from shaft_sizing.plotting import COLOR_RES, GRID, TEXT, TEXT_2, tick_text
+from shaft_sizing.labels import Labels, chart_axes, spread, top_labels
+from shaft_sizing.plotting import COLOR_RES, TEXT, TEXT_2, tick_text
 from shaft_sizing.report import fmt
 from shaft_sizing.text_report import plain
 
 from .design import design_power
-from .labels import Labels, saved_figure, spread, top_labels
 from .models import BeltDesign, FlatInput, FlatResult, VInput
 from .power import flat_power
 from .profile import stress_along_belt
@@ -23,32 +23,13 @@ from .tables import PITCHES, PROFILES, TIMING_BOUNDARIES, V_BOUNDARIES, boundary
 SPIN_FACE, SPIN_EDGE = "#e2e2e2", TEXT_2
 
 
-def _axes(width: float, height: float, box: tuple[float, float, float, float], xlabel: str, ylabel: str):
-    """box: eksenin sol, alt, sağ ve üst boşluğu [inç]"""
-    fig = saved_figure(width, height)
-    left, bottom, right, top = box
-    ax = fig.add_axes((left / width, bottom / height, 1 - (left + right) / width, 1 - (bottom + top) / height))
-    ax.grid(True, color=GRID, linewidth=0.8)
-    ax.set_axisbelow(True)
-    for spine in ("top", "right"):
-        ax.spines[spine].set_visible(False)
-    for spine in ("left", "bottom"):
-        ax.spines[spine].set_color(TEXT_2)
-    ax.tick_params(colors=TEXT_2, labelsize=9)
-    ax.set_xlabel(xlabel, color=TEXT)
-    ax.set_ylabel(ylabel, color=TEXT)
-    ax.xaxis.set_major_formatter(tick_text)
-    ax.yaxis.set_major_formatter(tick_text)
-    return fig, ax
-
-
 # ------------------------------------------------------------------ kayış boyunca gerilme
 
 def build_stress_figure(inp: FlatInput, r: FlatResult):
     """Gergin kolun başından bir tur: santrifüj, çekme ve eğilme gerilmeleri üst üste."""
     path, spin, pull, bend = stress_along_belt(inp, r)
     total = spin + pull + bend
-    fig, ax = _axes(10.5, 5.6, (0.75, 1.0, 1.8, 1.05), "Kayış boyunca yol [mm]", "Gerilme [MPa]")
+    fig, ax = chart_axes(10.5, 5.6, (0.75, 1.0, 1.8, 1.05), "Kayış boyunca yol [mm]", "Gerilme [MPa]")
     slack = r.sigma_tight / r.tension_ratio
     layers = ((spin, 0 * spin, SPIN_FACE, SPIN_EDGE, f"santrifüj: σs = {fmt(r.sigma_centrifugal, 3)} MPa"),
               (pull, spin, FACES[0], EDGES[0], f"çekme: gergin kolda σ1 = {fmt(r.sigma_tight, 3)} MPa, gevşek kolda σ1/m = {fmt(slack, 3)} MPa"),
@@ -97,7 +78,7 @@ def build_selection_figure(design: BeltDesign):
     is_v = isinstance(inp, VInput)
     boundaries, names, kind = (V_BOUNDARIES, tuple(PROFILES), "kesit") if is_v else (TIMING_BOUNDARIES, tuple(PITCHES), "hatve")
     speed, power = inp.speed_rpm, design_power(inp)[1]
-    fig, ax = _axes(8.6, 6.3, (0.85, 0.65, 0.3, 0.55), "Küçük kasnağın devri n1 [d/dk]", "Hesap gücü Ph [kW]")
+    fig, ax = chart_axes(8.6, 6.3, (0.85, 0.65, 0.3, 0.55), "Küçük kasnağın devri n1 [d/dk]", "Hesap gücü Ph [kW]")
     ax.set_xscale("log")
     ax.set_yscale("log")
     xlim, ylim = selection_limits(boundaries, speed, power)
@@ -165,7 +146,7 @@ POINT_PLACES = _point_places()
 
 def build_speed_figure(inp: FlatInput, r: FlatResult):
     """Bu kayış ve kasnakta iletilebilen gücün hızla değişimi."""
-    fig, ax = _axes(9.5, 5.4, (0.85, 0.65, 0.35, 1.05), "Kayış hızı V [m/s]", "Güç [kW]")
+    fig, ax = chart_axes(9.5, 5.4, (0.85, 0.65, 0.35, 1.05), "Kayış hızı V [m/s]", "Güç [kW]")
     limits = [("Vopt", r.speed_optimum), ("Vlim", r.speed_limit)] if r.speed_limit > 0 else []
     if inp.material.max_speed is not None:
         limits.append(("Vmax", inp.material.max_speed))

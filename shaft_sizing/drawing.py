@@ -26,8 +26,8 @@ def bare_axes(ax) -> None:
         spine.set_visible(False)
 
 
-def figure_title(fig, text: str) -> None:
-    fig.text(0.012, 1 - 0.12 / fig.get_figheight(), text, color=TEXT, fontsize=12, ha="left", va="top")
+def figure_title(fig, text: str):
+    return fig.text(0.012, 1 - 0.12 / fig.get_figheight(), text, color=TEXT, fontsize=12, ha="left", va="top")
 
 
 def dimension_arrow(ax, start: tuple[float, float], end: tuple[float, float]) -> None:
