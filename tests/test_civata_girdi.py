@@ -81,6 +81,8 @@ def test_other_ways_of_the_grip_and_the_bolt():
     assert parse(**SIZED | {"grip": GRIP | {"area_mm2": 400}}).grip.area == 400
     assert parse(**SIZED | {"grip": GRIP | {"stiffness_n_mm": 1e6}}).grip.stiffness == 1e6
     assert parse(**SIZED, bolt={"segments_mm": [[9, 30], [8.16, 15]]}).bolt.segments == ((9, 30), (8.16, 15))
+    for word in ("d3", "D3", " d3 "):
+        assert parse(**SIZED, bolt={"segments_mm": [[9, 30], [word, 15]]}).bolt.segments == ((9, 30), (None, 15))
     assert parse(**SIZED, settling={"um": 0}).settling == Settling(loss=0)
     assert parse(**SIZED, tapped={"depth_mm": 12}).tapped == Tapped(12, None)
 
@@ -116,7 +118,7 @@ RANGES = [
     ("preload.yield_ratio", [0.05, 1], [0.049, 1.01]), ("preload.load_multiple", [0.1], [0]), ("settling.um", [0], [-0.1]),
     ("settling.roughness_um", [0.1, 160], [0, 160.1]), ("min_clamp_n", [0], [-1]), ("safety.yield", [1, 10], [0.99, 10.1]),
     ("safety.fatigue", [1, 10], [0.99, 10.1]), ("safety.slip", [1, 10], [0.99, 10.1]), ("fatigue_limit_mpa", [1], [0]),
-    ("thread_pressure_mpa", [1], [0]), ("grip.outer_diameter_mm", [1], [0]), ("grip.hole_mm", [1], [0]),
+    ("thread_pressure_mpa", [1], [0]), ("grip.outer_diameter_mm", [1], [0]), ("grip.hole_mm", [10, 14], [0]),
     ("grip.bearing_diameter_mm", [12], [0]), ("grip.area_mm2", [1], [0]), ("grip.stiffness_n_mm", [1], [0]),
 ]
 
@@ -187,6 +189,12 @@ ERRORS = [
     (SIZED | {"bolt": {"segments_mm": []}}, ["'bolted_joint.bolt.segments_mm'", "[[çap, boy], …]"]),
     (SIZED | {"bolt": {"segments_mm": [[8, 20], [8]]}}, ["'bolted_joint.bolt.segments_mm[2]'", "[çap, boy]"]),
     (SIZED | {"bolt": {"segments_mm": [[0, 20]]}}, ["'bolted_joint.bolt.segments_mm[1][1]'", "sıfırdan büyük"]),
+    (SIZED | {"bolt": {"segments_mm": [["d2", 20]]}}, ["'bolted_joint.bolt.segments_mm[1][1]'", "d3", "'d2'"]),
+    (SIZED | {"bolt": {"segments_mm": [[8, "d3"]]}}, ["'bolted_joint.bolt.segments_mm[1][2]'"]),
+    (SIZED | {"grip": GRIP | {"hole_mm": 9.9}}, ["'bolted_joint.grip.hole_mm'", "cıvatadan küçük", "dh = 9,9 mm", "d = 10 mm"]),
+    (SIZED | {"bolt": {"segments_mm": [[8, 20], [11.1, 5]]}},
+     ["'bolted_joint.bolt.segments_mm[2][1]'", "deliğe sığmıyor", "11,1 mm", "dh = 11 mm"]),
+    (SIZED | {"grip": GRIP | {"hole_mm": 10.5}, "bolt": {"segments_mm": [[10.6, 20]]}}, ["10,6 mm", "dh = 10,5 mm"]),
     (SIZED | {"grip": GRIP | {"hole_mm": 14.63}}, ["'bolted_joint.grip.hole_mm'", "dw = 14,63 mm, dh = 14,63 mm"]),
     (SIZED | {"grip": GRIP | {"bearing_diameter_mm": 10.9}}, ["'bolted_joint.grip.bearing_diameter_mm'", "dw = 10,9 mm, dh = 11 mm"]),
     (SHEAR | {"friction": [0.1]}, ["'bolted_joint.friction'", "[dişte, baş altında]"]),
@@ -218,6 +226,24 @@ ERRORS = [
 def test_errors(joint, words):
     message = error(joint)
     assert all(word in message for word in words), message
+
+
+def test_bolt_and_shank_may_just_fill_the_hole():
+    """dh = d ve şaft çapı = dh olabilir; ince dişte de d'ye bakılır."""
+    for size, hole in (("M10", 10), ("M12x1.25", 12), ("M12", 13)):
+        assert parse(**SIZED | {"size": size, "grip": GRIP | {"hole_mm": hole}}, bolt={"segments_mm": [[hole, 20]]}).grip.hole == hole
+    assert parse(**SIZED, bolt={"segments_mm": [[11, 20], ["d3", 5]]}).bolt.segments[0] == (11, 20)       # dh tablodan
+
+
+BIG = 10 ** 400
+
+
+@pytest.mark.parametrize("joint, path", [
+    ({"axial_n": BIG, "stiffness_ratio": 4}, "axial_n"), (SHEAR | {"grade": BIG}, "grade"), (SHEAR | {"count": BIG}, "count"),
+    (SIZED | {"bolt": {"segments_mm": [[8, BIG]]}}, "bolt.segments_mm[1][2]"), (SHEAR | {"friction": [0.1, BIG]}, "friction[2]")])
+def test_integer_with_hundreds_of_digits(joint, path):
+    message = error(joint)
+    assert f"'bolted_joint.{path}' çok büyük bir sayı" in message and "0000" not in message
 
 
 def test_two_hundred_bolts_are_accepted():

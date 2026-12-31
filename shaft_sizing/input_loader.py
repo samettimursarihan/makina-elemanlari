@@ -112,9 +112,13 @@ def _number(data: dict[str, Any], path: str) -> float:
 def _as_number(value: Any, path: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise InputError(f"'{path}' bir sayı olmalı (girilen: {value!r}).")
-    if not math.isfinite(value):
+    try:
+        number = float(value)
+    except OverflowError:                # yüzlerce basamaklı tam sayı; kendisi iletiye yazılmaz
+        raise InputError(f"'{path}' çok büyük bir sayı. Değeri ve birimini denetleyin.") from None
+    if not math.isfinite(number):
         raise InputError(f"'{path}' sonlu bir sayı olmalı (girilen: {value!r}).")
-    return float(value)
+    return number
 
 
 def _positive(data: dict[str, Any], path: str, label: str) -> float:

@@ -164,6 +164,14 @@ def test_segment_sum_tolerance():
         assert ("segment_sum" in codes(r)) == code, length
 
 
+@pytest.mark.parametrize("size, diameter, code", [("M12", 9.853, True), ("M12", 9.863, True), ("M12", 9.843, True), ("M12", 9.865, False),
+                                                  ("M12", 9.841, False), ("M12", 9, False), ("M12x1.25", 10.466, True), ("M12", "d3", False)])
+def test_shank_as_thin_as_the_thread(size, diameter, code):
+    """Yalnız Amin'i belirleyen, ölçünün d3'ünden en çok 0,01 mm farklı sayı."""
+    r = solve(f"size: {size}, grade: 8.8, axial_n: 1000, grip: {{layers: [50]}}, bolt: {{segments_mm: [[12, 30], [{diameter}, 20]]}}")
+    assert ("thread_segment" in codes(r)) == code, diameter
+
+
 def test_fully_loaded_and_unloaded_bolt():
     """Bastıran yük ön gerilmeyi tam sıfırlarsa uyarı yok, biraz fazlasında var."""
     group = "group: {positions_mm: [[0, 0], [60, 0]], force_n: [0, 0, %r], point_mm: [30, 0, 0]}"
@@ -241,7 +249,8 @@ def test_hole_larger_than_the_part():
 @pytest.mark.parametrize("text", [
     "axial_n: 1.0e+200, stiffness_ratio: 3", "size: M10, grade: 8.8, shear_n: 1.0e+300", "size: M10, preload: {torque_nm: 1.0e+300}",
     "group: {positions_mm: [[0, 0], [1.0e+200, 5], [7, 1.0e+180]], force_n: [1, 2, 3], point_mm: [0, 0, 1]}, stiffness_ratio: 3",
-    "size: M10, grade: 8.8, axial_n: 5, grip: {layers: [1.0e-320]}"])
+    "size: M10, grade: 8.8, axial_n: 5, grip: {layers: [1.0e-320]}",
+    "grade: 6.8, pressure: {pressure_bar: 44.9, diameter_mm: 1.0e+300}, load_ratio: -1, stiffness_ratio: 3, preload: {force_n: 332742}"])
 def test_overflow(text):
     with pytest.raises(DesignError, match="hesap yapılamayacak kadar büyük ya da küçük"):
         solve(text)
@@ -253,6 +262,15 @@ def test_size_or_grade_alone_is_a_selection():
     for text, count in (("size: M30, shear_n: 10", 3), ("grade: 8.8, shear_n: 10", 1), ("size: M30, grade: 8.8, shear_n: 10", 0)):
         found = design_joint(joint(text))
         assert len(found.candidates) == count and found.status == "UYGUN"
+
+
+def test_larger_sizes_are_not_tried_when_the_hole_does_not_fit():
+    """Sığmayan ilk ölçüde o kalite biter, öteki kaliteye geçilir."""
+    found = design_joint(joint("axial_n: 60000, grip: {layers: [30], outer_diameter_mm: 17}"))
+    for grade in ("8.8", "10.9", "12.9"):
+        tried = [c for c in found.candidates if c.grade == grade]
+        assert [c.size for c in tried] == list(COARSE_SIZES[:len(tried)]) and tried[-1].size == "M16"
+        assert [c.problem for c in tried] == [None] * (len(tried) - 1) + ["no_room"]
 
 
 def test_only_coarse_threads_are_tried():

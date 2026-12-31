@@ -54,7 +54,7 @@ from .tables import (
 HALF_FLANK = math.radians(30)            # metrik dişin yarım tepe açısı
 FRICTION_DIAMETER = 1.4                  # DK/d
 PRELOAD_FACTOR, GASKET_PRELOAD_FACTOR = 2.5, 3.5
-SEGMENT_TOLERANCE = 0.01                 # [mm]
+SEGMENT_TOLERANCE = 0.01                 # [mm] boyların toplamında ve d3'e benzeyen şaft çapında
 
 # Hesaplanamayan denemenin nedeni, deneme tablosundaki yazılışıyla
 PROBLEMS = {
@@ -139,8 +139,8 @@ def _mounting(inp: JointInput, needed: tuple[Peak[float], ...], loads: tuple[Bol
 
 
 def _reduced_section(inp: JointInput, thread: Thread) -> tuple[float, float, bool]:
-    """(Amin, dT, en küçük kesit şaftta mı)"""
-    thinnest = min((d for d, _ in inp.bolt.segments or ()), default=math.inf)
+    """(Amin, dT, en küçük kesit şaftta mı). d3 yazılan parça sayılmaz: dişin gerilme kesiti As'dır."""
+    thinnest = min((d for d, _ in inp.bolt.segments or () if d is not None), default=math.inf)
     area = math.pi / 4 * thinnest ** 2
     return (area, thinnest, True) if area < thread.area else (thread.area, thread.ds, False)
 
@@ -269,6 +269,10 @@ def _notices(inp: JointInput, thread: Thread, grade: str, stiffness: Stiffness, 
         if abs(total - length) > SEGMENT_TOLERANCE * (1 + TOL) + TOL * length:
             shown = compare(total, length)
             yield Notice(NOTE, "segment_sum", f"Şaft parçalarının boyları toplamı {shown[0]} mm, sıkma boyu lk = {shown[1]} mm.")
+    _, diameter, reduced = _reduced_section(inp, thread)
+    if reduced and abs(diameter - thread.d3) <= SEGMENT_TOLERANCE * (1 + TOL):
+        yield Notice(NOTE, "thread_segment", f"Şaftın en ince parçası ({plain(diameter)} mm) dişin d3'ü kadar. Bu parça dişli "
+                                             "kısımsa çap yerine d3 yazın; gerilmede As kullanılır.")
     if stiffness.full_thread:
         yield Notice(NOTE, "full_thread", f"l = {plain(round(stiffness.bolt_length, 3))} mm boyda dişsiz kısım lk'dan uzun olurdu; "
                                           "tam dişli cıvata kabul edildi.")
@@ -303,12 +307,12 @@ def _attempt(inp: JointInput, size: str, grade: str, loads: tuple[BoltLoad, ...]
 
 
 def _candidates(inp: JointInput, loads: tuple[BoltLoad, ...], group: GroupResult | None) -> Iterator[Candidate]:
-    """Her kalitede küçükten büyüğe ilk uygun ölçüye kadar."""
+    """Her kalitede küçükten büyüğe ilk uygun ölçüye kadar; delik parçaya sığmayınca da durulur, büyüğü hiç sığmaz."""
     for grade in TRIED_GRADES if inp.grade is None else (inp.grade,):
         for size in COARSE_SIZES if inp.size is None else (inp.size,):
             candidate = _attempt(inp, size, grade, loads, group)
             yield candidate
-            if candidate.ok:
+            if candidate.ok or candidate.problem == "no_room":
                 break
 
 
@@ -316,6 +320,8 @@ def design_joint(inp: JointInput) -> JointDesign:
     """Ölçü ve kalite verildiyse denetler, auto olanı seçer; uygun cıvata yoksa result None'dır."""
     with finite_arithmetic():
         loads, group = joint_loads(inp)
+        if not all(math.isfinite(v) for load in loads for v in (load.axial, load.shear)):
+            raise OverflowError          # hiçbir deneme hesaplanamasa da sonsuz yük rapora ulaşmasın
         if inp.size is not None and inp.grade is not None:
             result = _finite(evaluate(inp, inp.size, inp.grade, loads, group))
             return JointDesign(inp, (), result, result.status)

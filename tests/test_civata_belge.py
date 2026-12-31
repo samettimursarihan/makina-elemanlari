@@ -122,7 +122,7 @@ def test_engagement_settling_and_lengths():
 def test_every_notice_and_problem_is_described():
     source = Path(design_module.__file__).read_text(encoding="utf-8")
     codes = re.findall(r'Notice\((WARNING|NOTE), "([a-z_]+)"', source)
-    assert len(codes) == 8
+    assert len(codes) == 9
     listed = [row[:2] for row in ROWS if row[0] in ("UYARI", "NOT")]
     assert sorted(listed) == sorted([{"WARNING": "UYARI", "NOTE": "NOT"}[kind], f"`{code}`"] for kind, code in codes)
     for code, reason in design_module.PROBLEMS.items():

@@ -57,6 +57,7 @@ BLOCKS = {                                   # alt blok → (zorunlu, isteğe ba
     "settling": ((), ("um", "roughness_um")),
     "safety": ((), ("yield", "fatigue", "slip")),
 }
+THREAD_ROOT = "d3"                           # şaft parçasının çapı yerine: dişli kısım
 GASKET_FIELDS = ("thickness_mm", "modulus_mpa", "area_mm2")
 LOADS = ("axial_n", "pressure", "shear_n", "group")
 NEEDS_SIZE = ("grip.hole_mm", "grip.bearing_diameter_mm", "bearing_friction_diameter_mm", "bolt.segments_mm", "bolt.length_mm")
@@ -145,17 +146,29 @@ def _parse_grip(given: dict[str, Any]) -> GripInput:
         area=optional("area_mm2", "Eşdeğer silindirin alanı AD"), stiffness=optional("stiffness_n_mm", "Parçaların rijitliği CD"))
 
 
+def is_thread_root(value: Any) -> bool:
+    """Şaft parçasının çapı yerine d3 mü yazılmış?"""
+    return isinstance(value, str) and value.strip().lower() == THREAD_ROOT
+
+
+def _parse_segment(item: Any, path: str) -> tuple[float | None, float]:
+    diameter, length = _two_items(item, path, PairWords("[çap, boy]", ("", ""), "", "", ""))
+    if isinstance(diameter, str) and not is_thread_root(diameter):
+        raise InputError(f"'{path}[1]' bir sayı ya da {THREAD_ROOT} (dişli kısım) olmalı (girilen: {diameter!r}).")
+    return (None if is_thread_root(diameter) else _above_zero(diameter, f"{path}[1]", "Şaft parçasının çapı"),
+            _above_zero(length, f"{path}[2]", "Şaft parçasının boyu"))
+
+
 def _parse_bolt(given: dict[str, Any]) -> BoltBody:
     path = _path("bolt")
     if "segments_mm" in given and "length_mm" in given:
         raise _together("bolt.segments_mm", "bolt.length_mm", "parçalı yazılan şaftta boylar zaten bellidir. Birini silin.")
     segments = length = None
     if "segments_mm" in given:
-        items, words = given["segments_mm"], PairWords("[çap, boy]", ("", ""), "", "", "")
+        items = given["segments_mm"]
         if not isinstance(items, list) or not items:
             raise InputError(f"'{path}.segments_mm' bir liste olmalı: [[çap, boy], …] (girilen: {items!r}).")
-        segments = tuple(_positive_pair(item, f"{path}.segments_mm[{i}]", words, ("Şaft parçasının çapı", "Şaft parçasının boyu"))
-                         for i, item in enumerate(items, start=1))
+        segments = tuple(_parse_segment(item, f"{path}.segments_mm[{i}]") for i, item in enumerate(items, start=1))
     if "length_mm" in given:
         length = _above_zero(given["length_mm"], f"{path}.length_mm", "Cıvatanın boyu")
     return BoltBody(segments, length, _above_zero(given.get("modulus_mpa", STEEL_MODULUS), f"{path}.modulus_mpa",
@@ -232,6 +245,19 @@ def _check_bearing(grip: GripInput, size: str) -> None:
                          f"{plain(hole)} mm).")
 
 
+def _check_hole(grip: GripInput, body: BoltBody, size: str) -> None:
+    """Cıvata ve şaftının her parçası delikten geçmelidir."""
+    thread = THREADS[size]
+    hole = hole_diameter(grip, thread)
+    if hole < thread.d * (1 - TOL):
+        raise InputError(f"'{_path('grip.hole_mm')}': delik cıvatadan küçük olamaz (dh = {plain(hole)} mm, {size} için d = "
+                         f"{plain(thread.d)} mm).")
+    for i, (diameter, _) in enumerate(body.segments or (), start=1):
+        if diameter is not None and diameter > hole * (1 + TOL):
+            raise InputError(f"'{_path('bolt.segments_mm')}[{i}][1]': şaft parçası deliğe sığmıyor (çap {plain(diameter)} mm, dh = "
+                             f"{plain(hole)} mm).")
+
+
 # ------------------------------------------------------------------ dosya
 
 def _given_fields(joint: dict[str, Any]) -> frozenset[str]:
@@ -244,7 +270,7 @@ def _parse_grade(value: Any) -> str | None:
     if is_auto(value):
         return None
     if isinstance(value, (int, float)) and not isinstance(value, bool):
-        value = f"{value:g}"
+        value = f"{_as_number(value, _path('grade')):g}"
     return _name(value, _path("grade"), "kalite", (*GRADES, AUTO))
 
 
@@ -304,6 +330,7 @@ def parse_bolt_input(data: Any) -> JointInput:
         **optional("thread_pressure_mpa", _above_zero, "thread_pressure", "Dişte izin verilen yüzey basıncı"),
         given=given, **_parse_report(data))
     if inp.grip is not None and size is not None:
+        _check_hole(inp.grip, inp.bolt, size)
         _check_bearing(inp.grip, size)
     if inp.has_axial and inp.grip is None and inp.stiffness_ratio is None:
         raise InputError(f"Cıvatalara eksenel kuvvet geliyor; yükün ne kadarının cıvataya gittiği rijitliklerden bulunur. Sıkılan "

@@ -38,7 +38,7 @@ from .models import (
     JointResult,
     Peak,
 )
-from .stiffness import bearing_diameter, hole_diameter, settling_counts
+from .stiffness import bearing_diameter, hole_diameter, segment_diameters, settling_counts
 from .tables import COARSE_SIZES, LENGTHS, THREAD_LENGTHS, TRIED_GRADES, settling_parts
 
 NO_SELECTION = "Denenen ölçü ve kalitelerin hiçbiri uygun değil. Ne yapılabilir:"
@@ -137,6 +137,10 @@ def _print_load_inputs(inp: JointInput, out: Out) -> None:
         f"{LEVELS.get(inp.load_ratio, 'en küçük yük en büyüğün R katıdır')}")
 
 
+def _segment(diameter: float | None) -> str:
+    return "dişli kısım (d3)" if diameter is None else f"Ø{plain(diameter)}"
+
+
 def _print_grip_inputs(inp: JointInput, out: Out) -> None:
     grip = inp.grip
     layers = "; ".join(f"{plain(layer.thickness)} mm, E = {plain(layer.modulus)} MPa ({GIVEN if layer.given else ASSUMED})"
@@ -154,7 +158,7 @@ def _print_grip_inputs(inp: JointInput, out: Out) -> None:
             f"Parçaların dış çapı DA = {plain(grip.outer_diameter)} mm ({GIVEN})")
     body, modulus = inp.bolt, f"E = {plain(inp.bolt.modulus)} MPa ({_source(inp, 'bolt.modulus_mpa')})"
     if body.segments is not None:
-        out(f"Şaft: {'; '.join(f'Ø{plain(d)} × {plain(length)} mm' for d, length in body.segments)} ({GIVEN}); {modulus}")
+        out(f"Şaft: {'; '.join(f'{_segment(d)} × {plain(length)} mm' for d, length in body.segments)} ({GIVEN}); {modulus}")
     else:
         length = "program seçer" if body.length is None else f"l = {plain(body.length)} mm ({GIVEN})"
         out(f"Cıvata boyu: {length}; {modulus}")
@@ -433,7 +437,8 @@ def _print_length(inp: JointInput, r: JointResult, out: Out) -> None:
 def _print_bolt_stiffness(inp: JointInput, r: JointResult, out: Out) -> None:
     s, modulus = r.stiffness, plain(inp.bolt.modulus)
     if inp.bolt.segments is not None:
-        parts = " + ".join(f"{plain(length)}/{plain(d)}²" for d, length in inp.bolt.segments)
+        diameters = segment_diameters(inp.bolt, r.thread)
+        parts = " + ".join(f"{plain(length)}/{plain(d)}²" for d, (_, length) in zip(diameters, inp.bolt.segments))
         _formula(out, "Cz", "E·π/4/Σ(l/d²) (şaft parçaları seri yaydır)", f"{modulus}·π/4/({parts}) = {_sig(s.bolt)} N/mm")
         return
     core = f"{_n(s.grip_length - s.shank)}/{plain(r.thread.d3)}²"

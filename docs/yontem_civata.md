@@ -64,7 +64,7 @@ kayış tasarımları bu programla açılmaz; ileti doğru programı yazar.
 | `grip` | Sıkılan parçalar (aşağıda) | | yok |
 | `stiffness_ratio` | CD/Cz elle | > 0 | yok |
 | `load_plane_factor` | n = l/lk: kuvvetin etkidiği düzlemler arası / sıkma boyu | 0…1 | 1 |
-| `bolt` | `{segments_mm, length_mm, modulus_mpa}`: şaft parçaları `[[çap, boy], …]` ya da cıvata boyu; E | > 0 | `modulus_mpa` 210000 |
+| `bolt` | `{segments_mm, length_mm, modulus_mpa}`: şaft parçaları `[[çap, boy], …]` (dişli kısımda çap yerine `d3`) ya da cıvata boyu; E | > 0 | `modulus_mpa` 210000 |
 | `tapped` | `{depth_mm, material}`: somun yerine gövdeye açılmış diş; `material` isteğe bağlı | `depth_mm` > 0 | somun |
 | `friction` | Sürtünme katsayısı μ; tek sayı ya da `[dişte, baş altında]` | 0,05…0,5 | 0,15 |
 | `bearing_friction_diameter_mm` | Baş altındaki ortalama sürtünme çapı DK | > 0 | 1,4·d |
@@ -83,7 +83,7 @@ kayış tasarımları bu programla açılmaz; ileti doğru programı yazar.
 | `layers` | Parçalar; her biri kalınlık ya da `[kalınlık, E]` | 1…10 parça, > 0 | zorunlu; E = 210000 |
 | `gasket` | Conta: `{thickness_mm, modulus_mpa, area_mm2}`, üçü de zorunlu; alan bir cıvataya düşen | > 0 | yok |
 | `outer_diameter_mm` | Parçaların dış çapı DA | > dh | parça geniş |
-| `hole_mm` | Delik çapı dh | > 0 | tablodan |
+| `hole_mm` | Delik çapı dh | ≥ d | tablodan |
 | `bearing_diameter_mm` | Başın oturma çapı dw | > dh | tablodan |
 | `area_mm2` | Eşdeğer silindirin alanı AD, elle | > 0 | hesaplanır |
 | `stiffness_n_mm` | Parçaların rijitliği CD, elle | > 0 | hesaplanır |
@@ -103,6 +103,8 @@ Koşullar:
 - `bolt` ve `settling` yalnız `grip` varken yazılır.
 - `size: auto` iken `hole_mm`, `bearing_diameter_mm`, `bearing_friction_diameter_mm`,
   `segments_mm` ve `length_mm` yazılamaz; her ölçünün kendi değeri kullanılır.
+- Ölçü verilmişken delik cıvatadan küçük (dh < d), sayı olarak yazılan bir şaft çapı da delikten
+  büyük olamaz; eşit olabilirler.
 - Cıvatalara eksenel kuvvet geliyorsa `grip` ya da `stiffness_ratio` gerekir.
 - Hiç yük yoksa ön gerilme `force_n`, `torque_nm` ya da `yield_ratio` ile verilir; `load_ratio`,
   `min_clamp_n` ve `load_plane_factor` yazılamaz.
@@ -119,7 +121,8 @@ ds = (d2 + d3)/2           As = π/4·ds²
 ```
 
 Amin, As ile en ince şaft parçasının alanının küçüğüdür; dT buna karşılık gelen çaptır (ds ya da
-şaftın çapı).
+şaftın çapı). `segments_mm`'de çapı `d3` yazılan parça dişli kısımdır, burada sayılmaz: dişin
+gerilme kesiti As zaten hesaptadır. Sayı olarak yazılan her çap sayılır.
 
 ## Cıvata başına yük
 
@@ -146,7 +149,8 @@ Aşağıdaki en büyük ve en küçük değerler bütün cıvatalar ve yükün i
 
 ## Cıvatanın rijitliği
 
-`segments_mm` verildiyse 1/Cz = Σ l/(E·π/4·çap²). Verilmediyse:
+`segments_mm` verildiyse 1/Cz = Σ l/(E·π/4·çap²); `d3` yazılan parçada çap, ölçünün d3'üdür.
+Verilmediyse:
 
 - Cıvatanın boyu l, somunluda lk + m + 2P'den, gövdeye vidalananda lk + `depth_mm`'den küçük
   olmayan ilk standart boydur. En uzun standart boy yetmiyorsa hesaplanan boyun kendisi alınır.
@@ -237,7 +241,8 @@ Gövdeye vidalananda p'de m yerine `depth_mm` kullanılır. Yük cıvatanın kuv
 
 1. `grade: auto` iken 8.8, 10.9 ve 12.9 sırayla denenir.
 2. `size: auto` iken her kalitede kaba dişli ölçüler (M3…M48) küçükten büyüğe denenir, ilk
-   uygun ölçüde durulur; sonra öteki kaliteye geçilir. Böylece rapordaki tabloda kalitelerin
+   uygun ölçüde durulur; sonra öteki kaliteye geçilir. Delik parçaya sığmıyorsa o kalitede daha
+   büyük ölçüler denenmez. Böylece rapordaki tabloda kalitelerin
    gerektirdiği ölçüler yan yana görülür.
 3. Seçilen, sıradaki ilk kalitenin uygun ölçüsüdür. Hiçbiri uymazsa seçim yapılmaz, sonuç
    YETERSİZ'dir; rapor ne yapılabileceğini yazar.
@@ -276,6 +281,7 @@ Sonucu (UYGUN / YETERSİZ) değiştirmezler.
 | UYARI | `engagement_table` | Bu kalite ve hatve için vidalama derinliği tabloda yok |
 | NOT | `no_settling` | `settling` yazılmadı, oturma kaybı hesaba katılmadı |
 | NOT | `segment_sum` | `segments_mm` boylarının toplamı lk'dan 0,01 mm'den çok farklı |
+| NOT | `thread_segment` | Amin'i `segments_mm`'e sayı olarak yazılmış bir parça belirliyor ve çapı d3'ten en çok 0,01 mm farklı; dişli kısımsa `d3` yazılmalıdır |
 | NOT | `full_thread` | Bu boyda dişsiz kısım lk'dan uzun olurdu, tam dişli cıvata kabul edildi |
 | NOT | `nonstandard_length` | Cıvatanın boyu standart boylar arasında yok |
 
@@ -290,6 +296,7 @@ yetmiyorsa sonuç YETERSİZ'dir.
 | Bilinmeyen ölçü, kalite ya da malzeme (geçerli adlar listelenir) | Hata |
 | Aynı yerde iki cıvata; grubun kuvvetinin üç bileşeni de 0 | Hata |
 | dw ≤ dh; ölçü verilmişken DA ≤ dh | Hata |
+| Ölçü verilmişken dh < d ya da sayı olarak yazılan bir şaft çapı > dh | Hata |
 | Bir doğru üzerindeki cıvatalarda doğru etrafında moment | Hata |
 | Ön gerilme yükten bulunamıyor | Hata |
 | Ölçü ve kalite verilmiş, yük değişken, σA tabloda yok | Hata |
@@ -373,7 +380,7 @@ yetmiyorsa sonuç YETERSİZ'dir.
 - **Gerilme kesiti.** Kaynakların bazılarında As ve d3 tablodan yuvarlanmış okunur; burada
   çaplar üç ondalığa yuvarlanır, As yuvarlanmaz.
 - **Cıvatanın rijitliği.** Sorularda şaftın çapı ve boyu verilir; aynı değerler `segments_mm` ile
-  yazılınca aynı Cz bulunur. Verilmezse program cıvatanın boyunu ve dişli kısmını kendi belirler.
+  yazılınca aynı Cz bulunur; dişli kısmın çapı `d3` yazılır. Verilmezse program cıvatanın boyunu ve dişli kısmını kendi belirler.
 - **Emniyet.** SA montajdaki değil, işletmedeki eşdeğer gerilmeyle bulunur; burulma sıkmadan
   sonra da hesapta kalır.
 

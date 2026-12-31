@@ -6,7 +6,7 @@ Toplam eksenel yük F = 14000 N (girildi)
 Yük oranı R = 0 (girildi): yük sıfırla en büyük değeri arasında değişir
 Sıkılan parçalar: 70 mm, E = 210000 MPa (varsayılan)
 Parçaların dış çapı DA = 36 mm (girildi)
-Şaft: Ø9 × 52 mm; Ø9,853 × 18 mm (girildi); E = 210000 MPa (varsayılan)
+Şaft: Ø9 × 52 mm; dişli kısım (d3) × 18 mm (girildi); E = 210000 MPa (varsayılan)
 Oturma δo = 8 µm (girildi)
 Yükün etkidiği düzlemlerin faktörü n = 1 (varsayılan)
 Karşı diş: somun (varsayılan)

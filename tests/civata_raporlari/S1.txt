@@ -28,14 +28,6 @@ Kalite  Ölçü  FM [N]  Ms [N·m]    SA    SD  Fkal [N]                        
 8.8     M8     22500     37,56  0,72  1,08     17571                  uygun değil: akma, yorulma
 8.8     M10    22500     46,80  1,06  0,82     20574                  uygun değil: akma, yorulma
 8.8     M12        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
-8.8     M14        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
-8.8     M16        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
-8.8     M20        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
-8.8     M24        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
-8.8     M30        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
-8.8     M36        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
-8.8     M42        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
-8.8     M48        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
 10.9    M3         –         –     –     –         –  hesaplanamaz: yorulma dayanımı tabloda yok
 10.9    M4     22500     18,97  0,25  0,88     14896                  uygun değil: akma, yorulma
 10.9    M5     22500     23,52  0,41  1,00     15493                  uygun değil: akma, yorulma
@@ -43,14 +35,6 @@ Kalite  Ölçü  FM [N]  Ms [N·m]    SA    SD  Fkal [N]                        
 10.9    M8     22500     37,56  1,01  1,26     17571                  uygun değil: akma, yorulma
 10.9    M10    22500     46,80  1,49  0,98     20574                        uygun değil: yorulma
 10.9    M12        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
-10.9    M14        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
-10.9    M16        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
-10.9    M20        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
-10.9    M24        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
-10.9    M30        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
-10.9    M36        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
-10.9    M42        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
-10.9    M48        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
 12.9    M3         –         –     –     –         –  hesaplanamaz: yorulma dayanımı tabloda yok
 12.9    M4     22500     18,97  0,31  0,88     14896                  uygun değil: akma, yorulma
 12.9    M5     22500     23,52  0,49  1,00     15493                  uygun değil: akma, yorulma
@@ -58,14 +42,6 @@ Kalite  Ölçü  FM [N]  Ms [N·m]    SA    SD  Fkal [N]                        
 12.9    M8     22500     37,56  1,21  1,26     17571                        uygun değil: yorulma
 12.9    M10    22500     46,80  1,79  0,98     20574                        uygun değil: yorulma
 12.9    M12        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
-12.9    M14        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
-12.9    M16        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
-12.9    M20        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
-12.9    M24        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
-12.9    M30        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
-12.9    M36        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
-12.9    M42        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
-12.9    M48        –         –     –     –         –        hesaplanamaz: delik parçaya sığmıyor
 Denenen ölçü ve kalitelerin hiçbiri uygun değil. Ne yapılabilir:
   • yorulma dayanımı tabloda yok: 'bolted_joint.fatigue_limit_mpa' ile σA değerini girin
   • akma: cıvata sayısını artırın

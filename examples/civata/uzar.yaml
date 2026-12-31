@@ -6,6 +6,6 @@ bolted_joint:
   load_ratio: 0
   friction: 0.12
   grip: {layers: [70], outer_diameter_mm: 36}
-  bolt: {segments_mm: [[9, 52], [9.853, 18]]}
+  bolt: {segments_mm: [[9, 52], [d3, 18]]}
   preload: {torque_nm: 75}
   settling: {um: 8}

@@ -6,7 +6,7 @@ import math
 
 from shaft_sizing.verdict import TOL
 
-from .models import GripInput, JointInput, Stiffness
+from .models import BoltBody, GripInput, JointInput, Stiffness
 from .tables import Thread, settling_parts, standard_length, thread_length
 
 
@@ -29,11 +29,18 @@ def equivalent_area(outer: float, head: float, hole: float, length: float) -> fl
             + math.pi / 8 * head * (outer - head) * ((math.cbrt(length * head / outer ** 2) + 1) ** 2 - 1))
 
 
+def segment_diameters(body: BoltBody, thread: Thread) -> list[float]:
+    """Şaft parçalarının rijitlikte kullanılan çapları; dişli kısımda ölçünün d3'ü."""
+    return [thread.d3 if d is None else d for d, _ in body.segments or ()]
+
+
 def _bolt(inp: JointInput, thread: Thread, grip_length: float) -> dict:
     """Stiffness'ın cıvataya ait alanları."""
     body = inp.bolt
     if body.segments is not None:
-        return dict(bolt=1 / sum(length / (body.modulus * math.pi / 4 * d ** 2) for d, length in body.segments))
+        lengths = (length for _, length in body.segments)
+        return dict(bolt=1 / sum(length / (body.modulus * math.pi / 4 * d ** 2)
+                                 for d, length in zip(segment_diameters(body, thread), lengths)))
     needed = grip_length + (thread.nut if inp.tapped is None else inp.tapped.depth)
     length = body.length
     if length is None:

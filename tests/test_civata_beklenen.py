@@ -90,7 +90,7 @@ CASES = {
     "B11": ("size: M12, grade: 8.8, axial_n: 8000, grip: {layers: [50], stiffness_n_mm: 1500000}, "
             "bolt: {segments_mm: [[12, 30], [9.853, 18]], modulus_mpa: 200000}, preload: {force_n: 15000}",
             "M12 8.8 | Fiş 8000 | FM 15000 | Cz 398938.1 | CD 1500000 | Φ 0.2100848 | Fmaks 16680.68 | Fkal 8680.679 | "
-            "Ms 37353.16 | Mç 28746.18 | σv,M 260.1176 | σv 277.1637 | SA 2.309105 | p 83.63314 | UYGUN | segment_sum | "
+            "Ms 37353.16 | Mç 28746.18 | σv,M 260.1176 | σv 277.1637 | SA 2.309105 | p 83.63314 | UYGUN | segment_sum | thread_segment | "
             "no_settling | low_preload"),
     "B12": ("size: M3, grade: 8.8, friction: 0.05, preload: {force_n: 1500}",
             "M3 8.8 | FM 1500 | Fmaks 1500 | Fkal 1500 | Ms 393.5078 | Mç 153.9768 | σv,M 324.6135 | σv 324.6135 | SA 1.971576 | "
@@ -100,7 +100,7 @@ CASES = {
             "M12 8.8 | Fiş 9000 | FM 37330.68 | Cz 637607.3 | CD 2800000 | AD 400 | Φ 0.18548 | Fmaks 39000 | Fkal 30000 | "
             "Ms 83565.13 | Mç 62370.04 | σv,M 539.4161 | σv 555.8014 | SA 1.15149 | σg 4.952652 | SD 10.0956 | p 195.5371 | "
             "l 45 lş 15 | UYGUN | no_settling"),
-    "S1": ("axial_n: 9000, grip: {layers: [30], outer_diameter_mm: 12}, load_ratio: 0", "45 deneme | seçim yok | YETERSİZ"),
+    "S1": ("axial_n: 9000, grip: {layers: [30], outer_diameter_mm: 12}, load_ratio: 0", "21 deneme | seçim yok | YETERSİZ"),
     "S2": ("size: M8, shear_n: 30000, joint: {friction: 0.15}", "3 deneme | seçim yok | YETERSİZ"),
     "S3": ("size: M20, axial_n: 70000, load_ratio: 0, stiffness_ratio: 4, joint: {friction: 0.1}, shear_n: 5000",
            "3 deneme | M20 12.9 | Fiş 70000 | Q 5000 | FM 175000 | Φ 0.2 | Fmaks 189000 | Fkal 119000 | Ms 718257.7 | "
@@ -124,11 +124,11 @@ SELECTION = {
     "konsol": {"8.8": [("M3", "M8", "akma"), ("M10", "M10", "")], "10.9": [("M3", "M8", "akma"), ("M10", "M10", "")],
                "12.9": [("M3", "M6", "akma"), ("M8", "M8", "")]},
     "S1": {"8.8": [("M3", "M3", "yorulma dayanımı tabloda yok"), ("M4", "M10", "akma, yorulma"),
-                   ("M12", "M48", "delik parçaya sığmıyor")],
+                   ("M12", "M12", "delik parçaya sığmıyor")],
            "10.9": [("M3", "M3", "yorulma dayanımı tabloda yok"), ("M4", "M8", "akma, yorulma"), ("M10", "M10", "yorulma"),
-                    ("M12", "M48", "delik parçaya sığmıyor")],
+                    ("M12", "M12", "delik parçaya sığmıyor")],
            "12.9": [("M3", "M3", "yorulma dayanımı tabloda yok"), ("M4", "M6", "akma, yorulma"), ("M8", "M10", "yorulma"),
-                    ("M12", "M48", "delik parçaya sığmıyor")]},
+                    ("M12", "M12", "delik parçaya sığmıyor")]},
     "S2": {grade: [("M8", "M8", "akma")] for grade in ("8.8", "10.9", "12.9")},
     "S3": {"8.8": [("M20", "M20", "akma, yorulma")], "10.9": [("M20", "M20", "akma")], "12.9": [("M20", "M20", "")]},
     "S4": {"5.6": [("M3", "M14", "akma"), ("M16", "M16", "")]},
@@ -200,6 +200,69 @@ def test_selection_table(name):
 def test_group_bolts(name):
     assert [(load.axial, load.shear) for load in design(name).result.loads] == [pytest.approx(pair, rel=1e-5, abs=1e-3)
                                                                                for pair in GROUPS[name]]
+
+
+# ------------------------------------------------------------------ yalnız yazılan değerlere bakılanlar
+
+THREAD_PART = "size: M12, grade: 8.8, preload: {torque_nm: 90}, grip: {layers: [40]}, bolt: "
+PARTIAL = {
+    # şaftın dişli kısmı: d3 yazılınca gerilmede As, sayı yazılınca o çap kullanılır
+    "boy verilmiş": (THREAD_PART + "{length_mm: 60}", "Cz 529754.9 | SA 1.152223 | UYGUN"),
+    "d3 parçası": (THREAD_PART + "{segments_mm: [[12, 30], [d3, 10]]}", "Cz 529754.9 | SA 1.152223 | UYGUN"),
+    "d3 sayıyla": (THREAD_PART + "{segments_mm: [[12, 30], [9.853, 10]]}",
+                   "Cz 529754.9 | SA 1.021163 | YETERSİZ | (akma) | thread_segment"),
+    "yalnız d3": (THREAD_PART + "{segments_mm: [[d3, 40]]}", "Cz 400300.5 | SA 1.152223 | UYGUN"),
+    # x ekseni boyunca ve eğik bir doğru üzerindeki gruplar
+    "doğru": ("size: M12, grade: 8.8, stiffness_ratio: 4, preload: {force_n: 40000}, group: {positions_mm: [[0, 20], [60, 20], "
+              "[180, 20]], force_n: [1500, 0, 6000], point_mm: [150, 20, 40]}",
+              "Fiş 4142.857 | Q 500 | FM 40000 | Fkal 36685.71 | SA 1.028324 | SK 11.00571 | YETERSİZ | (akma)"),
+    "eğik doğru": ("size: M12, grade: 8.8, stiffness_ratio: 4, preload: {force_n: 40000}, group: {positions_mm: [[0, 0], [30, 40], "
+                   "[90, 120]], force_n: [600, 800, 5000], point_mm: [60, 80, 50]}",
+                   "Fiş 2500 | Q 333.3333 | FM 40000 | Fkal 38000 | SA 1.033356 | SK 17.1 | YETERSİZ | (akma)"),
+    # kaymayı eksi uçtaki yük belirliyor: |t|
+    "eksi uçta kayma": ("size: M12, grade: 10.9, group: {positions_mm: [[-50, -50], [50, -50], [-50, 50], [50, 50]], force_n: [6000, 0, "
+                        "-16000], point_mm: [0, 0, 0]}, load_ratio: -1, stiffness_ratio: 4, joint: {friction: 0.2}",
+                        "Fiş 4000 | Q 1500 | FM 14450 | Fkal 11250 | SA 3.921773 | SD 6.319795 | SK 1.5 | UYGUN"),
+    "Fkal tam 0": ("size: M12, grade: 8.8, axial_n: 20000, load_plane_factor: 0, stiffness_ratio: 4, preload: {load_multiple: 1}",
+                   "Fiş 20000 | FM 20000 | Fkal 0 | SA 2.082155 | YETERSİZ | (kalan ön gerilme) | low_preload"),
+    "R ucunda boşalan": ("size: M12, grade: 10.9, axial_n: 30000, load_ratio: -1, stiffness_ratio: 0.25, preload: {force_n: 20000}, "
+                         "fatigue_limit_mpa: 60",
+                         "Fiş 30000 | FM 20000 | Fkal 14000 | SA 1.614355 | SD 0.2298107 | YETERSİZ | (yorulma) | unloaded_bolt | "
+                         "low_preload"),
+    # DA dw'den biraz küçük: ilk bağıntı (ikincisi 71,15161 verirdi)
+    "DA < dw": ("size: M10, grade: 8.8, axial_n: 5000, grip: {layers: [30], outer_diameter_mm: 14.55}", "AD 71.23758 | UYGUN"),
+    "cıvatanın E'si": ("size: M10, grade: 8.8, axial_n: 5000, grip: {layers: [30]}, bolt: {modulus_mpa: 105000}",
+                       "Cz 232169.5 | Φ 0.08790123 | UYGUN"),
+}
+PARTIAL_GROUPS = {"doğru": (285.714, 1571.429, 4142.857), "eğik doğru": (1000.0, 1500.0, 2500.0)}
+
+
+def partial(name):
+    return design_joint(parse_bolt_input({"bolted_joint": yaml.safe_load(f"{{{PARTIAL[name][0]}}}")})).result
+
+
+@pytest.mark.parametrize("name", PARTIAL)
+def test_partial_values(name):
+    """Yazılan değerler, karar, sağlanmayan koşullar ve oturma dışındaki bütün uyarı ve notlar."""
+    items, r = PARTIAL[name][1].split(" | "), partial(name)
+    at = next(i for i, item in enumerate(items) if item in ("UYGUN", "YETERSİZ"))
+    expected = {key: float(value) for key, value in (item.split() for item in items[:at])}
+    assert {key: READ[key](r) for key in expected} == pytest.approx(expected, rel=1e-5, abs=1e-9)
+    assert r.status == items[at] and [f"({f.partition(':')[0]})" for f in r.failures] == [i for i in items[at:] if i[0] == "("]
+    assert {n.code for n in r.notices} - {"no_settling"} == {item for item in items[at + 1:] if item[0] != "("}
+
+
+@pytest.mark.parametrize("name", PARTIAL_GROUPS)
+def test_bolts_of_a_line(name):
+    assert [load.axial for load in partial(name).loads] == pytest.approx(PARTIAL_GROUPS[name], rel=1e-5, abs=1e-3)
+
+
+def test_thread_part_keeps_the_waisted_example():
+    """Uzar cıvatada d3 yazmakla 9,853 yazmak aynı sonucu verir: en ince kesit zaten şaftta."""
+    data = yaml.safe_load((EXAMPLES / "uzar.yaml").read_text(encoding="utf-8"))
+    assert data["bolted_joint"]["bolt"]["segments_mm"][1] == ["d3", 18]
+    data["bolted_joint"]["bolt"]["segments_mm"][1][0] = 9.853
+    assert design_joint(parse_bolt_input(data)).result == design("uzar").result
 
 
 # ad: P, d2, d3, H1, As, dw, dh, m

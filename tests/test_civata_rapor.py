@@ -10,6 +10,7 @@ import yaml
 from bolt_sizing import __main__ as cli
 from bolt_sizing import design_joint, parse_bolt_input
 from bolt_sizing.report import advice, candidate_columns, candidate_rows, print_bolt_report, summary_text
+from bolt_sizing.tables import THREADS
 from shaft_sizing.input_loader import DesignError
 from tests import test_disli_rapor as checker
 from tests.test_civata_beklenen import CASES, EXAMPLES, EXPECTED, EXPECTED_EXAMPLES, design
@@ -132,7 +133,8 @@ def random_joint(rng):
         joint["grip"] = grip
         joint |= rng.choice([{}, {"settling": {"um": 6.5}}, {"settling": {"roughness_um": rng.choice([4, 25, 63])}}])
         if size and rng.random() < 0.4:
-            joint["bolt"] = rng.choice([{"length_mm": 77}, {"segments_mm": [[int(re.findall(r"\d+", size)[0]) * 0.7, 33], [9.3, 12]]}])
+            joint["bolt"] = rng.choice([{"length_mm": 77}, {"segments_mm": [[int(re.findall(r"\d+", size)[0]) * 0.7, 33],
+                                                                        [9.3 if THREADS[size].hole > 9.3 else "d3", 12]]}])
     else:
         joint["stiffness_ratio"] = rng.choice([4, 0.7, 12.3])
     if rng.random() < 0.4:
@@ -206,6 +208,16 @@ def test_inputs_show_where_the_values_come_from():
     assert "dw = 16 mm (girildi), dh = 10,5 mm (girildi)" in own and "l = 48 mm (girildi)" in own
     assert "somun yüksekliği m = 8,4 mm (tablodan, ISO 4032)" in own
     assert "somun yüksekliği" not in "\n".join(lines_of(design("contali")))
+
+
+def test_thread_part_of_the_shank():
+    lines = report("size: M12, grade: 8.8, preload: {torque_nm: 90}, grip: {layers: [40]}, bolt: {segments_mm: [[12, 30], [d3, 10]]}")
+    assert "Şaft: Ø12 × 30 mm; dişli kısım (d3) × 10 mm (girildi); E = 210000 MPa (varsayılan)" in lines
+    assert any("/(30/12² + 10/9,853²) = " in line for line in lines)
+    assert any(line.startswith("Amin = As = ") and line.endswith("(en ince kesit dişte)") for line in lines)
+    noted = "\n".join(lines_of(design("B11")))
+    assert ("Not: Şaftın en ince parçası (9,853 mm) dişin d3'ü kadar. Bu parça dişli kısımsa çap yerine d3 yazın; gerilmede As "
+            "kullanılır.") in noted
 
 
 def test_group_table():

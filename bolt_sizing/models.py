@@ -62,7 +62,7 @@ class GripInput:
 
 @dataclass(frozen=True)
 class BoltBody:
-    segments: tuple[tuple[float, float], ...] | None = None      # (çap, boy)
+    segments: tuple[tuple[float | None, float], ...] | None = None       # (çap, boy); çap None: dişli kısım, d3
     length: float | None = None          # l; None: program seçer
     modulus: float = STEEL_MODULUS
 
