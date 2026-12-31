@@ -8,14 +8,12 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+from shaft_sizing.verdict import NOTE, STATUS_FAIL, STATUS_OK, WARNING, Notice      # noqa: F401  (buradan da alınır)
+
 Pair = tuple[float, float]           # (pinyon, çark)
 OptionalPair = tuple[float | None, float | None]
 
 GEAR_NAMES = ("pinyon", "çark")
-STATUS_OK = "UYGUN"
-STATUS_FAIL = "YETERSİZ"
-WARNING = "UYARI"
-NOTE = "NOT"
 
 
 @dataclass(frozen=True)
@@ -96,13 +94,6 @@ class GearPairInput:
     keyway: tuple[bool, bool] = (False, False)   # delikte feder yuvası (DIN 6885)
     project: str = ""                    # yalnız PDF raporunda
     author: str = ""
-
-
-@dataclass(frozen=True)
-class Notice:
-    kind: str                            # UYARI | NOT
-    code: str                            # dişliye özel olanlarda sonda _1 (pinyon) ya da _2 (çark)
-    text: str
 
 
 @dataclass(frozen=True)

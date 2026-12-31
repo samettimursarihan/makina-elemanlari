@@ -30,6 +30,7 @@ from belt_sizing.report import (
 from belt_sizing.tables import DRIVERS, MACHINES, TIMING_SERVICE, flat_materials
 from belt_sizing.transfer import ASSUMPTION, preview_text, shaft_values, transfer_text
 from shaft_sizing import form_data as fd
+from shaft_sizing.pipeline import pdf_path
 from shaft_sizing.report import fmt
 from shaft_sizing.text_report import plain as number
 from ui.ortak import (
@@ -214,7 +215,7 @@ def render_downloads(result: dict[str, Any]) -> None:
     path = result["folder"] / result["stem"]
     render_files(
         BELT, lambda: step_worker.generate_belt_step(result["data"], path.with_name(f"{path.name}_kasnak.step")),
-        lambda model: write_pdf(design, result["images"], path.with_name(f"{path.name}_rapor.pdf"), model),
+        lambda model: write_pdf(design, result["images"], pdf_path("belt_sizing", path.parent, path.name), model),
         step_problem(design), lambda m: f"Küçük {mass_text(m.masses[0])} kg, büyük {mass_text(m.masses[1])} kg", PDF_WITHOUT_MODEL)
 
 

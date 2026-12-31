@@ -183,7 +183,7 @@ def test_grouped_number_is_told(at):
 
 def test_files(at, fake_files, downloads):  # noqa: F811
     press(at, "disli_make_both")
-    assert "delikli_disli.step" in downloads and "delikli_rapor.pdf" in downloads
+    assert "delikli_disli.step" in downloads and "delikli_disli_rapor.pdf" in downloads
     assert fake_files["data"] == [example("delikli")] and fake_files["pdf_models"][0].masses == (0.360933, 8.18793)
     captions = [c.value for c in at.caption]
     assert "Pinyon 0,3609 kg, çark 8,1879 kg" in captions and not any(c.startswith("Bu PDF'te") for c in captions)
@@ -192,7 +192,7 @@ def test_files(at, fake_files, downloads):  # noqa: F811
     press(at, "disli_make_pdf")
     assert not any(i.value.startswith("Girdi değişti;") for i in at.info) and fake_files["pdf_models"][-1] is None
     assert any(c.value.startswith("Bu PDF'te STEP modelinin hacim ve kütlesi yok.") for c in at.caption)
-    assert file_names(at, GEAR) == ["delikli_rapor.pdf", "delikli_sehim.png"]
+    assert file_names(at, GEAR) == ["delikli_disli_rapor.pdf", "delikli_sehim.png"]
 
 
 def test_model_warning_is_counted(at, fake_files):  # noqa: F811
@@ -221,7 +221,7 @@ def test_step_is_off_when_it_cannot_be_built(at, fake_files, downloads, data, re
     assert [at.button(key=k).disabled for k in MAKE] == [True, False, True]
     assert any(reason in c.value for c in at.caption)
     press(at, "disli_make_pdf")
-    assert "girdi_rapor.pdf" in downloads and not fake_files["data"]
+    assert "girdi_disli_rapor.pdf" in downloads and not fake_files["data"]
 
 
 def test_no_module_is_enough(at):

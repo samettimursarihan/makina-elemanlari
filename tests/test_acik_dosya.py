@@ -13,10 +13,10 @@ from shaft_sizing.text_report import unwritable
 from tests.kayis_ornekleri import EXAMPLES
 
 ROOT = EXAMPLES.parent
-# program → (main, tasarım, STEP dosyasının ve bir çizimin sonu)
-PROGRAMS = {"mil": (shaft_main.main, ROOT / "tasarim_cad.yaml", "_mil.step", "_profil.png"),
-            "dişli": (gear_main.main, ROOT / "disli" / "delikli.yaml", "_disli.step", "_cift.png"),
-            "kayış": (belt_main.main, ROOT / "kayis" / "govdeli.yaml", "_kasnak.step", "_duzen.png")}
+# program → (main, tasarım, STEP dosyasının, bir çizimin ve PDF'in sonu)
+PROGRAMS = {"mil": (shaft_main.main, ROOT / "tasarim_cad.yaml", "_mil.step", "_profil.png", "_rapor.pdf"),
+            "dişli": (gear_main.main, ROOT / "disli" / "delikli.yaml", "_disli.step", "_cift.png", "_disli_rapor.pdf"),
+            "kayış": (belt_main.main, ROOT / "kayis" / "govdeli.yaml", "_kasnak.step", "_duzen.png", "_kayis_rapor.pdf")}
 
 
 @pytest.fixture(autouse=True)
@@ -46,14 +46,14 @@ def test_only_the_model_cannot_be_written(name, tmp_path, capsys):
     assert code == 1 and captured.err == (f"HATA: Dosya yazılamadı: {target}. Dosya başka bir programda açıksa kapatın, "
                                           "klasörü denetleyin.\n")
     assert "PDF raporu: " in captured.out and "STEP modeli: " not in captured.out
-    assert (tmp_path / f"{PROGRAMS[name][1].stem}_rapor.pdf").read_bytes().startswith(b"%PDF")
+    assert (tmp_path / f"{PROGRAMS[name][1].stem}{PROGRAMS[name][4]}").read_bytes().startswith(b"%PDF")
 
 
 @pytest.mark.parametrize("name", PROGRAMS)
 @pytest.mark.parametrize("kind", ["çizim", "pdf"])
 def test_other_files(name, kind, tmp_path, capsys):
     pytest.importorskip("reportlab")
-    code, target = run(name, tmp_path, PROGRAMS[name][3] if kind == "çizim" else "_rapor.pdf", "--pdf")
+    code, target = run(name, tmp_path, PROGRAMS[name][3 if kind == "çizim" else 4], "--pdf")
     err = capsys.readouterr().err
     assert code == 1 and err.startswith("HATA: Dosya yazılamadı: ") and target.name in err and err.count("\n") == 1
 

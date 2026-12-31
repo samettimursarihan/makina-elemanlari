@@ -7,15 +7,15 @@ from collections.abc import Callable
 
 from shaft_sizing.report import fmt
 from shaft_sizing.text_report import JoinedLine, Out, Section, _formula, _table, plain, print_sections, significant
+from shaft_sizing.verdict import _check, compare, print_notices
 
 from .body_report import body_summary, print_bodies, print_pulley_inputs, wall_checks
-from .design import compare, design_power, large_teeth, pulley_reach, pulleys_touch, small_torque
+from .design import design_power, large_teeth, pulley_reach, pulleys_touch, small_torque
 from .formatting import ASSUMED, FROM_TABLE, GIVEN, NAMES, _deg, _exact, _sig, _size
 from .geometry import TOL, belt_geometry
 from .models import (
     STATUS_OK,
     TYPE_NAMES,
-    WARNING,
     BeltDesign,
     BeltInput,
     BeltResult,
@@ -536,16 +536,6 @@ def shaft_inputs(inp: BeltInput, r: BeltResult) -> list[tuple[str, tuple[str, st
 
 # ------------------------------------------------------------------ 6. kontroller
 
-def _check(name: str, symbol: str, value: float, limit: float | None, unit: str, bound: str = "", at_least: bool = False) -> str:
-    """'hız: V = 8,50 ≤ 42 m/s → uygun'; limit None ise sınır verilmemiştir."""
-    if limit is None:
-        return f"{name}: {symbol} = {fmt(value, 3)} {unit}; sınır girilmedi, denetlenmez"
-    ok = value >= limit * (1 - TOL) if at_least else value <= limit * (1 + TOL)
-    shown, limit_text = compare(value, limit, 3)
-    sign = ("≥" if ok else "<") if at_least else ("≤" if ok else ">")
-    return f"{name}: {symbol} = {shown} {sign} {bound}{limit_text} {unit} → {'uygun' if ok else 'SAĞLANMIYOR'}"
-
-
 def check_lines(inp: BeltInput, r: BeltResult) -> list[str]:
     """Kararın koşulları, sınırlarıyla."""
     return [*_belt_checks(inp, r), *wall_checks(inp, r)]
@@ -619,14 +609,7 @@ def summary_text(inp: BeltInput, r: BeltResult) -> str:
 def _print_summary(inp: BeltInput, r: BeltResult, out: Out) -> None:
     out(summary_text(inp, r))
     _table(out, [SUMMARY_COLUMNS, *summary_rows(inp, r)])
-    warnings = [n.text for n in r.notices if n.kind == WARNING]
-    notes = [n.text for n in r.notices if n.kind != WARNING]
-    for title, label, texts in (("Uyarılar (kararı değiştirmez):", "UYARI", warnings), ("Notlar:", "Not", notes)):
-        if texts:
-            out("")
-            out(title)
-            for text in texts:
-                out(f"  • {label}: {text}")
+    print_notices(r.notices, out)
 
 
 def assumption_lines(inp: BeltInput) -> list[str]:

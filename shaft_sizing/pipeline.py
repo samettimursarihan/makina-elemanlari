@@ -99,6 +99,15 @@ class Analysis:
         return min(loaded, key=lambda s: s.governing.stress.safety_fatigue, default=None)
 
 
+# PDF raporunun adı, programa göre; aynı adlı tasarımların raporları aynı klasörde birbirinin üstüne yazılmaz
+PDF_ENDINGS = {"shaft_sizing": "rapor", "gear_sizing": "disli_rapor", "belt_sizing": "kayis_rapor"}
+
+
+def pdf_path(program: str, folder: str | Path, stem: str) -> Path:
+    """<klasör>/<ad>_disli_rapor.pdf gibi; stem: tasarım dosyasının adı."""
+    return Path(folder) / f"{stem}_{PDF_ENDINGS[program]}.pdf"
+
+
 def create_plots(a: Analysis, out_dir: str | Path, stem: str) -> list[tuple[str, Path]]:
     """PNG'leri yazar; (başlık, dosya) listesi döndürür."""
     out = Path(out_dir)

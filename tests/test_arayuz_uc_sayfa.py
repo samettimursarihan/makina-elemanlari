@@ -83,7 +83,7 @@ def test_results_and_files_stay(quick, fake_files):  # noqa: F811
     for page in (SHAFT, GEAR, BELT):
         press(go(at, page), f"{PREFIX[page]}make_both")
     before = {page: file_names(at, page) for page in PREFIX}
-    assert before[BELT] == ["govdeli_kasnak.step", "govdeli_rapor.pdf", "govdeli_sehim.png"] and all(map(len, before.values()))
+    assert before[BELT] == ["govdeli_kasnak.step", "govdeli_kayis_rapor.pdf", "govdeli_sehim.png"] and all(map(len, before.values()))
     for page in (SHAFT, BELT, GEAR, BELT):
         go(at, page)
         assert len(at.get("download_button")) == 3 and at.session_state[f"{PREFIX[page]}files"].keys() == {"step", "pdf"}

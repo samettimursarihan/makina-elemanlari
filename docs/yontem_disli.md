@@ -44,7 +44,7 @@ python -m gear_sizing examples/disli/delikli.yaml --pdf --step   # çizimler, ST
 |---|---|
 | yok | Yalnız terminal raporu; dosya yazılmaz |
 | `--output-dir klasör` | Üç çizim (PNG), bu klasöre |
-| `--pdf` | Üç çizim ve `<ad>_rapor.pdf` |
+| `--pdf` | Üç çizim ve `<ad>_disli_rapor.pdf` |
 | `--step` | Üç çizim ve `<ad>_disli.step` (cadquery gerekir) |
 
 `--pdf` ve `--step` için klasör verilmezse dosyalar `cikti` klasörüne yazılır. `<ad>`,

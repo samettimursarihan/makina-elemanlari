@@ -62,6 +62,7 @@ from .report import (
     fmt,
     force_rows,
     num,
+    power_kw_text,
     print_report,
     rotation_name,
     stage1_table,
@@ -297,7 +298,7 @@ def _press_rows(inp: ShaftInput) -> list[tuple[str, Callable[[PressFitInput], st
 def _inputs(d: ReportData) -> list:
     inp = d.inp
     rows = [
-        ["Güç P", f"{fmt(inp.power / 1e3, 3)} kW"],
+        ["Güç P", f"{power_kw_text(inp.power)} kW"],
         ["Devir n", f"{fmt(inp.omega * 60 / (2 * math.pi), 1)} d/dk"],
         ["Yatak konumları", f"A: x = {num_mm(inp.bearing_a_x)} mm, B: x = {num_mm(inp.bearing_b_x)} mm"],
         *_element_rows(inp),

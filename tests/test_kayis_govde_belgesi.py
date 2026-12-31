@@ -79,7 +79,7 @@ def test_outputs():
     help_text = Path(design_module.__file__).with_name("__main__.py").read_text(encoding="utf-8")
     for option in re.findall(r'"(--[a-z-]+)"', help_text):
         assert any(row[0].startswith(f"`{option}") for row in ROWS), option
-    for name in (cad_model.ASSEMBLY_NAME, *cad_model.PART_NAMES, "<ad>_kasnak.step", "<ad>_rapor.pdf"):
+    for name in (cad_model.ASSEMBLY_NAME, *cad_model.PART_NAMES, "<ad>_kasnak.step", "<ad>_kayis_rapor.pdf"):
         assert f"`{name}`" in DOC, name
     assert cad_model.VOLUME_TOL == 1e-6 and "hesaplanandan 10⁻⁶'dan (oran) çok sapıyorsa" in TEXT
     assert "dosya üretmez" not in TEXT

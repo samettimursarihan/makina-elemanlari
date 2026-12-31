@@ -47,7 +47,7 @@ python -m belt_sizing <dosya> --pdf --step   # çizimler, STEP ve PDF de üretil
 |---|---|
 | yok | Yalnız terminal raporu; dosya yazılmaz |
 | `--output-dir klasör` | Çizimler (PNG), bu klasöre |
-| `--pdf` | Çizimler ve `<ad>_rapor.pdf` |
+| `--pdf` | Çizimler ve `<ad>_kayis_rapor.pdf` |
 | `--step` | Çizimler ve `<ad>_kasnak.step` (cadquery gerekir) |
 
 `--pdf` ve `--step` için klasör verilmezse dosyalar `cikti` klasörüne yazılır. `<ad>`,

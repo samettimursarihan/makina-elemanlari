@@ -25,7 +25,7 @@ from shaft_sizing.fatigue_report import (
 )
 from shaft_sizing.fatigue_tables import SURFACE_NAMES
 from shaft_sizing.input_loader import parse_input
-from shaft_sizing.pipeline import Analysis, create_plots, write_pdf
+from shaft_sizing.pipeline import Analysis, create_plots, pdf_path, write_pdf
 from shaft_sizing.report import (
     FORCE_COLUMNS,
     bearing_order_note,
@@ -294,7 +294,7 @@ def render_downloads(result: dict[str, Any]) -> None:
     path = result["folder"] / result["stem"]
     render_files(
         SHAFT, lambda: step_worker.generate_step(result["data"], path.with_name(f"{path.name}_mil.step")),
-        lambda model: write_pdf(a, result["images"], path.with_name(f"{path.name}_rapor.pdf"), model),
+        lambda model: write_pdf(a, result["images"], pdf_path("shaft_sizing", path.parent, path.name), model),
         "STEP üretilemiyor: kademeli mil tanımı kapalı ('Malzeme ve yüzey' sekmesi)." if a.fres is None else None,
         lambda m: f"V = {fmt(m.volume * 1e9, 1)} mm³, m = {fmt(m.mass, 4)} kg",
         "Bu PDF'te hacim ve kütle yok. Eklemek için “PDF + STEP üret”i kullanın.")

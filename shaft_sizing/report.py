@@ -22,6 +22,18 @@ def fmt(value: float, digits: int = 2) -> str:
     return f"{value:.{digits}f}".replace(".", ",")
 
 
+def plain(value: float) -> str:
+    """Girilen ya da tablodan gelen sayı: gereksiz sıfır ve üs yazmadan ('5000000', '0,375')."""
+    text = fmt(value, 8)
+    return text.rstrip("0").rstrip(",")
+
+
+def power_kw_text(power: float) -> str:
+    """Güç [W] kW olarak: üç basamak, girilen daha uzunsa bütün basamakları ('5,000', '0,0375')."""
+    text = plain(power / 1e3)
+    return text if len(text.partition(",")[2]) > 3 else fmt(power / 1e3, 3)
+
+
 def fmt_signed(value: float, digits: int = 2) -> str:
     s = fmt(value, digits)
     return f"({s})" if s.startswith("-") else s
@@ -131,7 +143,7 @@ def _table_row(cells: list[str], widths: list[int]) -> str:
 
 def _print_inputs(inp: ShaftInput, out: Callable[[str], None], n_rpm: float) -> None:
     turning = "" if inp.basic else f", dönüş: {rotation_name(inp)} (sol uçtan bakınca)"
-    out(f"Güç P = {fmt(inp.power, 0)} W, devir n = {fmt(n_rpm, 1)} d/dk{turning}")
+    out(f"Güç P = {plain(inp.power)} W, devir n = {fmt(n_rpm, 1)} d/dk{turning}")
     locating = "" if inp.basic else f"; sabit yatak: {inp.locating}"
     out(f"Yataklar: A x = {fmt(inp.bearing_a_x * MM, 1)} mm, B x = {fmt(inp.bearing_b_x * MM, 1)} mm{locating}")
     if (note := bearing_order_note(inp)) is not None:
@@ -366,7 +378,7 @@ def print_report(inp: ShaftInput, res: ShaftResult, out: Callable[[str], None] =
     out("ω = 2π·n/60")
     out(f"  = 2π·{fmt(n_rpm, 1)}/60 = {fmt(inp.omega, 3)} rad/s")
     out("T = P/ω")
-    out(f"  = {fmt(inp.power, 0)} / {fmt(inp.omega, 3)} = {fmt(res.torque, 3)} N·m")
+    out(f"  = {plain(inp.power)} / {fmt(inp.omega, 3)} = {fmt(res.torque, 3)} N·m")
 
     _print_forces(inp, res, out)
     _print_reactions(inp, res, out)

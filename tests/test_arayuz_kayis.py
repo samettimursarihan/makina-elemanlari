@@ -105,7 +105,7 @@ def test_nothing_is_chosen(at, fake_files, downloads):  # noqa: F811
     assert len(table(at)) == 31 and [at.button(key=k).disabled for k in (*MAKE, "kayis_send")] == [True, False, True, True]
     assert any("Seçilmiş bir kayış olmadan" in c.value for c in at.caption)
     press(at, "kayis_make_pdf")
-    assert "girdi_rapor.pdf" in downloads and not at.error[1:]
+    assert "girdi_kayis_rapor.pdf" in downloads and not at.error[1:]
 
 
 def test_state_column_is_beside_the_sizes(at):
@@ -260,7 +260,7 @@ def test_grouped_number_is_told(at):
 
 def test_files(at, fake_files, downloads):  # noqa: F811
     press(at, "kayis_make_both")
-    assert "govdeli_kasnak.step" in downloads and "govdeli_rapor.pdf" in downloads
+    assert "govdeli_kasnak.step" in downloads and "govdeli_kayis_rapor.pdf" in downloads
     assert fake_files["data"] == [example("govdeli")] and fake_files["pdf_models"][0].masses == (3.39886, 10.88798)
     captions = [c.value for c in at.caption]
     assert "Küçük 3,399 kg, büyük 10,89 kg" in captions and not any(c.startswith("Bu PDF'te") for c in captions)
@@ -278,7 +278,7 @@ def test_step_is_off_when_it_cannot_be_built(at, fake_files, downloads, name, re
     assert [at.button(key=k).disabled for k in MAKE] == [True, False, True]
     assert any(reason in c.value for c in at.main.caption)
     press(at, "kayis_make_pdf")
-    assert "girdi_rapor.pdf" in downloads and not fake_files["data"]
+    assert "girdi_kayis_rapor.pdf" in downloads and not fake_files["data"]
 
 
 def test_step_is_off_without_cadquery(at, monkeypatch):

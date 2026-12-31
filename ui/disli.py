@@ -27,6 +27,7 @@ from gear_sizing.report import (
 from gear_sizing.tables import DRIVERS, MACHINES, materials
 from gear_sizing.transfer import ASSUMPTION, preview_text, shaft_values, transfer_text
 from shaft_sizing import form_data as fd
+from shaft_sizing.pipeline import pdf_path
 from shaft_sizing.report import fmt
 from ui.ortak import (
     GEAR,
@@ -215,7 +216,7 @@ def render_downloads(result: dict[str, Any]) -> None:
     path = result["folder"] / result["stem"]
     render_files(
         GEAR, lambda: step_worker.generate_gear_step(result["data"], path.with_name(f"{path.name}_disli.step")),
-        lambda model: write_pdf(design, result["images"], path.with_name(f"{path.name}_rapor.pdf"), model),
+        lambda model: write_pdf(design, result["images"], pdf_path("gear_sizing", path.parent, path.name), model),
         step_problem(design.result),
         lambda m: f"Pinyon {fmt(m.masses[0], 4)} kg, çark {fmt(m.masses[1], 4)} kg",
         PDF_WITHOUT_MODEL)

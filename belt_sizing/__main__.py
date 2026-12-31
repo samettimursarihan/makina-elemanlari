@@ -44,6 +44,8 @@ def _run(args: argparse.Namespace) -> int:
         print_belt_report(design_belt(inp))
         return 0
 
+    from shaft_sizing.pipeline import pdf_path
+
     from .cad_model import CadError, create_belt_step, import_cadquery
     from .pipeline import check_reportlab, create_plots, write_pdf
     if args.step:
@@ -74,7 +76,7 @@ def _run(args: argparse.Namespace) -> int:
             for text in model.warnings:
                 print(f"  UYARI: {text}")
     if args.pdf:
-        print(f"PDF raporu: {write_pdf(design, images, out_dir / f'{stem}_rapor.pdf', model).resolve()}")
+        print(f"PDF raporu: {write_pdf(design, images, pdf_path('belt_sizing', out_dir, stem), model).resolve()}")
     return 0 if failure is None else _error(failure)
 
 

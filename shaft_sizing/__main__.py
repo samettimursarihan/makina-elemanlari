@@ -11,7 +11,7 @@ from .cad_model import create_step_model, import_cadquery
 from .cad_report import print_cad_report
 from .fatigue_report import print_fatigue_report
 from .input_loader import InputError, load_input
-from .pipeline import Analysis, check_reportlab, create_plots, write_pdf
+from .pipeline import Analysis, check_reportlab, create_plots, pdf_path, write_pdf
 from .report import print_report
 from .selection_report import print_selection_report
 from .stiffness_report import print_stiffness_report
@@ -83,7 +83,7 @@ def _run(args: argparse.Namespace) -> int:
     if model is not None:
         print(f"STEP modeli: {model.path.resolve()}")
     if args.pdf:
-        pdf = write_pdf(a, images, out_dir / f"{stem}_rapor.pdf", model)
+        pdf = write_pdf(a, images, pdf_path("shaft_sizing", out_dir, stem), model)
         print(f"PDF raporu: {pdf.resolve()}")
     return 0 if failure is None else _error(failure)
 

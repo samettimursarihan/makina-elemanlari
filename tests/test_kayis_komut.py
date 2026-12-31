@@ -77,9 +77,9 @@ def test_output_dir_adds_the_plots(folder, capsys):
 def test_pdf_goes_to_the_default_folder(folder, capsys):
     pytest.importorskip("reportlab")
     assert main([str(EXAMPLES / "duz.yaml"), "--pdf"]) == 0
-    assert names(folder / "cikti") == [f"duz{p}" for p in FLAT_PLOTS] + ["duz_rapor.pdf"]
+    assert names(folder / "cikti") == [f"duz{p}" for p in FLAT_PLOTS] + ["duz_kayis_rapor.pdf"]
     out = capsys.readouterr().out
-    assert out.splitlines()[-1] == f"PDF raporu: {(folder / 'cikti' / 'duz_rapor.pdf').resolve()}" and "STEP" not in out
+    assert out.splitlines()[-1] == f"PDF raporu: {(folder / 'cikti' / 'duz_kayis_rapor.pdf').resolve()}" and "STEP" not in out
 
 
 def test_step(folder, capsys, fake_step):
@@ -94,7 +94,7 @@ def test_step_values_reach_the_pdf(folder, fake_step):
     pytest.importorskip("reportlab")
     fitz = pytest.importorskip("pymupdf")
     assert main([str(EXAMPLES / "v_secili.yaml"), "--step", "--pdf"]) == 0
-    with fitz.open(folder / "cikti" / "v_secili_rapor.pdf") as doc:
+    with fitz.open(folder / "cikti" / "v_secili_kayis_rapor.pdf") as doc:
         text = " ".join(" ".join(p.get_text() for p in doc).split())
     assert ("Küçük kasnak 1000,0 7200 7,200 v_secili_kasnak.step Büyük kasnak 2000,0 7200 14,40 "
             "v_secili_kasnak.step") in text
@@ -108,7 +108,7 @@ def test_pdf_is_written_even_without_a_model(folder, capsys, fake_step, name, re
     assert main([write(folder, case(name)), "--step", "--pdf"]) == 1
     captured = capsys.readouterr()
     assert captured.err.startswith(reason) and captured.out.startswith(report(name)) and "PDF raporu: " in captured.out
-    assert names(folder / "cikti") == sorted([f"kayış{p}" for p in plots] + ["kayış_rapor.pdf"]) and fake_step == []
+    assert names(folder / "cikti") == sorted([f"kayış{p}" for p in plots] + ["kayış_kayis_rapor.pdf"]) and fake_step == []
 
 
 def test_old_files_are_not_mistaken_for_the_result(folder, capsys, fake_step):
@@ -144,7 +144,7 @@ def test_pdf_is_written_even_if_the_model_file_is_locked(folder, capsys, fake_st
     captured = capsys.readouterr()
     assert captured.err.startswith("HATA: Dosya yazılamadı: ") and "govdeli_kasnak.step" in captured.err
     assert "STEP modeli: " not in captured.out and "PDF raporu: " in captured.out
-    assert names(folder / "cikti") == sorted([f"govdeli{p}" for p in V_PLOTS] + ["govdeli_rapor.pdf"])
+    assert names(folder / "cikti") == sorted([f"govdeli{p}" for p in V_PLOTS] + ["govdeli_kayis_rapor.pdf"])
 
 
 def test_missing_cadquery_is_told_before_the_calculation(folder, capsys, monkeypatch):

@@ -106,7 +106,7 @@ def test_results_and_files_stay(quick, fake_files, downloads):  # noqa: F811
     press(at, "disli_make_both")
     before = file_names(at, SHAFT), file_names(at, GEAR)
     assert before == (["tasarim_cad_mil.step", "tasarim_cad_rapor.pdf", "tasarim_cad_sehim.png"],
-                      ["delikli_disli.step", "delikli_rapor.pdf", "delikli_sehim.png"])
+                      ["delikli_disli.step", "delikli_disli_rapor.pdf", "delikli_sehim.png"])
     for page, prefix in ((SHAFT, ""), (GEAR, "disli_"), (SHAFT, "")):
         go(at, page)
         assert len(at.get("download_button")) == 3

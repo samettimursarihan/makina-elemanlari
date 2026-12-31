@@ -1,4 +1,4 @@
-"""Dişli ve kayış tasarım dosyalarının ortak denetleyicileri: aralık, tam sayı, seçenek, alt blok, ad, dosyayı okuma."""
+"""Dişli, kayış ve cıvata tasarım dosyalarının ortak denetleyicileri: aralık, tam sayı, seçenek, alt blok, ad, dosyayı okuma."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import yaml
 
 from .fatigue_tables import ascii_key
 from .hub_bore import keyway_size
-from .input_loader import DesignError, InputError, _as_number, _check_keys
+from .input_loader import AUTO, DesignError, InputError, _as_number, _check_keys, is_auto
 from .text_report import plain
 
 REPORT_FIELDS = ("project", "author")
@@ -132,6 +132,25 @@ def find_name(name: Any, names: tuple[str, ...]) -> str | None:
     if not isinstance(name, str):
         return None
     return {ascii_key(n): n for n in names}.get(ascii_key(name))
+
+
+def _name(value: Any, path: str, label: str, names: tuple[str, ...], hint: str = "") -> str:
+    """Listedeki ad; büyük/küçük harf ve Türkçe harfsiz yazım fark etmez."""
+    found = find_name(value, names)
+    if found is None:
+        raise InputError(f"Bilinmeyen {label} ('{path}'): {value!r}. Geçerli adlar: {', '.join(names)}.{hint}")
+    return found
+
+
+def _number_or_auto(limits: str, check: Callable[[Any, str], Any]) -> Callable[[Any, str], Any]:
+    """auto'yu None yapan denetleyici; limits: iletideki geçerli aralık."""
+    def checked(value: Any, path: str) -> Any:
+        if is_auto(value):
+            return None
+        if isinstance(value, str) or value is None:
+            raise InputError(f"'{path}' {limits} ya da {AUTO} olmalı (girilen: {value!r}).")
+        return check(value, path)
+    return checked
 
 
 def read_design(path: str | Path) -> Any:

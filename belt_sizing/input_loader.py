@@ -16,6 +16,8 @@ from shaft_sizing.input_checks import (
     _exactly_one,
     _in_range,
     _integer,
+    _name,
+    _number_or_auto,
     _parse_bores,
     _parse_report,
     find_name,
@@ -64,14 +66,6 @@ def _or_auto(belt: dict[str, Any], name: str, limits: str, check: Check) -> Any:
     if isinstance(value, str) or value is None:
         raise InputError(f"'{_path(name)}' {limits} ya da {AUTO} olmalı (girilen: {value!r}).")
     return check(value, _path(name))
-
-
-def _name(value: Any, path: str, label: str, names: tuple[str, ...], hint: str = "") -> str:
-    """Listedeki ad; büyük/küçük harf ve Türkçe harfsiz yazım fark etmez."""
-    found = find_name(value, names)
-    if found is None:
-        raise InputError(f"Bilinmeyen {label} ('{path}'): {value!r}. Geçerli adlar: {', '.join(names)}.{hint}")
-    return found
 
 
 def _name_or_auto(belt: dict[str, Any], name: str, label: str, names: tuple[str, ...]) -> str | None:
@@ -133,17 +127,6 @@ def _parse_common(data: dict[str, Any], kind: str) -> dict[str, Any]:
     distance = _or_auto(belt, "center_distance_mm", "sıfırdan büyük bir sayı", lambda v, p: _above_zero(v, p, "Eksen aralığı"))
     return dict(speed_rpm=speed, power_kw=power, torque=torque, service_factor=factor, service=service,
                 center_distance=distance, pulleys=_parse_pulleys(belt), given=frozenset(belt), **_parse_report(data))
-
-
-def _number_or_auto(limits: str, check: Check) -> Check:
-    """auto'yu None yapan denetleyici; limits: iletideki geçerli aralık."""
-    def checked(value: Any, path: str) -> Any:
-        if is_auto(value):
-            return None
-        if isinstance(value, str) or value is None:
-            raise InputError(f"'{path}' {limits} ya da {AUTO} olmalı (girilen: {value!r}).")
-        return check(value, path)
-    return checked
 
 
 def _parse_pulleys(belt: dict[str, Any]) -> PulleyInput:

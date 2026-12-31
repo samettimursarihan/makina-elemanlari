@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from shaft_sizing.report import fmt, fmt_signed
 from shaft_sizing.text_report import JoinedLine, Out, Section, _deg, _formula, _table, plain, print_sections
 from shaft_sizing.text_report import significant as _sig
+from shaft_sizing.verdict import print_notices
 
 from .design import (
     COMPUTED,
@@ -21,7 +22,7 @@ from .design import (
 )
 from .body import MIN_RIM, RIM_CONSTANTS, RIM_FAIL, RIM_OK, THIN_RIM, bore_reach, keyway_area, keyway_size, rim_state
 from .geometry import involute, tool_tip_half_width
-from .models import GEAR_NAMES, WARNING, GearDesign, GearMaterial, GearPairInput, GearPairResult, Pair
+from .models import GEAR_NAMES, GearDesign, GearMaterial, GearPairInput, GearPairResult, Pair
 from .strength import low_load_rule
 from .tables import KV_CONSTANTS, QUALITY_FACTORS, SIZE_FACTORS
 from .transfer import shaft_values
@@ -710,14 +711,7 @@ def _print_summary(inp: GearPairInput, r: GearPairResult, out: Out) -> None:
     out(f"mn = {plain(r.module)} mm, b = {plain(r.width)} mm, a = {fmt(r.center_distance, 3)} mm, u = {fmt(r.ratio, 3)}, "
         f"εα = {fmt(r.eps_alpha, 3)}, εβ = {fmt(r.eps_beta, 3)}")
     _table(out, [SUMMARY_COLUMNS, *summary_rows(inp, r)])
-    warnings = [n.text for n in r.notices if n.kind == WARNING]
-    notes = [n.text for n in r.notices if n.kind != WARNING]
-    for title, label, texts in (("Uyarılar (kararı değiştirmez):", "UYARI", warnings), ("Notlar:", "Not", notes)):
-        if texts:
-            out("")
-            out(title)
-            for text in texts:
-                out(f"  • {label}: {text}")
+    print_notices(r.notices, out)
 
 
 def assumption_lines(inp: GearPairInput) -> list[str]:

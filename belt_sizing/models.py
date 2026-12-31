@@ -7,14 +7,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from shaft_sizing.verdict import NOTE, STATUS_FAIL, STATUS_OK, WARNING, Notice      # noqa: F401  (buradan da alınır)
+
 Pair = tuple[float, float]           # (küçük kasnak, büyük kasnak)
 
 FLAT, V, TIMING = "flat", "v", "timing"
 TYPE_NAMES = {FLAT: "düz kayış", V: "dar V kayışı", TIMING: "dişli kayış"}
-STATUS_OK = "UYGUN"
-STATUS_FAIL = "YETERSİZ"
-WARNING = "UYARI"
-NOTE = "NOT"
 RIM_OK, RIM_THIN, RIM_FAIL = "uygun", "ince", "yetersiz"        # delik ile yiv (diş) dibi arasındaki cidar
 
 
@@ -93,13 +91,6 @@ class TimingInput(BeltInput):
 
 
 # ------------------------------------------------------------------ sonuçlar
-
-@dataclass(frozen=True)
-class Notice:
-    kind: str                            # UYARI | NOT
-    code: str
-    text: str
-
 
 @dataclass(frozen=True, kw_only=True)
 class PulleyBody:

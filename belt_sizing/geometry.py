@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable
 
-TOL = 1e-9                               # karşılaştırmalarda bağıl pay
+from shaft_sizing.verdict import TOL
 
 
 def belt_geometry(d1: float, d2: float, a: float, crossed: bool = False) -> tuple[float, float, float]:
