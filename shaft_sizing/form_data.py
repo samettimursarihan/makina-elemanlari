@@ -10,7 +10,7 @@ from __future__ import annotations
 import copy
 import math
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from decimal import Decimal
 from typing import Any
 
@@ -325,7 +325,7 @@ SHAFT_DESIGN = "Bu bir mil tasarımı; Mil sayfasında açın."
 # Dosyanın kök anahtarı → başka sayfada açılınca verilen ileti
 OTHER_DESIGNS = {"gear_pair": "Bu bir dişli tasarımı; Dişli çifti sayfasında açın.",
                  "belt_drive": "Bu bir kayış-kasnak tasarımı; Kayış-kasnak sayfasında açın.",
-                 "bolted_joint": "Bu bir cıvata bağlantısı tasarımı; python -m bolt_sizing ile açın."}
+                 "bolted_joint": "Bu bir cıvata bağlantısı tasarımı; Cıvata bağlantısı sayfasında açın."}
 
 
 def refuse_other_page(data: Any, own: str | None = None) -> None:
@@ -596,9 +596,10 @@ def _filled(row: Mapping[str, Any], columns: Iterable[str]) -> dict[str, Any]:
     return {c: row.get(c) for c in columns if not is_blank(row.get(c))}
 
 
-def _table(rows: list[dict[str, Any]], title: str, columns: dict[str, str],
-           optional: tuple[str, ...] = ()) -> list[dict[str, Any]]:
-    """Tamamen boş satırları atlar; yarım kalan satırı satır numarasıyla bildirir."""
+def _table(rows: list[dict[str, Any]], title: str, columns: dict[str, str], optional: tuple[str, ...] = (),
+           cell: Callable[[str, Any, str], str | int | float] = _table_value) -> list[dict[str, Any]]:
+    """Tamamen boş satırları atlar; yarım kalan satırı satır numarasıyla bildirir. cell(sütun, yazılan, iletideki ad): hücrenin
+    dosyadaki değeri."""
     result = []
     for number, row in enumerate(rows, start=1):
         filled = _filled(row, columns)
@@ -612,7 +613,7 @@ def _table(rows: list[dict[str, Any]], title: str, columns: dict[str, str],
                 missing += [columns[c] for c in ("alpha_k", "eta_k") if c not in filled]
         if missing:
             raise InputError(f"{title}, {number}. satır: {', '.join(missing)} boş.")
-        result.append({c: _table_value(c, v, f"{title}, {number}. satır, {columns[c]}") for c, v in filled.items()})
+        result.append({c: cell(c, v, f"{title}, {number}. satır, {columns[c]}") for c, v in filled.items()})
     return result
 
 

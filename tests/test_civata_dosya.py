@@ -23,6 +23,7 @@ from tests.arayuz_ornekleri import (
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 MESSAGE = "Bu bir cıvata bağlantısı tasarımı; python -m bolt_sizing ile açın."
+PAGE_MESSAGE = "Bu bir cıvata bağlantısı tasarımı; Cıvata bağlantısı sayfasında açın."
 
 
 @pytest.mark.parametrize("main", [shaft_main, gear_main, belt_main])
@@ -58,17 +59,17 @@ def test_own_field_wins_over_the_others():
 
 
 @pytest.mark.parametrize("own", [None, "gear_pair", "belt_drive"])
-def test_pages_send_the_file_to_the_bolt_program(own):
+def test_pages_send_the_file_to_the_bolt_page(own):
     with pytest.raises(InputError) as info:
         refuse_other_page({"bolted_joint": {}}, own)
-    assert str(info.value) == MESSAGE
+    assert str(info.value) == PAGE_MESSAGE
 
 
 @pytest.mark.parametrize("page", [SHAFT, GEAR, BELT])
 def test_bolt_file_on_a_page(quick, page):  # noqa: F811
     at = start(page)
     upload(at, (EXAMPLES / "civata" / "kapak.yaml").read_bytes())
-    assert at.error[0].value == f"Tasarım dosyası açılamadı. {MESSAGE}" and not at.metric and not at.exception
+    assert at.error[0].value == f"Tasarım dosyası açılamadı. {PAGE_MESSAGE}" and not at.metric and not at.exception
 
 
 def test_bolt_loader_uses_the_shared_checks():

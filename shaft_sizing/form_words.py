@@ -1,5 +1,5 @@
-"""Hesabın iletilerindeki dosya yazımının formun sözlerine çevrilmesi. Üç sayfa için ortaktır; her formun kendi sözleri ve
-yerleri form_data modülündedir. Tasarım dosyasını açarken ve komut satırında iletiler olduğu gibi kalır."""
+"""Hesabın iletilerindeki dosya yazımının formun sözlerine çevrilmesi. Bütün sayfalar için ortaktır; her formun kendi
+sözleri ve yerleri form_data modülündedir. Tasarım dosyasını açarken ve komut satırında iletiler olduğu gibi kalır."""
 
 from __future__ import annotations
 

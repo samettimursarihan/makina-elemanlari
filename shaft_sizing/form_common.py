@@ -1,5 +1,5 @@
-"""Dişli ve kayış sayfalarının ortak parçaları: tasarım dosyası ile form arasındaki dönüşümün genel yardımcıları ve sonucun
-mil formuna aktarılması. Streamlit'e bağlı değildir, hesap yapmaz.
+"""Dişli, kayış ve cıvata sayfalarının ortak parçaları: tasarım dosyası ile form arasındaki dönüşümün genel yardımcıları ve
+dişli ile kayış sonucunun mil formuna aktarılması. Streamlit'e bağlı değildir, hesap yapmaz.
 
 İki parçalı düzeneklerde ikililer hep (döndüren, döndürülen) sırasındadır: (pinyon, çark), (küçük kasnak, büyük kasnak).
 """
