@@ -18,6 +18,8 @@ import pytest
 from belt_sizing.design import design_belt
 from belt_sizing.input_loader import parse_belt_input
 from belt_sizing.models import FlatResult
+from bolt_sizing import design_joint, parse_bolt_input
+from bolt_sizing.models import JointResult
 from gear_sizing.design import design_pair
 from gear_sizing.input_loader import parse_gear_input
 from gear_sizing.models import GearPairResult
@@ -53,7 +55,7 @@ ELEMANLAR = "İTÜ Makina Elemanları I"
 TITRESIM = "İTÜ Mekanik Titreşimler"
 MUKAVEMET = "Mukavemet 2"
 SOURCES = (GEDIKTAS, ELEMANLAR, TITRESIM, MUKAVEMET)
-METHODS = SHAFT, GEAR, BELT = ("mil", "dişli", "kayış")          # sorunun çözüldüğü hesap
+METHODS = SHAFT, GEAR, BELT, BOLT = ("mil", "dişli", "kayış", "cıvata")      # sorunun çözüldüğü hesap
 
 Value = tuple[str, float, float]      # (büyüklük, hesaplanan, beklenen)
 
@@ -647,6 +649,133 @@ def gediktas_7_22():
             ("çekme gerilmesi", r.sigma_tight, 16), ("eğilme gerilmesi", r.sigma_bend, 13.3),
             ("santrifüj gerilmesi", r.sigma_centrifugal, 0.271139), ("toplam gerilme", r.sigma_total, 29.6),
             ("sarılma açısı", wrap(plain), 172)]
+
+
+# ------------------------------------------------------------------ cıvata bağlantısı
+
+def bolted(size, grade=8.8, **joint) -> JointResult:
+    """Kaynakta verilen ölçü ve ön gerilmeyle; verilmeyen sürtünme katsayıları 0,15."""
+    return design_joint(parse_bolt_input({"bolted_joint": {"size": size, "grade": grade, **joint}})).result
+
+
+def ring(outer, inner):
+    """Halka alanı, π/4·(D² − d²)."""
+    return math.pi / 4 * (outer ** 2 - inner ** 2)
+
+
+def clamped(layers, segments, **grip):
+    """Sıkılan parçalar ve cıvatanın (çap, boy) parçaları."""
+    return {"grip": {"layers": layers, **grip}, "bolt": {"segments_mm": segments}}
+
+
+def cover(pressure, diameter):
+    return {"pressure_bar": pressure, "diameter_mm": diameter}
+
+
+def extra(r: JointResult) -> float:
+    """Eksenel yükün cıvataya giden payı, Φe·Fiş."""
+    return r.phi_e * r.axial_max.value
+
+
+@question(ELEMANLAR, "uygulama 4, soru 1", BOLT)
+def elemanlar_uygulama_4_1():
+    r = bolted("M10", count=3, shear_n=4000, safety={"slip": 2})
+    return [("ön gerilme", r.mounting, 17777.8), ("sıkma momenti", r.tightening_torque, 36799)]
+
+
+@question(ELEMANLAR, "uygulama 4, soru 2", BOLT)
+def elemanlar_uygulama_4_2():
+    r = bolted("M12", count=6, pressure=cover(64.9, 180), stiffness_ratio=5, friction=0.1, preload={"torque_nm": 40})
+    return [("ön gerilme", r.mounting, 22945), ("işletme kuvveti", r.axial_max.value, 27535)]
+
+
+@question(GEDIKTAS, "3.6.17", BOLT)
+def gediktas_3_6_17():
+    r = bolted("M10", preload={"force_n": 28100}, bearing_friction_diameter_mm=13.5)
+    return [("sıkma momenti", r.tightening_torque, 57110), ("çekme gerilmesi", r.mounting_stress, 484)]
+
+
+@question(GEDIKTAS, "3.6.19", BOLT)
+def gediktas_3_6_19():
+    thin, full = (bolted("M12", preload={"force_n": 1000}, **clamped([90], [[d, 60], [9.726, 30]])) for d in (8, 12))
+    return [("cıvata rijitliği", thin.stiffness.bolt, 1.32e5), ("cıvata rijitliği", full.stiffness.bolt, 2.25e5)]
+
+
+@question(GEDIKTAS, "3.6.20", BOLT)
+def gediktas_3_6_20():
+    r = bolted("M16", preload={"force_n": 1000}, **clamped([100], [[16, 75], [13.402, 25]], area_mm2=ring(32, 18)))
+    return [("cıvata rijitliği", r.stiffness.bolt, 3.81e5), ("parça rijitliği", r.stiffness.parts, 11.55e5)]
+
+
+@question(GEDIKTAS, "3.6.24", BOLT)
+def gediktas_3_6_24():
+    r = bolted("M16", count=16, pressure=cover(40, 630), preload={"force_n": 81290},
+               **clamped([[5, 100000]], [[math.sqrt(4 * 137.3 / math.pi), 500]], area_mm2=ring(750, 630) / 16))
+    return [("en büyük cıvata kuvveti", r.maximum.value, 81320), ("en büyük gerilme", r.stress, 593)]
+
+
+@question(GEDIKTAS, "3.6.26", BOLT)
+def gediktas_3_6_26():
+    return [("sıkma momenti", bolted("M10", preload={"force_n": 4675}, friction=0.1).tightening_torque, 6816)]
+
+
+@question(GEDIKTAS, "3.6.27", BOLT)
+def gediktas_3_6_27():
+    r = bolted("M10", count=8, pressure=cover(20, 150), preload={"force_n": 6412},
+               **clamped([[4, 70000]], [[10, 42]], area_mm2=ring(164, 150) / 8))
+    return [("en büyük cıvata kuvveti", r.maximum.value, 6630), ("parça rijitliği", r.stiffness.parts, 75.5e5),
+            ("sıkma momenti", r.tightening_torque, 13241)]
+
+
+@question(GEDIKTAS, "3.6.28", BOLT)
+def gediktas_3_6_28():
+    r = bolted("M8", 12.9, axial_n=5000, load_ratio=0, friction=0.1, bearing_friction_diameter_mm=12, preload={"force_n": 20000},
+               **clamped([[30, 85000]], [[6, 30]], area_mm2=ring(17.75, 9)))
+    return [("parça rijitliği", r.stiffness.parts, 5.21e5), ("ek cıvata kuvveti", extra(r), 1377),
+            ("en büyük gerilme", r.stress, 755.5), ("gerilme genliği", r.amplitude.value, 24.4),
+            ("sıkma momenti", r.tightening_torque, 24248)]
+
+
+@question(GEDIKTAS, "3.6.29", BOLT)
+def gediktas_3_6_29():
+    r = bolted("M16", count=5, pressure=cover(87.75, 115), load_ratio=0, preload={"load_multiple": 1.5},
+               **clamped([[120, 80000]], [[13.4, 120]], area_mm2=ring(40, 16.5)))
+    return [("işletme kuvveti", r.axial_max.value, 18230), ("ek cıvata kuvveti", extra(r), 4780),
+            ("en büyük gerilme", r.stress, 227.8), ("gerilme genliği", r.amplitude.value, 17)]
+
+
+@question(GEDIKTAS, "3.6.32", BOLT)
+def gediktas_3_6_32():
+    r = bolted("M20", axial_n=15000, friction=0.12, preload={"force_n": 22500}, **clamped([80], [[20, 80]], area_mm2=ring(50, 21)))
+    return [("en büyük cıvata kuvveti", r.maximum.value, 24940), ("sıkma momenti", r.tightening_torque, 75218)]
+
+
+@question(GEDIKTAS, "3.6.33", BOLT)
+def gediktas_3_6_33():
+    r = bolted("M10", 10.9, axial_n=10000, load_ratio=0, preload={"force_n": 18000}, fatigue_limit_mpa=50,
+               **clamped([50], [[22 / 3, 35], [11, 15]], area_mm2=285))
+    return [("cıvata rijitliği", r.stiffness.bolt, 212706), ("ek cıvata kuvveti", extra(r), 1509),
+            ("montajdaki eşdeğer gerilme", r.mounting_equivalent, 592.6), ("gerilme genliği", r.amplitude.value, 17.88),
+            ("yorulma emniyeti", r.fatigue_safety, 2.8)]
+
+
+@question(GEDIKTAS, "3.6.34", BOLT)
+def gediktas_3_6_34():
+    axial = 35 * ring(160, 120)
+    r = bolted("M10", 10.9, count=12, axial_n=axial, preload={"force_n": 26043}, **clamped([65], [[10, 65]], stiffness_n_mm=11.2e5))
+    return [("kalan ön gerilme", r.clamp.value, 0.2 * axial / 12)]
+
+
+@question(GEDIKTAS, "3.6.36", BOLT)
+def gediktas_3_6_36():
+    outside, inside = (
+        bolted("M10", count=8, pressure=cover(30, 200), load_ratio=0, load_plane_factor=n, preload={"force_n": 20000},
+               friction=[0.1 * math.cos(math.radians(30)), 0.1],
+               **clamped([80], [[10, 70], [8.16, 10]], area_mm2=ring(20, 11))) for n in (1, 0.25))
+    return [("sıkma momenti", outside.tightening_torque, 27810), ("çözme momenti", outside.loosening_torque, 18242),
+            ("kalan ön gerilme", outside.clamp.value, 11191), ("gerilme genliği", outside.amplitude.value, 28.4),
+            ("montajdaki eşdeğer gerilme", outside.mounting_equivalent, 443.2),
+            ("kalan ön gerilme", inside.clamp.value, 8963), ("gerilme genliği", inside.amplitude.value, 7.1)]
 
 
 # ------------------------------------------------------------------ testler ve README tablosu

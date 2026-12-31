@@ -193,7 +193,7 @@ düz dişli kamalı mile, kaplin federle bağlanır.
 
 ## Doğrulama
 
-- 51 ders ve sınav sorusundaki 193 değer, kaynaktaki cevaplardan en çok %0,92 farklı çıktı.
+- 65 ders ve sınav sorusundaki 233 değer, kaynaktaki cevaplardan en çok %0,92 farklı çıktı.
 - Aynı yöntemler ayrı bir programda ikinci kez yazıldı; 57.000 rastgele kayış, 22.500 dişli çifti ve 8.956 milde kararlar
   ve seçilen parçalar hep aynı çıktı.
 - Milin sehmi ve kritik devri üç boyutlu bir hesapla karşılaştırıldı.
@@ -202,7 +202,7 @@ düz dişli kamalı mile, kaplin federle bağlanır.
 ### Ders ve sınav sorularıyla karşılaştırma
 
 Kaynaklardaki sorular programla çözülüp kaynaktaki cevaplarla karşılaştırıldı:
-51 soruda 193 değer; en büyük fark %0,92.
+65 soruda 233 değer; en büyük fark %0,92.
 Testlerde izin verilen sınır %1'dir ([tests/test_ders_sorulari.py](tests/test_ders_sorulari.py)).
 
 <details>
@@ -264,6 +264,20 @@ Testlerde izin verilen sınır %1'dir ([tests/test_ders_sorulari.py](tests/test_
 | kayış | Gediktaş | 7.20 | sarılma açısı, hız | 0,25 |
 | kayış | Gediktaş | 7.21 | hız, eğilme gerilmesi, santrifüj gerilmesi, çekme gerilmesi, F1, F2, iletilebilen güç | 0,33 |
 | kayış | Gediktaş | 7.22 | hız, Ft, F1, F2, çekme gerilmesi, eğilme gerilmesi, santrifüj gerilmesi, toplam gerilme, sarılma açısı | 0,87 |
+| cıvata | Gediktaş | 3.6.17 | sıkma momenti, çekme gerilmesi | 0,49 |
+| cıvata | Gediktaş | 3.6.19 | cıvata rijitliği | 0,41 |
+| cıvata | Gediktaş | 3.6.20 | cıvata rijitliği, parça rijitliği | 0,17 |
+| cıvata | Gediktaş | 3.6.24 | en büyük cıvata kuvveti, en büyük gerilme | 0,12 |
+| cıvata | Gediktaş | 3.6.26 | sıkma momenti | 0,45 |
+| cıvata | Gediktaş | 3.6.27 | en büyük cıvata kuvveti, parça rijitliği, sıkma momenti | 0,72 |
+| cıvata | Gediktaş | 3.6.28 | parça rijitliği, ek cıvata kuvveti, en büyük gerilme, gerilme genliği, sıkma momenti | 0,45 |
+| cıvata | Gediktaş | 3.6.29 | işletme kuvveti, ek cıvata kuvveti, en büyük gerilme, gerilme genliği | 0,40 |
+| cıvata | Gediktaş | 3.6.32 | en büyük cıvata kuvveti, sıkma momenti | 0,54 |
+| cıvata | Gediktaş | 3.6.33 | cıvata rijitliği, ek cıvata kuvveti, montajdaki eşdeğer gerilme, gerilme genliği, yorulma emniyeti | 0,34 |
+| cıvata | Gediktaş | 3.6.34 | kalan ön gerilme | 0,11 |
+| cıvata | Gediktaş | 3.6.36 | sıkma momenti, çözme momenti, kalan ön gerilme, gerilme genliği, montajdaki eşdeğer gerilme | 0,23 |
+| cıvata | İTÜ Makina Elemanları I | uygulama 4, soru 1 | ön gerilme, sıkma momenti | 0,48 |
+| cıvata | İTÜ Makina Elemanları I | uygulama 4, soru 2 | ön gerilme, işletme kuvveti | 0,44 |
 
 </details>
 
@@ -394,7 +408,7 @@ force, speed and mass of a pulley or gear are transferred to the shaft calculati
 
 Each calculation shows its steps and exports a PDF report and a STEP model. The interface and the reports are in Turkish.
 
-The results were compared with 193 values from 51 textbook and exam problems (largest difference 0.92%). A separately
+The results were compared with 233 values from 65 textbook and exam problems (largest difference 0.92%). A separately
 written second program gave the same decisions on 57,000 random belt drives, 22,500 gear pairs and 8,956 shafts. For plain
 shafts with l/d from 3 to 10, deflection and the first critical speed agree with a separate 3D linear elasticity
 calculation within 1% and 0.5%.
