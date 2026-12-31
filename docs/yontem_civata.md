@@ -17,6 +17,7 @@ varsayımlarını anlatır. Öteki hesapların belgeleri: [mil](yontem.md),
 - [Seçim ve karar](#seçim-ve-karar)
 - [Uyarılar ve notlar](#uyarılar-ve-notlar)
 - [Hata mı, YETERSİZ mi?](#hata-mı-yetersiz-mi)
+- [Çizimler ve PDF raporu](#çizimler-ve-pdf-raporu)
 - [Tablolar](#tablolar)
 - [Ders formülleriyle karşılaştırırken](#ders-formülleriyle-karşılaştırırken)
 - [Varsayımlar](#varsayımlar)
@@ -36,10 +37,21 @@ python -m bolt_sizing examples/civata/sac.yaml      # enine yükü sürtünmeyle
 python -m bolt_sizing examples/civata/konsol.yaml   # cıvata grubu: ölçü ve kaliteyi program seçer
 python -m bolt_sizing examples/civata/uzar.yaml     # inceltilmiş şaftlı cıvata, sıkma momenti verilmiş
 python -m bolt_sizing examples/civata/contali.yaml  # contalı kapak, dökme demir gövdeye vidalanan cıvatalar
+
+python -m bolt_sizing <dosya> --pdf          # çizimler ve PDF raporu da üretilir
 ```
 
-Sonuç terminal raporudur; dosya yazılmaz. Çıkış kodu, sonuç YETERSİZ olsa da 0'dır; girdi
-hatasında ve hesaplanamayan tasarımda 1'dir.
+| Seçenek | Üretilen |
+|---|---|
+| yok | Yalnız terminal raporu; dosya yazılmaz |
+| `--output-dir klasör` | Çizimler (PNG), bu klasöre |
+| `--pdf` | Çizimler ve `<ad>_civata_rapor.pdf` |
+
+`--pdf` için klasör verilmezse dosyalar `cikti` klasörüne yazılır. `<ad>`, tasarım dosyasının
+adıdır. STEP modeli yoktur.
+
+Çıkış kodu, sonuç YETERSİZ olsa da 0'dır; girdi hatasında, hesaplanamayan tasarımda ve dosya
+yazılamazsa 1'dir.
 
 Uzunluklar mm, kuvvetler N, gerilmeler MPa, rijitlikler N/mm, oturma µm'dir. Aksi yazılmadıkça
 kuvvetler bir cıvatadadır.
@@ -242,8 +254,8 @@ Gövdeye vidalananda p'de m yerine `depth_mm` kullanılır. Yük cıvatanın kuv
 1. `grade: auto` iken 8.8, 10.9 ve 12.9 sırayla denenir.
 2. `size: auto` iken her kalitede kaba dişli ölçüler (M3…M48) küçükten büyüğe denenir, ilk
    uygun ölçüde durulur; sonra öteki kaliteye geçilir. Delik parçaya sığmıyorsa o kalitede daha
-   büyük ölçüler denenmez. Böylece rapordaki tabloda kalitelerin
-   gerektirdiği ölçüler yan yana görülür.
+   büyük ölçüler denenmez. Böylece rapordaki tabloda kalitelerin gerektirdiği ölçüler yan yana
+   görülür.
 3. Seçilen, sıradaki ilk kalitenin uygun ölçüsüdür. Hiçbiri uymazsa seçim yapılmaz, sonuç
    YETERSİZ'dir; rapor ne yapılabileceğini yazar.
 
@@ -304,6 +316,45 @@ yetmiyorsa sonuç YETERSİZ'dir.
 | Yukarıdaki yedi koşuldan biri sağlanmıyor | YETERSİZ |
 | Seçimde hiçbir deneme uygun değil | YETERSİZ |
 
+## Çizimler ve PDF raporu
+
+**Çizimler.** Yalnız tasarımda karşılığı olanlar yazılır; bu tasarımda çizilmeyen dosyanın
+önceki çalıştırmadan kalanı silinir. Seçim yapılamadıysa yalnız grubun çizimi vardır.
+
+| Dosya | Ne zaman | İçerik |
+|---|---|---|
+| `<ad>_grup.png` | `group` varken | Cıvataların yerleri, ağırlık merkezi, kuvvetin etkidiği nokta ve düzlem içi kuvvet; her cıvatada Q oku ve Fiş |
+| `<ad>_kesit.png` | `grip` varken | Bir cıvatanın ekseninden ölçekli kesit: parçalar, conta, delik, cıvata, somun ya da gövde; lk, l, dh, DA |
+| `<ad>_ucgen.png` | En büyük Fiş sıfırdan büyükken | Ön gerilme üçgeni ve işletme noktaları; FM, Fön, Fo, B, Fkal |
+| `<ad>_emniyet.png` | Seçim yapıldıysa | Sınırı olan her koşulun değeri / istenen değeri |
+
+- **Grup.** Q oklarının boyu Q ile orantılıdır. 20'den çok cıvatada Fiş yalnız en çok
+  zorlananın yanına yazılır. Nokta, cıvatalardan çok uzaktaysa (grubun yarı genişliğinin 1,75
+  katı) çizimin kenarına konur ve ağırlık merkezine uzaklığı yazılır.
+- **Kesit.** Baş ve somun köşeden köşeye görünür: e = s/cos 30°. Başın yüksekliği k ve anahtar
+  ağzı s yalnız çizimde kullanılır. DA verilmediyse parçalar dw + lk genişliğinde, kenarları
+  kesik çizgiyle çizilir. `segments_mm` verildiyse diş somunun altına 2P taşar.
+- **Emniyetler.** Çubuklar 3'te kesilir, değer yanlarında yazılıdır. Üst sınırı olan diş
+  basıncında oran, izin verilen / p'dir.
+
+**Ön gerilme üçgeni** en büyük Fiş'i alan cıvata içindir. Kuvvet parçaların içinden etkiyorsa
+(n < 1) parçaların bir bölümü cıvatayla birlikte uzar; doğruların eğimleri buna göredir:
+
+```
+1/Cz' = 1/Cz + (1 − n)/CD        CD' = CD/n        Cz'/(Cz' + CD') = n·Φ = Φe
+```
+
+Cıvatanın doğrusu 0'dan Fön'e Cz' eğimiyle çıkar, parçalarınki Fön'den CD' eğimiyle iner. Fiş'in
+Φe payı cıvatanın kuvvetini artırır, kalanı parçalarınkini azaltır. n = 0 iken CD' sonsuzdur,
+parçaların doğrusu diktir. Parçalar ayrılmışsa Fkal 0 çizilir, B = Fiş olur ve ayrıldıkları
+yazılır. R 1'den farklıysa en küçük yükün noktası da konur, cıvatanın kuvvetinin değiştiği aralık
+taranır. `stiffness_ratio` ile verilen bağlantıda Cz = 1 ve CD = `stiffness_ratio` alınır: üçgenin
+biçimi doğrudur, uzamalar ölçeksizdir.
+
+**PDF raporu.** Girdiler (her değerin yanında girildiği, tablodan ya da varsayılan olduğu),
+numaralı hesap bölümleri, özet, çizimler, varsayımlar ve kaynaklar. Hesap adımları terminal
+raporununkilerdir. Seçim yapılamadıysa da yazılır; denemelerin tablosu B bölümündedir.
+
 ## Tablolar
 
 **Kaba diş** (DIN 13; dw ISO 4014, dh ISO 273 orta, m ISO 4032; mm, As mm²):
@@ -347,6 +398,13 @@ yetmiyorsa sonuç YETERSİZ'dir.
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | σAk | 180 | 240 | 320 | 300 | 400 | 360 | 480 | 540 | 640 | 900 | 1080 |
 
+**Altı köşe baş** [mm] (ISO 4014): yüksekliği k ve anahtar ağzı s, yalnız kesit çiziminde:
+
+| Ölçü | M3 | M4 | M5 | M6 | M8 | M10 | M12 | M14 | M16 | M20 | M24 | M30 | M36 | M42 | M48 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| k | 2 | 2,8 | 3,5 | 4 | 5,3 | 6,4 | 7,5 | 8,8 | 10 | 12,5 | 15 | 18,7 | 22,5 | 26 | 30 |
+| s | 5,5 | 7 | 8 | 10 | 13 | 16 | 18 | 21 | 24 | 30 | 36 | 46 | 55 | 65 | 75 |
+
 **Yorulma dayanımı** σA [MPa]; öbür kalite ve ölçülerde tablo yoktur:
 
 | Kalite | M4–M8 | M10–M16 | M20–M30 |
@@ -380,7 +438,8 @@ yetmiyorsa sonuç YETERSİZ'dir.
 - **Gerilme kesiti.** Kaynakların bazılarında As ve d3 tablodan yuvarlanmış okunur; burada
   çaplar üç ondalığa yuvarlanır, As yuvarlanmaz.
 - **Cıvatanın rijitliği.** Sorularda şaftın çapı ve boyu verilir; aynı değerler `segments_mm` ile
-  yazılınca aynı Cz bulunur; dişli kısmın çapı `d3` yazılır. Verilmezse program cıvatanın boyunu ve dişli kısmını kendi belirler.
+  yazılınca aynı Cz bulunur; dişli kısmın çapı `d3` yazılır. Verilmezse program cıvatanın boyunu
+  ve dişli kısmını kendi belirler.
 - **Emniyet.** SA montajdaki değil, işletmedeki eşdeğer gerilmeyle bulunur; burulma sıkmadan
   sonra da hesapta kalır.
 

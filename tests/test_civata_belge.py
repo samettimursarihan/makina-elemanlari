@@ -6,13 +6,17 @@ from pathlib import Path
 import pytest
 
 from bolt_sizing import design as design_module
-from bolt_sizing import input_loader, report
+from bolt_sizing import input_loader, pipeline, plotting, report
+from bolt_sizing import __main__ as command
+from bolt_sizing.chart_plotting import LONGEST, preload_triangle
+from bolt_sizing.design import design_joint
 from bolt_sizing.models import BoltBody, JointInput
 from bolt_sizing.tables import (
     COARSE_SIZES,
     ENGAGEMENT,
     FATIGUE_LIMITS,
     GRADES,
+    HEADS,
     LENGTHS,
     MAX_ROUGHNESS,
     SETTLING,
@@ -21,8 +25,10 @@ from bolt_sizing.tables import (
     TRIED_GRADES,
     yield_strength,
 )
+from shaft_sizing.pipeline import PDF_ENDINGS
 from shaft_sizing.text_report import plain
 from tests.test_civata_beklenen import EXPECTED_EXAMPLES
+from tests.test_civata_girdi import parse
 from tests.test_disli_belge import ROOT
 
 DOC = (ROOT / "docs" / "yontem_civata.md").read_text(encoding="utf-8")
@@ -144,6 +150,41 @@ def test_limits_and_assumptions_in_the_text():
         assert text in TEXT, text
     for line in (report.LINEAR, report.GROUP_ASSUMPTION, report.SHEAR_ASSUMPTION, *report.ASSUMPTIONS):
         assert line.partition("Kapsam dışı: ")[2].lower() in TEXT.lower() if line.startswith("Kapsam") else f"- {line}" in TEXT, line
+
+
+def test_command_line_options(capsys):
+    """Seçenek tablosu programın seçenekleriyle, PDF'in adı da yazılan dosyanınkiyle aynı."""
+    with pytest.raises(SystemExit):
+        command.main(["--help"])
+    options = set(re.findall(r"--[a-z-]+", capsys.readouterr().out)) - {"--help"}
+    part = DOC[DOC.index("| Seçenek | Üretilen |"):].split("\n\n")[0].splitlines()[2:]
+    listed = [line.strip("| ").split(" | ") for line in part]
+    assert {re.match(r"`(--[a-z-]+)", name)[1] for name, _ in listed if name != "yok"} == options == {"--output-dir", "--pdf"}
+    assert f"`<ad>_{PDF_ENDINGS['bolt_sizing']}.pdf`" in dict(listed)["`--pdf`"]
+
+
+def test_drawings():
+    listed = re.findall(r"^\| `<ad>_(\w+)\.png` \|", DOC, re.M)
+    assert tuple(listed) == pipeline.FILES
+    for text in (f"Çubuklar {plain(LONGEST)}'te kesilir", f"{plotting.MANY}'den çok cıvatada", f"yarı genişliğinin {plain(plotting.FAR)} katı"):
+        assert text in TEXT, text
+
+
+def test_heads_in_the_table():
+    """Başın yüksekliği ve anahtar ağzı; baş tablosu kaba dişli ölçülerin hepsini kapsar."""
+    assert ["Ölçü", *COARSE_SIZES] in ROWS and [f"M{plain(d)}" for d in HEADS] == list(COARSE_SIZES)
+    for name, column in (("k", 0), ("s", 1)):
+        assert [name, *(plain(size[column]) for size in HEADS.values())] in ROWS
+
+
+def test_slopes_of_the_triangle():
+    """Belgedeki Cz' ve CD' bağıntıları çizilen eğimleri verir; cıvatanın payı Φe'dir."""
+    assert "1/Cz' = 1/Cz + (1 − n)/CD        CD' = CD/n        Cz'/(Cz' + CD') = n·Φ = Φe" in DOC
+    n = 0.4
+    design = design_joint(parse(size="M12", grade="8.8", axial_n=9000, grip={"layers": [20, 25]}, load_plane_factor=n))
+    t, s = preload_triangle(design.inp, design.result), design.result.stiffness
+    assert (1 / t.bolt, t.parts) == pytest.approx((1 / s.bolt + (1 - n) / s.parts, s.parts / n), rel=1e-12)
+    assert t.bolt / (t.bolt + t.parts) == pytest.approx(design.result.phi_e, rel=1e-12)
 
 
 def test_difference_from_the_course_formula():

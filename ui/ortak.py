@@ -1,7 +1,7 @@
 """Sayfaların ortak parçaları: oturumda saklananlar, form alanları, hesabın saklanması, dosya düğmeleri, sonucun mile aktarılması.
 
-Bu modül bir kez yüklenir; sayfa dosyaları (mil.py, disli.py, kayis.py, civata.py) ise her çalıştırmada yeniden yürütülür. Çizim, PDF ve STEP
-işlevlerini bu yüzden sayfalar verir.
+Bu modül bir kez yüklenir; sayfa dosyaları (mil.py, disli.py, kayis.py, civata.py) ise her çalıştırmada yeniden yürütülür.
+Çizim, PDF ve STEP işlevlerini bu yüzden sayfalar verir.
 """
 
 from __future__ import annotations
@@ -418,7 +418,7 @@ def render_files(page: PageState, write_step: Callable[[], Any] | None, write_pd
         _, download, step = st.columns(3)
     if pdf_file:
         download.download_button("PDF indir", pdf_file["path"].read_bytes(), pdf_file["path"].name, "application/pdf",
-                            key=page.key("get_pdf"), width="stretch", on_click="ignore")
+                                 key=page.key("get_pdf"), width="stretch", on_click="ignore")
         if pdf_file["model"] is None and pdf_text:
             download.caption(pdf_text)
     if step_file:

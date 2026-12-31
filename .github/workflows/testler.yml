@@ -10,9 +10,18 @@ permissions:
   contents: read
 
 jobs:
-  pytest:
+  pytest:                          # iki iş aynı anda; her test dosyası tam birinde (tests/test_is_akisi.py)
+    name: pytest (${{ matrix.ad }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ad: arayüz
+            testler: tests/test_app.py tests/test_arayuz_*.py
+          - ad: hesap
+            testler: --ignore=tests/test_app.py --ignore-glob=tests/test_arayuz_*.py
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -25,4 +34,4 @@ jobs:
       - name: Python gereksinimleri
         run: python -m pip install -r requirements.txt -r requirements-app.txt -r requirements-cad.txt
       - name: Testler
-        run: python -m pytest -v -rs
+        run: python -m pytest -v -rs ${{ matrix.testler }}
